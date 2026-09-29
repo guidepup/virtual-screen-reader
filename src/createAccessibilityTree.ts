@@ -4,6 +4,7 @@ import {
 } from "./getNodeByIdRef";
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
+import { getLocalName } from "./getLocalName";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
@@ -45,10 +46,38 @@ interface AccessibilityContext {
   visitedNodes: Set<Node>;
 }
 
+function querySelectorAllDeep(root: Node, selector: string): Element[] {
+  const results: Element[] = [];
+
+  if (!isElement(root) && root.nodeType !== 9 && root.nodeType !== 11) {
+    return results;
+  }
+
+  const container = root as Element | Document | DocumentFragment;
+
+  if (typeof container.querySelectorAll === "function") {
+    results.push(...Array.from(container.querySelectorAll(selector)));
+
+    const allDescendants = container.querySelectorAll("*");
+
+    for (const el of allDescendants) {
+      if (el.shadowRoot) {
+        results.push(...querySelectorAllDeep(el.shadowRoot, selector));
+      }
+    }
+  }
+
+  if (isElement(container) && container.shadowRoot) {
+    results.push(...querySelectorAllDeep(container.shadowRoot, selector));
+  }
+
+  return Array.from(new Set(results));
+}
+
 function addAlternateReadingOrderNodes(
   node: Element,
   alternateReadingOrderMap: Map<Node, Set<Node>>,
-  container: Element
+  container: Node
 ) {
   const idRefs = getIdRefsByAttribute({
     attributeName: "aria-flowto",
@@ -74,7 +103,7 @@ function addAlternateReadingOrderNodes(
 function addOwnedNodes(
   node: Element,
   ownedNodes: Set<Node>,
-  container: Element
+  container: Node
 ) {
   const idRefs = getIdRefsByAttribute({
     attributeName: "aria-owns",
@@ -94,13 +123,8 @@ function getTreeRelationships(node: Node) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
   const ownedNodes = new Set<Node>();
 
-  if (!isElement(node)) {
-    return { alternateReadingOrderMap, ownedNodes };
-  }
-
-  node
-    .querySelectorAll("[aria-flowto], [aria-owns]")
-    .forEach((element) => {
+  querySelectorAllDeep(node, "[aria-flowto], [aria-owns]").forEach(
+    (element) => {
       if (element.hasAttribute("aria-flowto")) {
         addAlternateReadingOrderNodes(
           element,
@@ -112,7 +136,8 @@ function getTreeRelationships(node: Node) {
       if (element.hasAttribute("aria-owns")) {
         addOwnedNodes(element, ownedNodes, node);
       }
-    });
+    }
+  );
 
   return { alternateReadingOrderMap, ownedNodes };
 }
@@ -120,13 +145,37 @@ function getTreeRelationships(node: Node) {
 function getOwnedNodes(node: Node, container: Node) {
   const ownedNodes = new Set<Node>();
 
-  if (!isElement(node) || !isElement(container)) {
+  if (!isElement(node)) {
     return ownedNodes;
   }
 
   addOwnedNodes(node, ownedNodes, container);
 
   return ownedNodes;
+}
+
+function getChildNodes(node: Node): Node[] {
+  if (isElement(node)) {
+    if (node.shadowRoot) {
+      return Array.from(node.shadowRoot.childNodes);
+    }
+
+    if (getLocalName(node) === "slot") {
+      const slot = node as HTMLSlotElement;
+
+      if (typeof slot.assignedNodes === "function") {
+        const assignedNodes = slot.assignedNodes({ flatten: true });
+
+        if (assignedNodes.length > 0 || !node.childNodes.length) {
+          return assignedNodes;
+        }
+      }
+
+      return Array.from(node.childNodes);
+    }
+  }
+
+  return Array.from(node.childNodes);
 }
 
 interface PendingTreeNode {
@@ -215,7 +264,7 @@ function growTree(
 
     const childNodes: Node[] = [];
 
-    frame.node.childNodes.forEach((childNode) => {
+    getChildNodes(frame.node).forEach((childNode) => {
       if (
         !isHiddenFromAccessibilityTree(childNode) &&
         !context.ownedNodes.has(childNode)
@@ -276,7 +325,9 @@ function growTree(
           spokenRole,
         },
         parent: frame.tree,
-        isExplicitPresentational,
+        isExplicitPresentational:
+          isExplicitPresentational ||
+          (isElement(childNode) && getLocalName(childNode) === "slot"),
         exit: false,
       });
     });

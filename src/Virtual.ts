@@ -337,10 +337,17 @@ export class Virtual {
   /**
    * Focus events dispatched by the container always have a DOM node target.
    */
-  async #handleFocusChange({ target }: Event) {
+  async #handleFocusChange(event: Event) {
     if (this.#isInternalFocusSetting) {
       return;
     }
+
+    const composedPath =
+      typeof event.composedPath === "function" ? event.composedPath() : [];
+    const target =
+      composedPath.length > 0
+        ? (composedPath[0] as Node)
+        : (event.target as Node);
 
     await tick();
 
@@ -355,7 +362,12 @@ export class Virtual {
       return;
     }
 
-    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target as Node);
+    const treeIndex = this.#getTreeIndex(tree);
+    let targetIndex = treeIndex.getIndexByNode(target);
+
+    if (targetIndex === -1 && event.target && event.target !== target) {
+      targetIndex = treeIndex.getIndexByNode(event.target as Node);
+    }
 
     if (targetIndex === -1) {
       return;

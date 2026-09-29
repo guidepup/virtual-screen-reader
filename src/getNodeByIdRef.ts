@@ -1,8 +1,44 @@
 import { isElement } from "./isElement";
 
-const nodeByIdRefIndex = new WeakMap<Element, Map<string, Element>>();
+type Container = Element | Document | DocumentFragment;
 
-function getNodeByIdRefIndex(container: Element) {
+const nodeByIdRefIndex = new WeakMap<Container, Map<string, Element>>();
+
+function isContainer(node: Node): node is Container {
+  return (
+    isElement(node) ||
+    node.nodeType === 9 || // DOCUMENT_NODE
+    node.nodeType === 11 // DOCUMENT_FRAGMENT_NODE
+  );
+}
+
+function collectNodesById(root: Container, index: Map<string, Element>) {
+  const shadowRoots: ShadowRoot[] = [];
+
+  root.querySelectorAll("*").forEach((element) => {
+    if (element.id && !index.has(element.id)) {
+      index.set(element.id, element);
+    }
+
+    if (element.shadowRoot) {
+      shadowRoots.push(element.shadowRoot);
+    }
+  });
+
+  if (isElement(root) && root.id && !index.has(root.id)) {
+    index.set(root.id, root);
+  }
+
+  if (isElement(root) && root.shadowRoot) {
+    collectNodesById(root.shadowRoot, index);
+  }
+
+  shadowRoots.forEach((shadowRoot) => {
+    collectNodesById(shadowRoot, index);
+  });
+}
+
+function getNodeByIdRefIndex(container: Container) {
   const cachedIndex = nodeByIdRefIndex.get(container);
 
   if (cachedIndex) {
@@ -11,19 +47,14 @@ function getNodeByIdRefIndex(container: Element) {
 
   const index = new Map<string, Element>();
 
-  container.querySelectorAll("[id]").forEach((element) => {
-    if (!index.has(element.id)) {
-      index.set(element.id, element);
-    }
-  });
-
+  collectNodesById(container, index);
   nodeByIdRefIndex.set(container, index);
 
   return index;
 }
 
 export function invalidateNodeByIdRefIndex(container: Node) {
-  if (isElement(container)) {
+  if (isContainer(container)) {
     nodeByIdRefIndex.delete(container);
   }
 }
@@ -35,7 +66,7 @@ export function getNodeByIdRef({
   container: Node;
   idRef: string;
 }) {
-  if (!isElement(container) || !idRef) {
+  if (!isContainer(container) || !idRef) {
     return null;
   }
 
