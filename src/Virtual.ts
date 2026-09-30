@@ -10,6 +10,7 @@ import {
 import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
+import { FOCUSABLE_SELECTOR } from "./isFocusable";
 import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
 import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
@@ -125,7 +126,7 @@ const defaultUserEventOptions = {
  */
 
 /**
- * TODO: When an assistive technology reading cursor moves from one article to
+ * When an assistive technology reading cursor moves from one article to
  * another, assistive technologies SHOULD set user agent focus on the article
  * that contains the reading cursor. If the reading cursor lands on a focusable
  * element inside the article, the assistive technology MAY set focus on that
@@ -224,6 +225,7 @@ export class Virtual {
   #disconnectDOMObserver: (() => void) | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
   #userEvent: UserEvent | null = null;
+  #isInternalFocusSetting = false;
 
   #checkContainer() {
     if (!this.#container) {
@@ -336,7 +338,15 @@ export class Virtual {
    * Focus events dispatched by the container always have a DOM node target.
    */
   async #handleFocusChange({ target }: Event) {
+    if (this.#isInternalFocusSetting) {
+      return;
+    }
+
     await tick();
+
+    if (this.#isInternalFocusSetting) {
+      return;
+    }
 
     this.#invalidateTreeCache();
     const tree = this.#getAccessibilityTree();
@@ -354,11 +364,58 @@ export class Virtual {
     this.#updateState(tree[targetIndex], true);
   }
 
+  #focusElement(element: HTMLElement) {
+    if (typeof element?.focus !== "function") {
+      return;
+    }
+
+    this.#isInternalFocusSetting = true;
+
+    try {
+      element.focus();
+    } finally {
+      this.#isInternalFocusSetting = false;
+    }
+  }
+
   #focusActiveElement() {
     // Is only called following a null guard for `this.#activeNode`.
 
     const target = getElementNode(this.#activeNode!);
-    target?.focus();
+    this.#focusElement(target);
+  }
+
+  #handleFeedRoleFocus(accessibilityNode: AccessibilityNode) {
+    const article = accessibilityNode.parentArticle;
+
+    if (!article) {
+      return;
+    }
+
+    const previousArticle = this.#activeNode?.parentArticle ?? null;
+
+    if (previousArticle === article) {
+      return;
+    }
+
+    const targetElement = getElementNode(accessibilityNode);
+    const focusableCandidate =
+      targetElement.matches?.(FOCUSABLE_SELECTOR)
+        ? targetElement
+        : (targetElement.closest?.(FOCUSABLE_SELECTOR) as HTMLElement | null);
+
+    const focusableElement =
+      focusableCandidate &&
+      focusableCandidate !== article &&
+      article.contains(focusableCandidate)
+        ? focusableCandidate
+        : null;
+
+    if (focusableElement) {
+      this.#focusElement(focusableElement);
+    } else {
+      this.#focusElement(article);
+    }
   }
 
   async #announceLiveRegions(mutations: MutationRecord[]) {
@@ -412,6 +469,8 @@ export class Virtual {
       this.#spokenPhraseLog.push(spokenPhrase);
       this.#lastNonLiveSpokenPhrase = spokenPhrase;
     }
+
+    this.#handleFeedRoleFocus(accessibilityNode);
 
     this.#setActiveNode(accessibilityNode);
 
@@ -688,6 +747,7 @@ export class Virtual {
     this.#lastNonLiveSpokenPhrase = undefined;
     this.#boundHandleFocusChange = null;
     this.#userEvent = null;
+    this.#isInternalFocusSetting = false;
     return;
   }
 
