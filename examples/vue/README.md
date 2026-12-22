@@ -11,8 +11,8 @@ Run this example with:
 
 ```bash
 cd examples/vue
-yarn install --frozen-lockfile
-yarn test
+npm ci
+node --run pretest && node --run test
 ```
 
 > [!IMPORTANT]

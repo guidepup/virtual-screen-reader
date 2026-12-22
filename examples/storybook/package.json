@@ -5,7 +5,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "prestorybook": "npm --prefix ../.. run build",
+    "prestorybook": "cd ../.. && node --run build",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },

@@ -10,5 +10,8 @@
   },
   "devDependencies": {
     "cypress": "^13.7.0"
+  },
+  "allowScripts": {
+    "cypress@13.17.0": true
   }
 }

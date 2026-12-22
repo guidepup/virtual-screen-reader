@@ -8,8 +8,8 @@ Run this example with:
 
 ```bash
 cd examples/web-test-runner
-yarn install --frozen-lockfile
-yarn test
+npm ci
+node --run pretest && node --run test
 ```
 
 > [!IMPORTANT]

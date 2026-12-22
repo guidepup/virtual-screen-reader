@@ -6,12 +6,12 @@ Run this example with:
 
 ```bash
 # Install and build core package
-yarn install --frozen-lockfile
+npm ci
 
 # Navigate to example, install, and test
 cd examples/typescript-bundler
-yarn install --frozen-lockfile
-yarn test
+npm ci
+node --run test
 ```
 
 > [!IMPORTANT]

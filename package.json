@@ -20,7 +20,7 @@
     "guidepup"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "main": "./lib/cjs/index.js",
   "types": "./lib/cjs/index.d.ts",
@@ -46,21 +46,20 @@
   },
   "sideEffects": false,
   "scripts": {
-    "build": "yarn clean && yarn compile",
-    "ci": "yarn clean && yarn lint && yarn test:coverage && yarn build && yarn types:test",
+    "build": "node --run clean && node --run compile",
     "clean": "rimraf lib",
     "compile": "tsup",
     "lint": "eslint src test --cache",
-    "lint:fix": "yarn lint --fix",
-    "prepublish": "yarn build",
+    "lint:fix": "node --run lint -- --fix",
     "test": "jest",
-    "test:coverage": "yarn test --coverage",
+    "test:coverage": "node --run test -- --coverage",
     "types:test": "attw --pack . --exclude-entrypoints browser.js",
+    "verify": "node --run clean && node --run lint && node --run test:coverage && node --run build && node --run types:test",
     "wpt:hosts": "./test/wpt/wpt make-hosts-file | sudo tee -a /etc/hosts",
     "wpt:init": "git submodule update --init --recursive",
-    "wpt:reset": "rimraf ./test/wpt && yarn wpt:init",
+    "wpt:reset": "rimraf ./test/wpt && node --run wpt:init",
     "wpt:test": "ts-mocha -p ./tsconfig.test.json ./test/wpt-jsdom/run-wpts.js",
-    "wpt:update": "yarn wpt:init --remote && cd test/wpt && python wpt.py manifest --path ../wpt-jsdom/wpt-manifest.json"
+    "wpt:update": "node --run wpt:init -- --remote && cd test/wpt && python wpt.py manifest --path ../wpt-jsdom/wpt-manifest.json"
   },
   "dependencies": {
     "@testing-library/dom": "^10.4.0",
@@ -69,20 +68,19 @@
     "html-aria": "^0.5.1"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.17.4",
+    "@arethetypeswrong/cli": "^0.18.6",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@types/expect": "^24.3.2",
     "@types/jest": "^29.5.14",
     "@types/json-schema": "^7.0.15",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^22.15.2",
+    "@types/node": "^24.0.0",
     "@types/prop-types": "^15.7.14",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@types/scheduler": "^0.26.0",
     "@types/semver": "^7.7.0",
-    "chalk": "^4.0.0",
     "css.escape": "^1.5.1",
     "eslint": "^9.25.1",
     "eslint-config-prettier": "^10.1.2",
