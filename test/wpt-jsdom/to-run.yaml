@@ -388,7 +388,6 @@ roles-contextual.html:
   "el-aside-in-section-aria-labelledby-non-existing":
     [fail, upstream issue with html-aria package]
 roles.html:
-  "el-input-checkbox-switch": [fail] # https://github.com/drwpow/html-aria/issues/70
   "el-aside-in-section-aria-labelledby-empty":
     [fail, upstream issue with html-aria package]
   "el-aside-in-section-aria-labelledby-whitespace":
@@ -401,6 +400,7 @@ roles.html:
     [fail, upstream issue with html-aria package]
   "el-img-empty-alt-aria-labelledby-whitespace":
     [fail, upstream issue with html-aria package]
+  "el-input-checkbox-switch": [fail] # https://github.com/drwpow/html-aria/issues/70
   "el-section-aria-labelledby-non-existing":
     [fail, upstream issue with html-aria package]
   "el-section-aria-labelledby-empty":
