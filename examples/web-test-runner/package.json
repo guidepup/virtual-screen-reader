@@ -19,6 +19,6 @@
     "@rollup/plugin-commonjs": "^25.0.7",
     "@rollup/plugin-replace": "^5.0.5",
     "@web/dev-server-rollup": "^0.6.4",
-    "@web/test-runner": "^0.18.2"
+    "@web/test-runner": "^1.0.1"
   }
 }

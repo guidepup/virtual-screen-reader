@@ -9,7 +9,7 @@
     "test": "cypress run"
   },
   "devDependencies": {
-    "cypress": "^13.7.0"
+    "cypress": "^16.6.0"
   },
   "allowScripts": {
     "cypress@13.17.0": true
