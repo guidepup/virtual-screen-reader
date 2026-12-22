@@ -369,9 +369,6 @@ DIR: graphics-aria
 ---
 DIR: html-aam
 
-roles.html:
-  "el-input-checkbox-switch":
-    [fail, upstream issue with html-aria package: https://github.com/drwpow/html-aria/issues/70]
 accname-computation-by-element/area.html:
   [fail, upstream issue with dom-accessibility-api package]
 accname-computation-by-element/img.html:
@@ -387,6 +384,8 @@ accname-computation-by-element/phrasing-elements.html:
 accname-computation-by-element/section-and-grouping-elements.html:
   [fail, upstream issue with dom-accessibility-api package]
 hidden-names.html: [fail, upstream issue with dom-accessibility-api package]
+roles.html:
+  "el-input-checkbox-switch": [fail] # https://github.com/drwpow/html-aria/issues/70
 roles-contextual.html:
   "el-aside-in-section-aria-labelledby-non-existing":
     [fail, upstream issue with html-aria package]
