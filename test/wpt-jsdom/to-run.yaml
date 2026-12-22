@@ -384,9 +384,6 @@ accname-computation-by-element/phrasing-elements.html:
 accname-computation-by-element/section-and-grouping-elements.html:
   [fail, upstream issue with dom-accessibility-api package]
 hidden-names.html: [fail, upstream issue with dom-accessibility-api package]
-roles-contextual.html:
-  "el-aside-in-section-aria-labelledby-non-existing":
-    [fail, upstream issue with html-aria package]
 roles.html:
   "el-aside-in-section-aria-labelledby-empty":
     [fail, upstream issue with html-aria package]
