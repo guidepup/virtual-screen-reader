@@ -384,9 +384,7 @@ accname-computation-by-element/phrasing-elements.html:
 accname-computation-by-element/section-and-grouping-elements.html:
   [fail, upstream issue with dom-accessibility-api package]
 hidden-names.html: [fail, upstream issue with dom-accessibility-api package]
-roles-contextual.html:
-  "el-aside-in-section-aria-labelledby-non-existing":
-    [fail, upstream issue with html-aria package]
+roles.html:
   "el-aside-in-section-aria-labelledby-empty":
     [fail, upstream issue with html-aria package]
   "el-aside-in-section-aria-labelledby-whitespace":
@@ -399,6 +397,7 @@ roles-contextual.html:
     [fail, upstream issue with html-aria package]
   "el-img-empty-alt-aria-labelledby-whitespace":
     [fail, upstream issue with html-aria package]
+  "el-input-checkbox-switch": [fail] # https://github.com/drwpow/html-aria/issues/70
   "el-section-aria-labelledby-non-existing":
     [fail, upstream issue with html-aria package]
   "el-section-aria-labelledby-empty":
