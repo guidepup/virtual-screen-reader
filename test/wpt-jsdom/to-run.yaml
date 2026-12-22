@@ -369,6 +369,9 @@ DIR: graphics-aria
 ---
 DIR: html-aam
 
+roles.html:
+  "el-input-checkbox-switch":
+    [fail, upstream issue with html-aria package: https://github.com/drwpow/html-aria/issues/70]
 accname-computation-by-element/area.html:
   [fail, upstream issue with dom-accessibility-api package]
 accname-computation-by-element/img.html:
