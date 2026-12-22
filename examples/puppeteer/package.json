@@ -7,11 +7,14 @@
   "type": "module",
   "scripts": {
     "test": "jest",
-    "test:update": "yarn test -u"
+    "test:update": "node --run test -- -u"
   },
   "devDependencies": {
     "jest": "^29.7.0",
     "jest-puppeteer": "^10.0.1",
     "puppeteer": "^22.4.1"
+  },
+  "allowScripts": {
+    "puppeteer@22.15.0": true
   }
 }

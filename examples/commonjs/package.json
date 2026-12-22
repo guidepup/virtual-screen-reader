@@ -5,7 +5,7 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "preinstall": "yarn --cwd=../.. build",
+    "preinstall": "cd ../.. && node --run build",
     "test": "jest"
   },
   "devDependencies": {

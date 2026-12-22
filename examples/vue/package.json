@@ -6,7 +6,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "pretest": "yarn --cwd=../.. build",
+    "pretest": "cd ../.. && node --run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write src/"
@@ -19,7 +19,7 @@
     "@testing-library/vue": "^8.1.0",
     "@tsconfig/node18": "^18.2.4",
     "@types/jsdom": "^21.1.7",
-    "@types/node": "^22.14.0",
+    "@types/node": "^24.0.0",
     "@vitejs/plugin-vue": "^6.0.7",
     "@vitejs/plugin-vue-jsx": "^5.1.5",
     "@vue/eslint-config-prettier": "^10.2.0",
@@ -35,7 +35,7 @@
     "vitest": "^4.1.11",
     "vue-tsc": "^2.2.8"
   },
-  "resolutions": {
+  "overrides": {
     "strip-ansi": "6.0.1",
     "string-width": "4.1.0"
   }

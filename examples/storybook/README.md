@@ -8,8 +8,8 @@ Run this example with:
 
 ```bash
 cd examples/storybook
-npm install
-npm run storybook
+npm ci
+node --run prestorybook && node --run storybook
 ```
 
 For each story check out the "Interactions" tab to view the Virtual Screen Reader test result.
