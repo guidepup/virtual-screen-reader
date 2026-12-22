@@ -19,7 +19,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global npm@12
-      - run: npm ci --legacy-peer-deps --include=optional --no-audit --no-fund --no-progress
+      - run: npm ci --include=optional --no-audit --no-fund --no-progress
       - run: node --run verify
 
   test-commonjs-example:
@@ -31,7 +31,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global npm@12
-      - run: npm ci --legacy-peer-deps --include=optional --no-audit --no-fund --no-progress
+      - run: npm ci --include=optional --no-audit --no-fund --no-progress
       - run: npm ci --include=optional --no-audit --no-fund --no-progress
         working-directory: ./examples/commonjs
       - run: node --run test
@@ -46,7 +46,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global npm@12
-      - run: npm ci --legacy-peer-deps --include=optional --no-audit --no-fund --no-progress
+      - run: npm ci --include=optional --no-audit --no-fund --no-progress
       - run: npm ci --include=optional --no-audit --no-fund --no-progress
         working-directory: ./examples/typescript-bundler
       - run: node --run test
@@ -61,7 +61,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global npm@12
-      - run: npm ci --legacy-peer-deps --include=optional --no-audit --no-fund --no-progress
+      - run: npm ci --include=optional --no-audit --no-fund --no-progress
       - run: npm ci --include=optional --no-audit --no-fund --no-progress
         working-directory: ./examples/typescript-legacy
       - run: node --run test
@@ -76,7 +76,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global npm@12
-      - run: npm ci --legacy-peer-deps --include=optional --no-audit --no-fund --no-progress
+      - run: npm ci --include=optional --no-audit --no-fund --no-progress
       - run: npm ci --include=optional --no-audit --no-fund --no-progress
         working-directory: ./examples/typescript-nodenext
       - run: node --run test
@@ -91,7 +91,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global npm@12
-      - run: npm ci --legacy-peer-deps --include=optional --no-audit --no-fund --no-progress
+      - run: npm ci --include=optional --no-audit --no-fund --no-progress
       - run: npm ci --include=optional --no-audit --no-fund --no-progress
         working-directory: ./examples/vue
       - run: node --run pretest && node --run test
@@ -106,7 +106,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global npm@12
-      - run: npm ci --legacy-peer-deps --include=optional --no-audit --no-fund --no-progress
+      - run: npm ci --include=optional --no-audit --no-fund --no-progress
       - run: npm ci --include=optional --no-audit --no-fund --no-progress
         working-directory: ./examples/web-test-runner
       - run: node --run pretest && node --run test
@@ -128,6 +128,6 @@ jobs:
           python-version: "3.9"
       - name: Setup HOSTS file for Web Platform Test server
         run: node --run wpt:hosts
-      - run: npm ci --legacy-peer-deps --include=optional --no-audit --no-fund --no-progress
+      - run: npm ci --include=optional --no-audit --no-fund --no-progress
       - run: node --run build
       - run: node --run wpt:test
