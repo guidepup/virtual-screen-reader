@@ -89,7 +89,7 @@
     "globals": "^16.0.0",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
-    "js-yaml": "^4.1.0",
+    "js-yaml": "^5.6.1",
     "jsdom": "^26.1.0",
     "minimatch": "^11.0.8",
     "mocha": "^11.1.0",
