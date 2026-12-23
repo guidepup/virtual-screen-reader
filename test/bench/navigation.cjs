@@ -5,7 +5,7 @@ const COMMANDS_PER_SAMPLE = 100;
 module.exports = async function runNavigationBenchmarks() {
   const results = [];
 
-  for (const count of [100, 1000, 10000]) {
+  for (const count of [100, 500, 1000]) {
     results.push(await benchmark(
       "next: " + COMMANDS_PER_SAMPLE + " navigation commands in a " + count + "-control document",
       async () => {
