@@ -159,3 +159,27 @@ it("should consider parent forms when group inputs", async () => {
   ]);
   await virtual.stop();
 });
+
+
+it("should not group radio inputs with an empty name", async () => {
+  const { container } = render(
+    <main>
+      <input type="radio" name="" id="option" />
+      <label htmlFor="option">Option</label>
+    </main>
+  );
+
+  await virtual.start({ container });
+
+  while ((await virtual.lastSpokenPhrase()) !== "end of main") {
+    await virtual.next();
+  }
+
+  expect(await virtual.spokenPhraseLog()).toEqual([
+    "main",
+    "radio, Option, not checked",
+    "Option",
+    "end of main",
+  ]);
+  await virtual.stop();
+});
