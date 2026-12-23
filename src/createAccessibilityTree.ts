@@ -1,10 +1,10 @@
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
-import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import {
   getNodeByIdRef,
   invalidateNodeByIdRefIndex,
 } from "./getNodeByIdRef";
+import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
