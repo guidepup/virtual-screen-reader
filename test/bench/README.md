@@ -32,5 +32,10 @@ to change the output path.
 - Suites run sequentially in one process. Avoid comparing results from
   materially different Node versions or runner hardware.
 
-GitHub Actions runs the suite as an informational workflow and uploads the JSON
-report. It does not enforce performance thresholds.
+On pull requests, GitHub Actions runs the same harness against both the PR head and
+its base revision on the same runner, then posts or updates a comparison comment.
+The base checkout receives the harness from the PR so the comparison remains
+possible when the benchmark suite is first introduced. Both JSON reports and the
+Markdown comparison are uploaded as an artifact. Pushes to main still produce a
+standalone benchmark report. The workflow is informational and does not enforce
+performance thresholds.
