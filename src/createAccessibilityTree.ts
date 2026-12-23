@@ -1,7 +1,10 @@
+import {
+  getNodeByIdRef,
+  invalidateNodeByIdRefIndex,
+} from "./getNodeByIdRef";
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
-import { getNodeByIdRef } from "./getNodeByIdRef";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
@@ -299,6 +302,8 @@ export function createAccessibilityTree(
   if (isHiddenFromAccessibilityTree(node)) {
     return null;
   }
+
+  invalidateNodeByIdRefIndex(node);
 
   const alternateReadingOrderMap = mapAlternateReadingOrder(node);
   const ownedNodes = getAllOwnedNodes(node);
