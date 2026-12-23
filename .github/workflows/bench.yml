@@ -53,7 +53,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           body="$(cat .bench-results/comparison.md)"
-          body="$(printf '<!-- benchmark-comparison -->\\n%s' "$body")"
+          body="$(printf '<!-- benchmark-comparison -->\n%s' "$body")"
           comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate)"
           comment_id="$(printf '%s' "$comments" | jq -r '.[] | select(.body | contains("<!-- benchmark-comparison -->")) | .id' | head -n 1)"
           payload="$(jq -n --arg body "$body" '{body: $body}')"
