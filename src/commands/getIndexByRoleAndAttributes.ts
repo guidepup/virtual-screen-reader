@@ -20,15 +20,22 @@ export interface GetIndexFilters {
 
 export function getIndexByRoleAndAttributes({
   filters,
-  reorderedTree,
+  currentIndex,
+  direction,
   tree,
 }: {
   filters: GetIndexFilters;
-  reorderedTree: AccessibilityNode[];
+  currentIndex: number;
+  direction: 1 | -1;
   tree: AccessibilityNode[];
 }) {
-  const accessibilityNode = reorderedTree.find(
-    (node) =>
+  const length = tree.length;
+
+  for (let offset = 1; offset <= length; offset++) {
+    const index = ((currentIndex + direction * offset) % length + length) % length;
+    const node = tree[index];
+
+    if (
       !node.spokenRole.startsWith(END_OF_ROLE_PREFIX) &&
       matchesRoles(node, filters.roles) &&
       matchesAccessibleAttributes(node, filters.ariaAttributes) &&
@@ -36,11 +43,10 @@ export function getIndexByRoleAndAttributes({
         node,
         filters.rolesRequiringAccessibleName
       )
-  );
-
-  if (!accessibilityNode) {
-    return null;
+    ) {
+      return index;
+    }
   }
 
-  return tree.findIndex((node) => node === accessibilityNode);
+  return null;
 }

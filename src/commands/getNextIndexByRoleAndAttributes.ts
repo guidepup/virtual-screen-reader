@@ -13,10 +13,11 @@ export function getNextIndexByRoleAndAttributes(
     currentIndex,
     tree,
   }: GetNextIndexArgs) {
-    const reorderedTree = tree
-      .slice(currentIndex + 1)
-      .concat(tree.slice(0, currentIndex + 1));
-
-    return getIndexByRoleAndAttributes({ filters, reorderedTree, tree });
+    return getIndexByRoleAndAttributes({
+      filters,
+      currentIndex,
+      direction: 1,
+      tree,
+    });
   };
 }
