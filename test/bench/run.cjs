@@ -12,21 +12,54 @@ const suites = {
 
 async function main() {
   const requested = process.argv[2] || "all";
-  const selected = requested === "all" ? Object.entries(suites) : [[requested, suites[requested]]];
+
+  const selected =
+    requested === "all"
+      ? Object.entries(suites)
+      : [[requested, suites[requested]]];
 
   if (selected.some(([, suite]) => typeof suite !== "function")) {
-    throw new Error('Unknown benchmark suite "' + requested + '". Choose: ' + Object.keys(suites).join(", ") + ", all.");
+    throw new Error(
+      'Unknown benchmark suite "' +
+        requested +
+        '". Choose: ' +
+        Object.keys(suites).join(", ") +
+        ", all.",
+    );
   }
 
   const results = {};
+
   for (const [name, runSuite] of selected) {
     console.log("\n## " + name);
+
     results[name] = await runSuite();
+
     for (const result of results[name]) {
       if (result.medianMs !== undefined) {
-        console.log(result.name + ": median " + result.medianMs + " ms, MAD " + result.madMs + " ms, p90 " + result.p90Ms + " ms, " + result.operationsPerSecond + " ops/s");
+        console.log(
+          result.name +
+            ": median " +
+            result.medianMs +
+            " ms, MAD " +
+            result.madMs +
+            " ms, p90 " +
+            result.p90Ms +
+            " ms, " +
+            result.operationsPerSecond +
+            " ops/s",
+        );
       } else {
-        console.log(result.name + ": median " + (result.medianBytes / 1024).toFixed(1) + " KiB, MAD " + (result.madBytes / 1024).toFixed(1) + " KiB, p90 " + (result.p90Bytes / 1024).toFixed(1) + " KiB");
+        console.log(
+          result.name +
+            ": median " +
+            (result.medianBytes / 1024).toFixed(1) +
+            " KiB, MAD " +
+            (result.madBytes / 1024).toFixed(1) +
+            " KiB, p90 " +
+            (result.p90Bytes / 1024).toFixed(1) +
+            " KiB",
+        );
       }
     }
   }
@@ -40,13 +73,19 @@ async function main() {
     cpus: os.cpus().length,
     suites: results,
   };
-  const output = resolve(process.env.BENCH_OUTPUT || ".bench-results/benchmark-results.json");
+
+  const output = resolve(
+    process.env.BENCH_OUTPUT || ".bench-results/benchmark-results.json",
+  );
+
   mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
+
   console.log("\nBenchmark report written to " + output);
 }
 
 main().catch((error) => {
   console.error(error);
+
   process.exitCode = 1;
 });
