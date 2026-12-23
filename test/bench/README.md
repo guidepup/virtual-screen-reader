@@ -20,16 +20,16 @@ to change the output path.
 
 ## Coverage
 
-- Tree startup: simple documents with 100, 1,000 and 10,000 controls; wide and
+- Tree startup: simple documents with 100, 500 and 1,000 controls; wide and
   deep document shapes with 1,000 controls each.
 - Navigation: 100 consecutive `next()` commands against documents containing
-  100, 1,000 and 10,000 controls.
+  100, 500 and 1,000 controls.
 - Mutations: 50 `aria-label` updates and 25 append/remove cycles against a
-  1,000-control document.
+  100-control document.
 - Accessible names: text content, `aria-label` and `aria-labelledby` on
-  1,000-control documents.
-- Memory: retained heap after startup for documents containing 100, 1,000 and
-  10,000 controls.
+  100-control documents.
+- Memory: retained heap after startup for documents containing 100, 500 and
+  1,000 controls.
 
 ## Methodology
 
