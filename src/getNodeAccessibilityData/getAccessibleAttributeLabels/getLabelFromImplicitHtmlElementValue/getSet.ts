@@ -172,7 +172,7 @@ type CachedNodeSetInfo = {
 // grouping work between the posinset and setsize calculations without
 // retaining discarded accessibility trees.
 const nodeSetInfoCache = new WeakMap<
-  AccessibilityNodeTree,
+  AccessibilityNodeTree["children"],
   Map<string, CachedNodeSetInfo>
 >();
 
@@ -197,11 +197,18 @@ export const getSetPositionAndSize = ({
     };
   }
 
-  let cache = nodeSetInfoCache.get(tree);
+  // flattenTree creates a shallow parent object for each child, but retains
+  // the same children array. Keying by that array lets sibling nodes share
+  // the cache entry.
+  const setTree =
+    role === "treeitem" ? getParentByRole({ role, tree }) : tree;
+  const cacheKey = setTree.children;
+
+  let cache = nodeSetInfoCache.get(cacheKey);
 
   if (!cache) {
     cache = new Map();
-    nodeSetInfoCache.set(tree, cache);
+    nodeSetInfoCache.set(cacheKey, cache);
   }
 
   let cachedNodeSetInfo = cache.get(role);
@@ -209,8 +216,8 @@ export const getSetPositionAndSize = ({
   if (!cachedNodeSetInfo) {
     const nodeSet =
       role === "treeitem"
-        ? getSiblingsByRoleAndLevel({ role, tree })
-        : getChildrenByRole({ role, tree });
+        ? getFirstNestedChildrenByRole({ role, tree: setTree })
+        : getChildrenByRole({ role, tree: setTree });
 
     const positions = new Map<Node, number>();
 
