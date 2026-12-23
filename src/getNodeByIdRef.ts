@@ -3,19 +3,21 @@ import { isElement } from "./isElement";
 const nodeByIdRefIndex = new WeakMap<Element, Map<string, Element>>();
 
 function getNodeByIdRefIndex(container: Element) {
-  let index = nodeByIdRefIndex.get(container);
+  const cachedIndex = nodeByIdRefIndex.get(container);
 
-  if (!index) {
-    index = new Map();
-
-    container.querySelectorAll("[id]").forEach((element) => {
-      if (!index!.has(element.id)) {
-        index!.set(element.id, element);
-      }
-    });
-
-    nodeByIdRefIndex.set(container, index);
+  if (cachedIndex) {
+    return cachedIndex;
   }
+
+  const index = new Map<string, Element>();
+
+  container.querySelectorAll("[id]").forEach((element) => {
+    if (!index.has(element.id)) {
+      index.set(element.id, element);
+    }
+  });
+
+  nodeByIdRefIndex.set(container, index);
 
   return index;
 }
@@ -37,8 +39,5 @@ export function getNodeByIdRef({
     return null;
   }
 
-  return (
-    getNodeByIdRefIndex(container).get(idRef) ??
-    null
-  );
+  return getNodeByIdRefIndex(container).get(idRef) ?? null;
 }
