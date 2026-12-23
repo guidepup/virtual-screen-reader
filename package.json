@@ -103,10 +103,10 @@
     "rimraf": "^6.0.1",
     "ts-jest": "^29.3.2",
     "ts-jest-resolver": "^2.0.1",
+    "ts-mocha": "^10.0.0",
     "ts-node": "^10.9.2",
     "tsup": "^8.4.0",
     "typescript": "^5.8.3",
-    "typescript-eslint": "^8.31.0",
-    "ts-mocha": "^10.0.0"
+    "typescript-eslint": "^8.31.0"
   }
 }
