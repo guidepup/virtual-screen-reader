@@ -1,6 +1,6 @@
 const { benchmark, createDocument } = require("./utils.cjs");
 
-const DOCUMENT_SIZE = 1000;
+const DOCUMENT_SIZE = 100;
 
 module.exports = async function runMutationBenchmarks() {
   const results = [];
