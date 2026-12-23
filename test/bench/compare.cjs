@@ -11,10 +11,16 @@ const base = JSON.parse(fs.readFileSync(basePath, "utf8"));
 const head = JSON.parse(fs.readFileSync(headPath, "utf8"));
 
 const percent = (baseValue, headValue) => ((headValue - baseValue) / baseValue) * 100;
-const format = (value, unit) => unit === "bytes"
-  ? (value / 1024).toFixed(1) + " KiB"
-  : value.toFixed(3) + " ms";
+const format = (value, unit) => {
+  if (value === undefined || value === null) return "—";
+  return unit === "bytes"
+    ? (value / 1024).toFixed(1) + " KiB"
+    : value.toFixed(3) + " ms";
+};
 const change = (baseValue, headValue) => {
+  if (baseValue === undefined || baseValue === null || headValue === undefined || headValue === null) {
+    return "—";
+  }
   const delta = percent(baseValue, headValue);
   return (delta > 0 ? "+" : "") + delta.toFixed(1) + "%";
 };
