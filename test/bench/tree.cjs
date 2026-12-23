@@ -24,9 +24,9 @@ module.exports = async function runTreeBenchmarks() {
 
   for (const shape of ["wide", "deep"]) {
     results.push(await benchmark(
-      "start: 500 " + shape + " controls",
+      "start: 1000 " + shape + " controls",
       async () => {
-        const dom = createDocument({ count: 500, shape });
+        const dom = createDocument({ count: 1000, shape });
         const { Virtual } = require("../../lib/cjs/index.cjs");
         const virtual = new Virtual();
         return {

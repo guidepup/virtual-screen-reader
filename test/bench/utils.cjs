@@ -1,8 +1,26 @@
 const { JSDOM } = require("jsdom");
 const { performance } = require("node:perf_hooks");
 
-const WARMUP_ITERATIONS = 2;
-const MEASURED_ITERATIONS = 7;
+const WARMUP_ITERATIONS = 10;
+const MEASURED_ITERATIONS = 30;
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[middle - 1] + sorted[middle]) / 2
+    : sorted[middle];
+}
+
+function percentile(values, percentileValue) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * percentileValue) - 1)];
+}
+
+function medianAbsoluteDeviation(values) {
+  const center = median(values);
+  return median(values.map((value) => Math.abs(value - center)));
+}
 
 function createDocument({ count = 100, shape = "wide", naming = "text" } = {}) {
   const elements = Array.from({ length: count }, (_, index) => {
@@ -39,19 +57,29 @@ async function benchmark(name, prepare, operation, operationsPerRun = 1) {
     }
   }
 
-  const sorted = [...samples].sort((a, b) => a - b);
-  const median = sorted[Math.floor(sorted.length / 2)];
-  const p95 = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)];
+  const medianMs = median(samples);
+  const madMs = medianAbsoluteDeviation(samples);
+  const p90Ms = percentile(samples, 0.9);
 
   return {
     name,
+    warmupIterations: WARMUP_ITERATIONS,
     iterations: samples.length,
     operationsPerRun,
-    medianMs: Number(median.toFixed(3)),
-    p95Ms: Number(p95.toFixed(3)),
-    operationsPerSecond: Number((operationsPerRun * 1000 / median).toFixed(1)),
+    medianMs: Number(medianMs.toFixed(3)),
+    madMs: Number(madMs.toFixed(3)),
+    p90Ms: Number(p90Ms.toFixed(3)),
+    operationsPerSecond: Number((operationsPerRun * 1000 / medianMs).toFixed(1)),
     samplesMs: samples.map((sample) => Number(sample.toFixed(3))),
   };
 }
 
-module.exports = { benchmark, createDocument };
+module.exports = {
+  benchmark,
+  createDocument,
+  WARMUP_ITERATIONS,
+  MEASURED_ITERATIONS,
+  median,
+  medianAbsoluteDeviation,
+  percentile,
+};

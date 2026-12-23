@@ -1,12 +1,14 @@
 const { benchmark, createDocument } = require("./utils.cjs");
 
+const DOCUMENT_SIZE = 100;
+
 module.exports = async function runMutationBenchmarks() {
   const results = [];
 
   results.push(await benchmark(
-    "attribute mutations: 50 aria-label updates",
+    "attribute mutations: 50 aria-label updates in a " + DOCUMENT_SIZE + "-control document",
     async () => {
-      const dom = createDocument({ count: 200 });
+      const dom = createDocument({ count: DOCUMENT_SIZE });
       const { Virtual } = require("../../lib/cjs/index.cjs");
       const virtual = new Virtual();
       await virtual.start({ container: dom.window.document.body, window: dom.window });
@@ -27,9 +29,9 @@ module.exports = async function runMutationBenchmarks() {
   ));
 
   results.push(await benchmark(
-    "structural mutations: 25 append/remove cycles",
+    "structural mutations: 25 append/remove cycles in a " + DOCUMENT_SIZE + "-control document",
     async () => {
-      const dom = createDocument({ count: 200 });
+      const dom = createDocument({ count: DOCUMENT_SIZE });
       const { Virtual } = require("../../lib/cjs/index.cjs");
       const virtual = new Virtual();
       await virtual.start({ container: dom.window.document.body, window: dom.window });

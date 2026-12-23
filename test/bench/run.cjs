@@ -24,9 +24,9 @@ async function main() {
     results[name] = await runSuite();
     for (const result of results[name]) {
       if (result.medianMs !== undefined) {
-        console.log(result.name + ": median " + result.medianMs + " ms, p95 " + result.p95Ms + " ms, " + result.operationsPerSecond + " ops/s");
+        console.log(result.name + ": median " + result.medianMs + " ms, MAD " + result.madMs + " ms, p90 " + result.p90Ms + " ms, " + result.operationsPerSecond + " ops/s");
       } else {
-        console.log(result.name + ": median " + (result.medianBytes / 1024).toFixed(1) + " KiB");
+        console.log(result.name + ": median " + (result.medianBytes / 1024).toFixed(1) + " KiB, MAD " + (result.madBytes / 1024).toFixed(1) + " KiB, p90 " + (result.p90Bytes / 1024).toFixed(1) + " KiB");
       }
     }
   }
