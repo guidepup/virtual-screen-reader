@@ -167,9 +167,6 @@ type CachedNodeSetInfo = {
   size: number;
 };
 
-// Child arrays remain stable during a flatten pass. Weakly keying the cache
-// by the relevant child array shares sibling grouping work between posinset
-// and setsize calculations without retaining discarded accessibility trees.
 const nodeSetInfoCache = new WeakMap<
   AccessibilityNodeTree["children"],
   Map<string, CachedNodeSetInfo>
@@ -184,9 +181,6 @@ export const getSetPositionAndSize = ({
   tree: AccessibilityNodeTree;
   role: string;
 }): NodeSetInfo => {
-  // Radio groups are determined by form ownership and name, rather than just
-  // the current accessibility-tree parent. Keep their existing calculation
-  // until they can be cached against that group identity.
   if (role === "radio") {
     const nodeSet = getRadioGroup({ node, tree });
 
@@ -196,9 +190,6 @@ export const getSetPositionAndSize = ({
     };
   }
 
-  // flattenTree creates a shallow parent object for each child, but retains
-  // the same children array. Keying by that array lets sibling nodes share
-  // the cache entry.
   const setTree =
     role === "treeitem" ? getParentByRole({ role, tree }) : tree;
   const cacheKey = setTree.children;
