@@ -33,14 +33,12 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: baseline
-      - name: Run the same benchmark harness against base revision
+      - name: Benchmark base revision
         if: github.event_name == 'pull_request'
         working-directory: baseline
         run: |
-          cp -R ../test/bench ./test/bench
           npm ci --include=optional --no-audit --no-fund --no-progress
-          npm run build
-          BENCH_OUTPUT=../.bench-results/main.json node --expose-gc test/bench/run.cjs all
+          BENCH_OUTPUT=../.bench-results/main.json npm run bench
       - name: Compare results
         if: github.event_name == 'pull_request'
         run: |
