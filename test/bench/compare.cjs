@@ -11,19 +11,19 @@ const base = JSON.parse(fs.readFileSync(basePath, "utf8"));
 const head = JSON.parse(fs.readFileSync(headPath, "utf8"));
 
 const percent = (baseValue, headValue) => ((headValue - baseValue) / baseValue) * 100;
-const format = (value, unit) => {
-  if (value === undefined || value === null) return "—";
-  return unit === "bytes"
-    ? (value / 1024).toFixed(1) + " KiB"
-    : value.toFixed(3) + " ms";
-};
+const format = (value, unit) => unit === "bytes"
+  ? (value / 1024).toFixed(1) + " KiB"
+  : value.toFixed(3) + " ms";
 const change = (baseValue, headValue) => {
-  if (baseValue === undefined || baseValue === null || headValue === undefined || headValue === null) {
-    return "—";
-  }
   const delta = percent(baseValue, headValue);
   return (delta > 0 ? "+" : "") + delta.toFixed(1) + "%";
 };
+
+const baseSuites = Object.keys(base.suites).sort();
+const headSuites = Object.keys(head.suites).sort();
+if (JSON.stringify(baseSuites) !== JSON.stringify(headSuites)) {
+  throw new Error("Benchmark suites differ between base and PR revisions");
+}
 
 const lines = [
   "## Benchmark comparison: PR head vs base",
@@ -32,17 +32,20 @@ const lines = [
   "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
 ];
 
-for (const [suiteName, baseResults] of Object.entries(base.suites)) {
-  const headResults = head.suites[suiteName] || [];
+for (const suiteName of baseSuites) {
+  const baseResults = base.suites[suiteName];
+  const headResults = head.suites[suiteName];
+  const baseByName = new Map(baseResults.map((result) => [result.name, result]));
   const headByName = new Map(headResults.map((result) => [result.name, result]));
+  const baseNames = [...baseByName.keys()].sort();
+  const headNames = [...headByName.keys()].sort();
+
+  if (JSON.stringify(baseNames) !== JSON.stringify(headNames)) {
+    throw new Error("Benchmark cases differ between base and PR revisions in suite: " + suiteName);
+  }
 
   for (const baseResult of baseResults) {
     const headResult = headByName.get(baseResult.name);
-    if (!headResult) {
-      lines.push("| " + suiteName + " | " + baseResult.name + " | " + format(baseResult.medianMs ?? baseResult.medianBytes, baseResult.medianBytes === undefined ? "ms" : "bytes") + " | — | missing | — | — | — | — | — |");
-      continue;
-    }
-
     const memory = baseResult.medianBytes !== undefined;
     const unit = memory ? "bytes" : "ms";
     const medianBase = memory ? baseResult.medianBytes : baseResult.medianMs;
