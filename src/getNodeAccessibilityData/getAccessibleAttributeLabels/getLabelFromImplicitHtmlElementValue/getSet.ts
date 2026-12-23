@@ -34,7 +34,7 @@ const getParentByRole = ({
 
 const getSiblingsByRoleAndLevel = ({
   role,
-  parentRole = role,
+  parentRole,
   tree,
 }: {
   role: string;
@@ -224,7 +224,7 @@ export const getSetPositionAndSize = ({
   }
 
   return {
-    position: cachedNodeSetInfo.positions.get(node) ?? 0,
+    position: cachedNodeSetInfo.positions.get(node)!,
     size: cachedNodeSetInfo.size,
   };
 };
