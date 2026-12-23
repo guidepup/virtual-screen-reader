@@ -38,7 +38,6 @@ module.exports = async function runNavigationBenchmarks() {
     async ({ virtual }) => {
       while ((await virtual.lastSpokenPhrase()) !== "end of document") await virtual.next();
     },
-    1000,
   ));
 
   return results;

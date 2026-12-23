@@ -22,7 +22,6 @@ jobs:
           package-manager-cache: false
       - run: npm install --global npm@12
       - run: npm ci --include=optional --no-audit --no-fund --no-progress
-      - run: npm run build
       - run: npm run bench
       - name: Upload benchmark results
         if: always()

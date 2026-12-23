@@ -5,18 +5,15 @@ They intentionally avoid importing implementation details from src/.
 
 ## Running
 
-Build the package first, then run every suite:
+Run every suite with:
 
 ~~~sh
-npm run build
 npm run bench
 ~~~
 
 Run an individual suite with npm run bench:tree, npm run bench:navigation,
 npm run bench:mutations, npm run bench:accessible-names, or npm run bench:memory.
-
-The memory suite requires Node's explicit garbage collection support and is
-included in the aggregate command.
+Each command builds the package before running its benchmark suite.
 
 Results are written to .bench-results/benchmark-results.json. Set BENCH_OUTPUT
 to change the output path.
@@ -28,7 +25,7 @@ to change the output path.
   section for navigation and mutation scenarios; startup is the timed operation
   for tree and accessible-name scenarios.
 - Each timed case has two warm-up runs and seven measured runs. Reports include
-  raw samples, median, p95, and operations per second.
+  raw samples, median, p95, and throughput.
 - Memory results compare heap usage after garbage collection immediately before
   and after starting a Virtual Screen Reader instance. They are indicative
   retained-heap measurements, not allocation profiles.
