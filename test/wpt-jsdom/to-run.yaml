@@ -7,8 +7,6 @@ manual/name_file-label-inline-block-elements-manual.html:
   [timeout, upstream issue with dom-accessibility-api package]
 manual/name_file-label-inline-block-styles-manual.html:
   [timeout, upstream issue with dom-accessibility-api package]
-manual/name_test_case_552-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
 manual/name_test_case_553-manual.html:
   [timeout, upstream issue w  ith dom-accessibility-api package]
 manual/name_test_case_659-manual.html:
