@@ -8,7 +8,7 @@ module.exports = async function runMemoryBenchmarks() {
   const { Virtual } = require("../../lib/cjs/index.cjs");
   const results = [];
 
-  for (const count of [100, 1000, 10000]) {
+  for (const count of [100, 500, 1000]) {
     const samples = [];
 
     for (let iteration = 0; iteration < WARMUP_ITERATIONS + MEASURED_ITERATIONS; iteration += 1) {
