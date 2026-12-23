@@ -3,7 +3,7 @@ const { benchmark, createDocument } = require("./utils.cjs");
 module.exports = async function runTreeBenchmarks() {
   const results = [];
 
-  for (const count of [100, 1000, 10000]) {
+  for (const count of [100, 500, 1000]) {
     results.push(await benchmark(
       "start: " + count + " simple controls",
       async () => {
