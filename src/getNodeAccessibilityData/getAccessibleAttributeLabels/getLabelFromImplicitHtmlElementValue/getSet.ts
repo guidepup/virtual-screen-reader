@@ -167,10 +167,9 @@ type CachedNodeSetInfo = {
   size: number;
 };
 
-// Accessibility tree nodes are created afresh for each tree build and are not
-// mutated after construction. A weak cache therefore safely shares sibling
-// grouping work between the posinset and setsize calculations without
-// retaining discarded accessibility trees.
+// Child arrays remain stable during a flatten pass. Weakly keying the cache
+// by the relevant child array shares sibling grouping work between posinset
+// and setsize calculations without retaining discarded accessibility trees.
 const nodeSetInfoCache = new WeakMap<
   AccessibilityNodeTree["children"],
   Map<string, CachedNodeSetInfo>
