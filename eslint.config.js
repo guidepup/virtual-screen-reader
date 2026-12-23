@@ -27,6 +27,15 @@ module.exports = typescriptEslint.config(
     },
   },
   {
+    files: ["**/*.cjs"],
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
+  {
     ignores: [
       ".github",
       ".vscode",

@@ -59,7 +59,13 @@
     "wpt:init": "git submodule update --init --recursive",
     "wpt:reset": "rimraf ./test/wpt && node --run wpt:init",
     "wpt:test": "ts-mocha -p ./tsconfig.test.json ./test/wpt-jsdom/run-wpts.js",
-    "wpt:update": "node --run wpt:init -- --remote && cd test/wpt && python wpt.py manifest --path ../wpt-jsdom/wpt-manifest.json"
+    "wpt:update": "node --run wpt:init -- --remote && cd test/wpt && python wpt.py manifest --path ../wpt-jsdom/wpt-manifest.json",
+    "bench": "node --run build && node --expose-gc test/bench/run.cjs all",
+    "bench:tree": "node --run build && node --expose-gc test/bench/run.cjs tree",
+    "bench:navigation": "node --run build && node --expose-gc test/bench/run.cjs navigation",
+    "bench:mutations": "node --run build && node --expose-gc test/bench/run.cjs mutations",
+    "bench:accessible-names": "node --run build && node --expose-gc test/bench/run.cjs accessible-names",
+    "bench:memory": "node --run build && node --expose-gc test/bench/run.cjs memory"
   },
   "dependencies": {
     "@testing-library/dom": "^10.4.0",
