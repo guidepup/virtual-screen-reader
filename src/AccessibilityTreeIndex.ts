@@ -114,6 +114,6 @@ export class AccessibilityTreeIndex {
       });
     }
 
-    return candidates;
+    return candidates ?? [];
   }
 }
