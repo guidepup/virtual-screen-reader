@@ -154,33 +154,35 @@ function createJSDOM(urlPrefix, testPath, expectFail) {
 
       window.flattenTreeWithoutIgnores = function flattenTreeWithoutIgnores(
         container,
-        tree,
-        parentAccessibilityNodeTree
+        arena,
+        index = arena.rootIndex
       ) {
-        const { children, ...treeNode } = tree;
-
-        treeNode.parentAccessibilityNodeTree = parentAccessibilityNodeTree;
-
+        const record = arena.nodes[index];
         const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
           window.getAccessibleAttributeLabels({
-            ...treeNode,
+            ...record,
+            arena,
+            parentIndex: record.parentIndex,
             container,
           });
 
         const treeNodeWithAttributeLabels = {
-          ...treeNode,
+          ...record,
           accessibleAttributeLabels,
           accessibleAttributeToLabelMap,
         };
 
+        const children = [];
+        for (let i = 0; i < record.childCount; i++) {
+          const childIndex = arena.childIndices[record.childStart + i];
+          children.push(
+            ...window.flattenTreeWithoutIgnores(container, arena, childIndex)
+          );
+        }
+
         return [
           treeNodeWithAttributeLabels,
-          ...children.flatMap((child) =>
-            window.flattenTreeWithoutIgnores(container, child, {
-              ...treeNodeWithAttributeLabels,
-              children,
-            })
-          ),
+          ...children,
           {
             ...treeNodeWithAttributeLabels,
             spokenRole: treeNodeWithAttributeLabels.spokenRole
