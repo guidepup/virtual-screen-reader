@@ -4,7 +4,7 @@ import {
   matchesRoles,
 } from "./nodeMatchers";
 import { AccessibilityNode } from "../createAccessibilityTree";
-import type { AriaAttributes } from "./types";
+import type { AccessibilityTreeLookup, AriaAttributes } from "./types";
 import { END_OF_ROLE_PREFIX } from "../flattenTree";
 
 export interface GetIndexFilters {
@@ -29,14 +29,9 @@ export function getIndexByRoleAndAttributes({
   currentIndex: number;
   direction: 1 | -1;
   tree: AccessibilityNode[];
-  treeIndex?: {
-    getCandidateIndices(
-      roles?: readonly string[],
-      ariaAttributes?: Readonly<AriaAttributes>
-    ): number[] | null;
-  };
+  treeIndex: AccessibilityTreeLookup;
 }) {
-  const candidates = treeIndex!.getCandidateIndices(
+  const candidates = treeIndex.getCandidateIndices(
     filters.roles,
     filters.ariaAttributes
   )!;
