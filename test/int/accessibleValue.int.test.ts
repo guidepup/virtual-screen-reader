@@ -8,7 +8,7 @@ describe("Placeholder Attribute Property", () => {
 
   it("should use an input button value when determining whether to ignore children", async () => {
     document.body.innerHTML = `
-    <input type="button" value="Submit"/>
+    <input type="button" aria-label="Submit" value="Submit"/>
     `;
 
     await virtual.start({ container: document.body });
