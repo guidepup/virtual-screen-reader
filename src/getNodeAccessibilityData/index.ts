@@ -7,6 +7,8 @@ import { getLocalName } from "../getLocalName";
 import { isDialogRole } from "../isDialogRole";
 import { isElement } from "../isElement";
 
+const rolesRequiringName = new Set(["form", "region"]);
+
 const childrenPresentationalRoles = new Set(
   Object.entries(roles)
     .filter(([, { childrenPresentational }]) => childrenPresentational)
@@ -114,9 +116,8 @@ export function getNodeAccessibilityData({
     node,
   });
 
-  const isPresentational = presentationRoles.has(role);
-  const isGeneric = role === "generic";
-  const canExposeName = !isPresentational && !isGeneric;
+  const canExposeName =
+    !presentationRoles.has(role) && role !== "generic";
   const accessibleName = requiresNameForRole
     ? roleName
     : canExposeName
