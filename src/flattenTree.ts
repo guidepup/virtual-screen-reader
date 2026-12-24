@@ -1,10 +1,21 @@
 import type { AccessibilityArena, AccessibilityNode } from "./createAccessibilityTree";
-import { getAccessibleAttributeLabels } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
+import {
+  getAccessibleAttributeLabels,
+  type AccessibleAttributeToLabelMap,
+} from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
+import { isElement } from "./isElement";
 import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
 
 export const END_OF_ROLE_PREFIX = "end of";
 export const END_OF_NO_ROLE_PREFIX = "end";
 const TEXT_NODE = 3;
+const EMPTY_ACCESSIBLE_ATTRIBUTE_DATA = {
+  accessibleAttributeLabels: [],
+  accessibleAttributeToLabelMap: {},
+} as {
+  accessibleAttributeLabels: string[];
+  accessibleAttributeToLabelMap: AccessibleAttributeToLabelMap;
+};
 
 function shouldIgnoreChildren(arena: AccessibilityArena, index: number) {
   const record = arena.nodes[index];
@@ -49,13 +60,14 @@ export function flattenTree(container: Node, arena: AccessibilityArena): Accessi
       continue;
     }
 
-    const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
-      getAccessibleAttributeLabels({
-        ...record,
-        arena,
-        parentIndex: record.parentIndex,
-        container,
-      });
+    const { accessibleAttributeLabels, accessibleAttributeToLabelMap } = isElement(record.node)
+      ? getAccessibleAttributeLabels({
+          ...record,
+          arena,
+          parentIndex: record.parentIndex,
+          container,
+        })
+      : EMPTY_ACCESSIBLE_ATTRIBUTE_DATA;
 
     const announced =
       !record.isInert &&
