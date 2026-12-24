@@ -99,7 +99,7 @@ export class AccessibilityTreeIndex {
       return candidates.sort((a, b) => a - b);
     }
 
-    const [name, value] = Object.entries(filters.ariaAttributes)[0] ?? ["", ""];
+    const [name, value] = Object.entries(filters.ariaAttributes)[0]!;
 
     return this.#attributeIndices.get(name)?.get(value) ?? [];
   }
