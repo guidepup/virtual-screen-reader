@@ -1,10 +1,10 @@
+import type { AccessibilityTreeLookup, AriaAttributes } from "./types";
 import {
   matchesAccessibleAttributes,
   matchesAccessibleNameRequirement,
   matchesRoles,
 } from "./nodeMatchers";
 import { AccessibilityNode } from "../createAccessibilityTree";
-import type { AccessibilityTreeLookup, AriaAttributes } from "./types";
 import { END_OF_ROLE_PREFIX } from "../flattenTree";
 
 export interface GetIndexFilters {
