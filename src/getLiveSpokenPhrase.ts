@@ -222,8 +222,8 @@ function getLiveRegionAttributes(
     atomic = target.getAttribute("aria-atomic") === "true";
   }
 
-  if (typeof busy === "undefined" && target.hasAttribute("aria-busy")) {
-    busy = target.getAttribute("aria-busy") === "true";
+  if (target.getAttribute("aria-busy") === "true") {
+    busy = true;
   }
 
   if (typeof live === "undefined" && target.hasAttribute("aria-live")) {

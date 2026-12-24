@@ -361,5 +361,73 @@ describe("Aria Busy State", () => {
 
       await virtual.stop();
     });
+
+    it("should suppress content mutations inside a descendant with aria-busy false when an ancestor live region is busy", async () => {
+      document.body.innerHTML = `
+      <div id="live" aria-live="polite" aria-atomic="true" aria-busy="true">
+        <div id="child" aria-busy="false">Initial content</div>
+      </div>
+      `;
+
+      await virtual.start({ container: document.body });
+
+      const child = document.getElementById("child")!;
+      child.textContent = "Updated content";
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+
+      const live = document.getElementById("live")!;
+      live.setAttribute("aria-busy", "false");
+
+      await waitFor(async () => {
+        expect(await virtual.lastSpokenPhrase()).toBe(
+          "polite: Updated content"
+        );
+      });
+
+      await virtual.stop();
+    });
+
+    it("should suppress mutations inside a descendant live region with aria-busy false when an ancestor is busy", async () => {
+      document.body.innerHTML = `
+      <div aria-busy="true">
+        <div id="live" aria-live="polite" aria-atomic="true" aria-busy="false" aria-relevant="all">Initial content</div>
+      </div>
+      `;
+
+      await virtual.start({ container: document.body });
+
+      const live = document.getElementById("live")!;
+      live.textContent = "Updated content";
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+
+      await virtual.stop();
+    });
+
+    it("should announce content mutations inside a descendant with aria-busy false when no ancestor is busy", async () => {
+      document.body.innerHTML = `
+      <div id="live" aria-live="polite" aria-atomic="false">
+        <div id="child" aria-busy="false">Initial content</div>
+      </div>
+      `;
+
+      await virtual.start({ container: document.body });
+
+      const child = document.getElementById("child")!;
+      child.textContent = "Updated content";
+
+      await waitFor(async () => {
+        expect(await virtual.lastSpokenPhrase()).toBe(
+          "polite: Updated content"
+        );
+      });
+
+      await virtual.stop();
+    });
   });
 });
