@@ -7,6 +7,7 @@ import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
+import { isFeedRole } from "./isFeedRole";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
 
 export interface AccessibilityNode {
@@ -23,7 +24,9 @@ export interface AccessibilityNode {
   node: Node;
   parentAccessibilityNodeTree: AccessibilityNodeTree | null;
   parent: Node | null;
+  parentArticle: HTMLElement | null;
   parentDialog: HTMLElement | null;
+  parentFeed: HTMLElement | null;
   role: string;
   spokenRole: string;
 }
@@ -191,6 +194,26 @@ function growTree(
       frame.tree.parentDialog = parentDialog;
     }
 
+    const parentFeed =
+      isFeedRole(frame.tree.role) && isElement(frame.tree.node)
+        ? (frame.tree.node as HTMLElement)
+        : frame.tree.parentFeed;
+
+    let parentArticle: HTMLElement | null = null;
+
+    if (parentFeed) {
+      frame.tree.parentFeed = parentFeed;
+
+      parentArticle =
+        frame.tree.role === "article" && isElement(frame.tree.node)
+          ? (frame.tree.node as HTMLElement)
+          : frame.tree.parentArticle;
+
+      if (parentArticle) {
+        frame.tree.parentArticle = parentArticle;
+      }
+    }
+
     const childNodes: Node[] = [];
 
     frame.node.childNodes.forEach((childNode) => {
@@ -249,7 +272,9 @@ function growTree(
           node: childNode,
           parentAccessibilityNodeTree: null,
           parent: frame.node,
+          parentArticle,
           parentDialog,
+          parentFeed,
           role,
           spokenRole,
         },
@@ -319,7 +344,9 @@ export function createAccessibilityTree(
       node,
       parentAccessibilityNodeTree: null,
       parent: null,
+      parentArticle: null,
       parentDialog: null,
+      parentFeed: null,
       role,
       spokenRole,
     },
