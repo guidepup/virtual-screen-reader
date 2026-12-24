@@ -1,8 +1,8 @@
-import type { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import {
   getNodeByIdRef,
   invalidateNodeByIdRefIndex,
 } from "./getNodeByIdRef";
+import type { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import { isDialogRole } from "./isDialogRole";
