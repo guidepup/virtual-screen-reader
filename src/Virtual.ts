@@ -9,8 +9,8 @@ import {
 } from "./errors";
 import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
-import { flattenTree } from "./flattenTree";
 import { getElementNode } from "./commands/getElementNode";
+import { flattenTree } from "./flattenTree";
 import { getItemText } from "./getItemText";
 import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
