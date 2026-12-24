@@ -34,6 +34,11 @@ export interface AccessibilityNodeTree
     "accessibleAttributeLabels" | "accessibleAttributeToLabelMap"
   > {
   children: AccessibilityNodeTree[];
+  flattenSuppressed: boolean;
+  flattenSuppressChildren: boolean;
+  flattenAnnounced: boolean;
+  flattenOutputStart: number;
+  flattenNode: AccessibilityNode | null;
 }
 
 interface AccessibilityContext {
@@ -252,6 +257,11 @@ function growTree(
           allowedAccessibilityChildRoles,
           alternateReadingOrderParents,
           children: [],
+          flattenSuppressed: false,
+          flattenSuppressChildren: false,
+          flattenAnnounced: false,
+          flattenOutputStart: 0,
+          flattenNode: null,
           childrenPresentational,
           isInert,
           node: childNode,
@@ -322,6 +332,11 @@ function createAccessibilityTreeInternal(
       allowedAccessibilityChildRoles,
       alternateReadingOrderParents: [],
       children: [],
+      flattenSuppressed: false,
+      flattenSuppressChildren: false,
+      flattenAnnounced: false,
+      flattenOutputStart: 0,
+      flattenNode: null,
       childrenPresentational,
       isInert,
       node,
@@ -345,14 +360,6 @@ export function createAccessibilityTree(
   node: Node | null
 ): AccessibilityNodeTree | null {
   return createAccessibilityTreeInternal(node);
-}
-
-interface FlattenedNodeState {
-  suppressed: boolean;
-  suppressChildren: boolean;
-  announced: boolean;
-  outputStart: number;
-  node: AccessibilityNode;
 }
 
 function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
@@ -383,50 +390,40 @@ export function createFlattenedAccessibilityTree(
   }
 
   const flattenedTree: AccessibilityNode[] = [];
-  const states = new Map<AccessibilityNodeTree, FlattenedNodeState>();
-
   events.forEach(({ tree, isExplicitPresentational, exit }) => {
     if (isExplicitPresentational) {
       return;
     }
 
     if (exit) {
-      const state = states.get(tree);
-
       if (
-        !state ||
-        state.suppressed ||
-        !state.announced ||
-        flattenedTree.length <= state.outputStart
+        tree.flattenSuppressed ||
+        !tree.flattenAnnounced ||
+        flattenedTree.length <= tree.flattenOutputStart ||
+        !tree.flattenNode
       ) {
         return;
       }
 
-      const endNode = { ...state.node } as AccessibilityNode & {
-        children?: AccessibilityNodeTree[];
+      const endNode = {
+        ...tree.flattenNode,
+        spokenRole: tree.flattenNode.spokenRole
+          ? `end of ${tree.flattenNode.spokenRole}`
+          : "end",
       };
-      delete endNode.children;
-      endNode.spokenRole = endNode.spokenRole
-        ? `end of ${endNode.spokenRole}`
-        : "end";
       flattenedTree.push(endNode);
 
       return;
     }
 
-    const parentState = tree.parentAccessibilityNodeTree
-      ? states.get(tree.parentAccessibilityNodeTree)
-      : undefined;
-    const suppressed = parentState?.suppressChildren ?? false;
+    const parent = tree.parentAccessibilityNodeTree;
+    const suppressed = parent?.flattenSuppressChildren ?? false;
 
     if (suppressed) {
-      states.set(tree, {
-        suppressed: true,
-        suppressChildren: true,
-        announced: false,
-        outputStart: flattenedTree.length,
-        node: tree as unknown as AccessibilityNode,
-      });
+      tree.flattenSuppressed = true;
+      tree.flattenSuppressChildren = true;
+      tree.flattenAnnounced = false;
+      tree.flattenOutputStart = flattenedTree.length;
 
       return;
     }
@@ -437,12 +434,23 @@ export function createFlattenedAccessibilityTree(
         container,
       });
 
-    Object.assign(tree, {
+    const node: AccessibilityNode = {
       accessibleAttributeLabels,
       accessibleAttributeToLabelMap,
-    });
-
-    const node = tree as unknown as AccessibilityNode;
+      accessibleDescription: tree.accessibleDescription,
+      accessibleName: tree.accessibleName,
+      accessibleValue: tree.accessibleValue,
+      allowedAccessibilityChildRoles: tree.allowedAccessibilityChildRoles,
+      alternateReadingOrderParents: tree.alternateReadingOrderParents,
+      childrenPresentational: tree.childrenPresentational,
+      isInert: tree.isInert,
+      node: tree.node,
+      parentAccessibilityNodeTree: null,
+      parent: tree.parent,
+      parentDialog: tree.parentDialog,
+      role: tree.role,
+      spokenRole: tree.spokenRole,
+    };
     const announced =
       !node.isInert &&
       (!!node.accessibleName ||
@@ -454,22 +462,11 @@ export function createFlattenedAccessibilityTree(
       flattenedTree.push(node);
     }
 
-    states.set(tree, {
-      suppressed: false,
-      suppressChildren: shouldIgnoreChildren(tree),
-      announced,
-      outputStart: flattenedTree.length,
-      node,
-    });
-  });
-
-  events.forEach(({ tree, exit }) => {
-    if (exit) {
-      return;
-    }
-
-    delete (tree as { children?: AccessibilityNodeTree[] }).children;
-    tree.parentAccessibilityNodeTree = null;
+    tree.flattenSuppressed = false;
+    tree.flattenSuppressChildren = shouldIgnoreChildren(tree);
+    tree.flattenAnnounced = announced;
+    tree.flattenOutputStart = flattenedTree.length;
+    tree.flattenNode = node;
   });
 
   return flattenedTree;
