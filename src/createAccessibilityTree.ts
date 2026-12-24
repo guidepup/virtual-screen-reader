@@ -44,6 +44,8 @@ export interface AccessibilityArena {
   rootIndex: number;
 }
 
+const EMPTY_NODE_ARRAY: Node[] = [];
+
 interface AccessibilityContext {
   alternateReadingOrderMap: Map<Node, Set<Node>>;
   container: Node;
@@ -219,7 +221,9 @@ function growArena(root: AccessibilityArenaNode, context: AccessibilityContext):
           current.node,
           parentDialog,
           frame.index,
-          Array.from(context.alternateReadingOrderMap.get(childNode) ?? []),
+          context.alternateReadingOrderMap.has(childNode)
+            ? Array.from(context.alternateReadingOrderMap.get(childNode)!)
+            : EMPTY_NODE_ARRAY,
           data
         ));
         stack.push({
