@@ -5,6 +5,8 @@ import {
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
+import { getAccessibleAttributeLabels } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
+import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
@@ -126,6 +128,12 @@ function getOwnedNodes(node: Node, container: Node) {
   return ownedNodes;
 }
 
+interface TreeTraversalEvent {
+  tree: AccessibilityNodeTree;
+  isExplicitPresentational: boolean;
+  exit: boolean;
+}
+
 interface PendingTreeNode {
   node: Node;
   tree: AccessibilityNodeTree;
@@ -140,7 +148,8 @@ function growTree(
     AccessibilityNodeTree,
     "accessibleAttributeLabels" | "accessibleAttributeToLabelMap"
   >,
-  context: AccessibilityContext
+  context: AccessibilityContext,
+  events?: TreeTraversalEvent[]
 ): AccessibilityNodeTree {
   const rootTree = tree as AccessibilityNodeTree;
   const stack: PendingTreeNode[] = [
@@ -157,6 +166,7 @@ function growTree(
     const frame = stack.pop()!;
 
     if (frame.exit) {
+      events?.push({ tree: frame.tree, isExplicitPresentational: frame.isExplicitPresentational, exit: true });
       const parent = frame.parent;
 
       if (!parent) {
@@ -172,10 +182,14 @@ function growTree(
       continue;
     }
 
+    events?.push({ tree: frame.tree, isExplicitPresentational: frame.isExplicitPresentational, exit: false });
+
     if (context.visitedNodes.has(frame.node)) {
       if (frame.parent && !frame.isExplicitPresentational) {
         frame.parent.children.push(frame.tree);
       }
+
+      events?.push({ tree: frame.tree, isExplicitPresentational: frame.isExplicitPresentational, exit: true });
 
       continue;
     }
@@ -244,7 +258,7 @@ function growTree(
           childrenPresentational,
           isInert,
           node: childNode,
-          parentAccessibilityNodeTree: null,
+          parentAccessibilityNodeTree: frame.isExplicitPresentational ? frame.parent : frame.tree,
           parent: frame.node,
           parentDialog,
           role,
@@ -272,8 +286,9 @@ function growTree(
   return rootTree;
 }
 
-export function createAccessibilityTree(
-  node: Node | null
+function createAccessibilityTreeInternal(
+  node: Node | null,
+  events?: TreeTraversalEvent[]
 ): AccessibilityNodeTree | null {
   if (isHiddenFromAccessibilityTree(node)) {
     return null;
@@ -300,7 +315,7 @@ export function createAccessibilityTree(
     inheritedImplicitInert: false,
   });
 
-  const tree = growTree(
+  return growTree(
     node,
     {
       accessibleDescription,
@@ -323,8 +338,141 @@ export function createAccessibilityTree(
       container: node,
       ownedNodes,
       visitedNodes,
-    }
+    },
+    events
   );
+}
 
-  return tree;
+export function createAccessibilityTree(
+  node: Node | null
+): AccessibilityNodeTree | null {
+  return createAccessibilityTreeInternal(node);
+}
+
+interface FlattenedNodeState {
+  suppressed: boolean;
+  suppressChildren: boolean;
+  announced: boolean;
+  outputStart: number;
+  node: AccessibilityNode;
+}
+
+function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
+  const { accessibleName, children, node } = tree;
+
+  if (!accessibleName || children.length > 1) {
+    return false;
+  }
+
+  if (children.every((child) => child.node.nodeType !== 3)) {
+    return false;
+  }
+
+  return (
+    accessibleName ===
+    (node.textContent || `${(node as HTMLElementWithValue).value}`).trim()
+  );
+}
+
+export function createFlattenedAccessibilityTree(
+  container: Node | null
+): AccessibilityNode[] {
+  const events: TreeTraversalEvent[] = [];
+  const tree = createAccessibilityTreeInternal(container, events);
+
+  if (!tree) {
+    return [];
+  }
+
+  const flattenedTree: AccessibilityNode[] = [];
+  const states = new Map<AccessibilityNodeTree, FlattenedNodeState>();
+
+  events.forEach(({ tree, isExplicitPresentational, exit }) => {
+    if (isExplicitPresentational) {
+      return;
+    }
+
+    if (exit) {
+      const state = states.get(tree);
+
+      if (
+        !state ||
+        state.suppressed ||
+        !state.announced ||
+        flattenedTree.length <= state.outputStart
+      ) {
+        return;
+      }
+
+      const endNode = { ...state.node } as AccessibilityNode & {
+        children?: AccessibilityNodeTree[];
+      };
+      delete endNode.children;
+      endNode.spokenRole = endNode.spokenRole
+        ? `end of ${endNode.spokenRole}`
+        : "end";
+      flattenedTree.push(endNode);
+
+      return;
+    }
+
+    const parentState = tree.parentAccessibilityNodeTree
+      ? states.get(tree.parentAccessibilityNodeTree)
+      : undefined;
+    const suppressed = parentState?.suppressChildren ?? false;
+
+    if (suppressed) {
+      states.set(tree, {
+        suppressed: true,
+        suppressChildren: true,
+        announced: false,
+        outputStart: flattenedTree.length,
+        node: tree as AccessibilityNode,
+      });
+
+      return;
+    }
+
+    const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
+      getAccessibleAttributeLabels({
+        ...tree,
+        container: container!,
+      });
+
+    Object.assign(tree, {
+      accessibleAttributeLabels,
+      accessibleAttributeToLabelMap,
+    });
+
+    const node = tree as AccessibilityNode;
+    const announced =
+      !node.isInert &&
+      (!!node.accessibleName ||
+        !!node.accessibleDescription ||
+        node.accessibleAttributeLabels.length > 0 ||
+        !!node.spokenRole);
+
+    if (announced) {
+      flattenedTree.push(node);
+    }
+
+    states.set(tree, {
+      suppressed: false,
+      suppressChildren: shouldIgnoreChildren(tree),
+      announced,
+      outputStart: flattenedTree.length,
+      node,
+    });
+  });
+
+  events.forEach(({ tree, exit }) => {
+    if (exit) {
+      return;
+    }
+
+    delete (tree as AccessibilityNodeTree & { children?: AccessibilityNodeTree[] }).children;
+    tree.parentAccessibilityNodeTree = null;
+  });
+
+  return flattenedTree;
 }
