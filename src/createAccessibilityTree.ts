@@ -157,14 +157,16 @@ function growTree(
     const frame = stack.pop()!;
 
     if (frame.exit) {
-      if (!frame.parent) {
+      const parent = frame.parent;
+
+      if (!parent) {
         continue;
       }
 
       if (frame.isExplicitPresentational) {
-        frame.tree.children.forEach((child) => frame.parent!.children.push(child));
+        frame.tree.children.forEach((child) => parent.children.push(child));
       } else {
-        frame.parent.children.push(frame.tree);
+        parent.children.push(frame.tree);
       }
 
       continue;
