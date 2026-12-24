@@ -87,6 +87,32 @@ describe("Inherited Implicit Presentational Role", () => {
     await virtual.stop();
   });
 
+  it("should calculate list item positions across presentational wrappers", async () => {
+    document.body.innerHTML = `
+      <div role="list">
+        <div role="listitem">First</div>
+        <div role="presentation">
+          <div role="listitem">Second</div>
+        </div>
+        <div role="listitem">Third</div>
+      </div>
+    `;
+
+    await virtual.start({ container: document.body });
+
+    while ((await virtual.lastSpokenPhrase()) !== "end of document") {
+      await virtual.next();
+    }
+
+    const phrases = await virtual.spokenPhraseLog();
+
+    expect(phrases).toContain("listitem, First, position 1, set size 3");
+    expect(phrases).toContain("listitem, Second, position 2, set size 3");
+    expect(phrases).toContain("listitem, Third, position 3, set size 3");
+
+    await virtual.stop();
+  });
+
   it("should handle no implicit roles", async () => {
     document.body.innerHTML = `
     <foo>
