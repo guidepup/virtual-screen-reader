@@ -92,7 +92,9 @@ describe("Inherited Implicit Presentational Role", () => {
       <div role="list">
         <div role="listitem">First</div>
         <div role="presentation">
-          <div role="listitem">Second</div>
+          <div role="presentation">
+            <div role="listitem">Second</div>
+          </div>
         </div>
         <div role="listitem">Third</div>
       </div>
