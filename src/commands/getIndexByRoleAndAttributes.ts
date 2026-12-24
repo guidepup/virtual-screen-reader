@@ -34,7 +34,7 @@ export function getIndexByRoleAndAttributes({
   const candidates = treeIndex.getCandidateIndices(
     filters.roles,
     filters.ariaAttributes
-  )!;
+  );
 
   if (!candidates.length) {
     return null;
