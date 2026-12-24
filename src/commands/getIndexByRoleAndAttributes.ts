@@ -79,7 +79,11 @@ export function getIndexByRoleAndAttributes({
   while (low < high) {
     const middle = (low + high) >>> 1;
 
-    if (candidates[middle] <= currentIndex) {
+    if (
+      direction === 1
+        ? candidates[middle] <= currentIndex
+        : candidates[middle] < currentIndex
+    ) {
       low = middle + 1;
     } else {
       high = middle;
