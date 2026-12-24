@@ -7,7 +7,7 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { getLiveSpokenPhrase, LIVE } from "./getLiveSpokenPhrase";
+import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { flattenTree } from "./flattenTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
@@ -213,6 +213,7 @@ export class Virtual {
   #cursor: HTMLDivElement | null = null;
   #itemTextLog: string[] = [];
   #spokenPhraseLog: string[] = [];
+  #lastNonLiveSpokenPhrase: string | undefined;
   #treeCache: AccessibilityNode[] | null = null;
   #treeIndexCache: AccessibilityTreeIndex | null = null;
   #modalTreeCache: {
@@ -381,14 +382,6 @@ export class Virtual {
       });
   }
 
-  #spokenPhraseLogWithoutLiveRegions() {
-    return this.#spokenPhraseLog.filter(
-      (spokenPhrase) =>
-        !spokenPhrase.startsWith(LIVE.ASSERTIVE) &&
-        !spokenPhrase.startsWith(LIVE.POLITE),
-    );
-  }
-
   #updateState(accessibilityNode: AccessibilityNode, ignoreIfNoChange = false) {
     /**
      * When the dialog is correctly labeled and focus is moved to an element
@@ -420,6 +413,7 @@ export class Virtual {
 
       this.#itemTextLog.push(itemText);
       this.#spokenPhraseLog.push(spokenPhrase);
+      this.#lastNonLiveSpokenPhrase = spokenPhrase;
     }
 
     this.#setActiveNode(accessibilityNode);
@@ -429,7 +423,7 @@ export class Virtual {
 
     if (
       ignoreIfNoChange &&
-      spokenPhrase === this.#spokenPhraseLogWithoutLiveRegions().at(-1) &&
+      spokenPhrase === this.#lastNonLiveSpokenPhrase &&
       itemText === this.#itemTextLog.at(-1)
     ) {
       return;
@@ -437,6 +431,7 @@ export class Virtual {
 
     this.#itemTextLog.push(itemText);
     this.#spokenPhraseLog.push(spokenPhrase);
+    this.#lastNonLiveSpokenPhrase = spokenPhrase;
   }
 
   async #refreshState(ignoreIfNoChange: boolean) {
@@ -693,6 +688,7 @@ export class Virtual {
     this.#container = null;
     this.#itemTextLog = [];
     this.#spokenPhraseLog = [];
+    this.#lastNonLiveSpokenPhrase = undefined;
     this.#boundHandleFocusChange = null;
     this.#userEvent = null;
     return;
