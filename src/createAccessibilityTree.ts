@@ -166,7 +166,11 @@ function growTree(
     const frame = stack.pop()!;
 
     if (frame.exit) {
-      events?.push({ tree: frame.tree, isExplicitPresentational: frame.isExplicitPresentational, exit: true });
+      events?.push({
+        tree: frame.tree,
+        isExplicitPresentational: frame.isExplicitPresentational,
+        exit: true,
+      });
       const parent = frame.parent;
 
       if (!parent) {
@@ -182,14 +186,22 @@ function growTree(
       continue;
     }
 
-    events?.push({ tree: frame.tree, isExplicitPresentational: frame.isExplicitPresentational, exit: false });
+    events?.push({
+      tree: frame.tree,
+      isExplicitPresentational: frame.isExplicitPresentational,
+      exit: false,
+    });
 
     if (context.visitedNodes.has(frame.node)) {
       if (frame.parent && !frame.isExplicitPresentational) {
         frame.parent.children.push(frame.tree);
       }
 
-      events?.push({ tree: frame.tree, isExplicitPresentational: frame.isExplicitPresentational, exit: true });
+      events?.push({
+        tree: frame.tree,
+        isExplicitPresentational: frame.isExplicitPresentational,
+        exit: true,
+      });
 
       continue;
     }
@@ -258,7 +270,11 @@ function growTree(
           childrenPresentational,
           isInert,
           node: childNode,
-          parentAccessibilityNodeTree: frame.isExplicitPresentational ? frame.parent : frame.tree,
+          parentAccessibilityNodeTree: events
+            ? frame.isExplicitPresentational
+              ? frame.parent
+              : frame.tree
+            : null,
           parent: frame.node,
           parentDialog,
           role,
@@ -380,7 +396,7 @@ export function createFlattenedAccessibilityTree(
   const events: TreeTraversalEvent[] = [];
   const tree = createAccessibilityTreeInternal(container, events);
 
-  if (!tree) {
+  if (!tree || !container) {
     return [];
   }
 
@@ -470,7 +486,9 @@ export function createFlattenedAccessibilityTree(
       return;
     }
 
-    delete (tree as AccessibilityNodeTree & { children?: AccessibilityNodeTree[] }).children;
+    delete (
+      tree as AccessibilityNodeTree & { children?: AccessibilityNodeTree[] }
+    ).children;
     tree.parentAccessibilityNodeTree = null;
   });
 
