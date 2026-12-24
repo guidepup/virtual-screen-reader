@@ -128,12 +128,6 @@ function getOwnedNodes(node: Node, container: Node) {
   return ownedNodes;
 }
 
-interface TreeTraversalEvent {
-  tree: AccessibilityNodeTree;
-  isExplicitPresentational: boolean;
-  exit: boolean;
-}
-
 interface PendingTreeNode {
   node: Node;
   tree: AccessibilityNodeTree;
@@ -142,6 +136,8 @@ interface PendingTreeNode {
   isExplicitPresentational: boolean;
   exit: boolean;
 }
+
+type TreeTraversalEvent = PendingTreeNode;
 
 function growTree(
   node: Node,
@@ -168,11 +164,7 @@ function growTree(
     const frame = stack.pop()!;
 
     if (frame.exit) {
-      events?.push({
-        tree: frame.tree,
-        isExplicitPresentational: frame.isExplicitPresentational,
-        exit: true,
-      });
+      events?.push(frame);
       const parent = frame.parent;
 
       if (!parent) {
@@ -188,22 +180,14 @@ function growTree(
       continue;
     }
 
-    events?.push({
-      tree: frame.tree,
-      isExplicitPresentational: frame.isExplicitPresentational,
-      exit: false,
-    });
+    events?.push(frame);
 
     if (context.visitedNodes.has(frame.node)) {
       if (frame.parent && !frame.isExplicitPresentational) {
         frame.parent.children.push(frame.tree);
       }
 
-      events?.push({
-        tree: frame.tree,
-        isExplicitPresentational: frame.isExplicitPresentational,
-        exit: true,
-      });
+      events?.push({ ...frame, exit: true });
 
       continue;
     }
@@ -287,13 +271,7 @@ function growTree(
       });
     });
 
-    stack.push({
-      node: frame.node,
-      tree: frame.tree,
-      parent: frame.parent,
-      isExplicitPresentational: frame.isExplicitPresentational,
-      exit: true,
-    });
+    stack.push({ ...frame, exit: true });
 
     for (let index = pendingChildren.length - 1; index >= 0; index--) {
       stack.push(pendingChildren[index]);
