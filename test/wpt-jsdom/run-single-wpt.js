@@ -157,6 +157,7 @@ function createJSDOM(urlPrefix, testPath, expectFail) {
         arena,
         index = arena.rootIndex
       ) {
+        index = index ?? arena.rootIndex;
         const record = arena.nodes[index];
         const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
           window.getAccessibleAttributeLabels({
