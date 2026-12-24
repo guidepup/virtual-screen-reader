@@ -36,6 +36,7 @@ export function moveToPreviousAlternateReadingOrderElement({
   container,
   currentIndex,
   tree,
+  treeIndex,
 }: MoveToNextAlternateReadingOrderElement) {
   if (!isElement(container)) {
     return;
@@ -51,5 +52,6 @@ export function moveToPreviousAlternateReadingOrderElement({
     return;
   }
 
-  return tree.findIndex(({ node }) => node === targetNode);
+  return treeIndex?.getIndexByNode(targetNode) ??
+    tree.findIndex(({ node }) => node === targetNode);
 }

@@ -10,6 +10,7 @@ import {
 import { getLiveSpokenPhrase, LIVE } from "./getLiveSpokenPhrase";
 import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { flattenTree } from "./flattenTree";
+import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
 import { getSpokenPhrase } from "./getSpokenPhrase";
@@ -213,6 +214,12 @@ export class Virtual {
   #itemTextLog: string[] = [];
   #spokenPhraseLog: string[] = [];
   #treeCache: AccessibilityNode[] | null = null;
+  #treeIndexCache: AccessibilityTreeIndex | null = null;
+  #modalTreeCache: {
+    dialog: HTMLElement;
+    tree: AccessibilityNode[];
+    index: AccessibilityTreeIndex;
+  } | null = null;
   #disconnectDOMObserver: (() => void) | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
   #userEvent: UserEvent | null = null;
@@ -268,6 +275,7 @@ export class Virtual {
 
       this.#treeCache =
         this.#container && tree ? flattenTree(this.#container, tree, null) : [];
+      this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
     }
 
     return this.#treeCache;
@@ -280,11 +288,14 @@ export class Virtual {
       return tree;
     }
 
-    const isModal =
-      this.#activeNode.parentDialog?.getAttribute("aria-modal") === "true";
+    const dialog = this.#activeNode.parentDialog;
 
-    if (!isModal) {
+    if (dialog?.getAttribute("aria-modal") !== "true") {
       return tree;
+    }
+
+    if (this.#modalTreeCache?.dialog === dialog) {
+      return this.#modalTreeCache.tree;
     }
 
     /**
@@ -293,13 +304,35 @@ export class Virtual {
      *
      * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-modal
      */
-    return tree.filter(
-      ({ parentDialog }) => this.#activeNode!.parentDialog === parentDialog,
+    const modalTree = tree.filter(
+      ({ parentDialog }) => dialog === parentDialog,
     );
+
+    this.#modalTreeCache = {
+      dialog,
+      tree: modalTree,
+      index: new AccessibilityTreeIndex(modalTree),
+    };
+
+    return modalTree;
+  }
+
+  #getTreeIndex(tree: AccessibilityNode[]) {
+    if (tree === this.#treeCache) {
+      return this.#treeIndexCache!;
+    }
+
+    if (tree === this.#modalTreeCache?.tree) {
+      return this.#modalTreeCache.index;
+    }
+
+    return new AccessibilityTreeIndex(tree);
   }
 
   #invalidateTreeCache() {
     this.#treeCache = null;
+    this.#treeIndexCache = null;
+    this.#modalTreeCache = null;
   }
 
   async #handleFocusChange({ target }: Event) {
@@ -314,13 +347,13 @@ export class Virtual {
 
     // We've covered the tree having no length so there should be at least one
     // matching node, but if not we will not update the state
-    const newActiveNode = tree.find(({ node }) => node === target);
+    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target);
 
-    if (!newActiveNode) {
+    if (targetIndex === -1) {
       return;
     }
 
-    this.#updateState(newActiveNode, true);
+    this.#updateState(tree[targetIndex], true);
   }
 
   #focusActiveElement() {
@@ -377,9 +410,10 @@ export class Virtual {
       // happens we can be fairly confident that item under the virtual
       // cursor has changed.
       const tree = this.#getAccessibilityTree();
-      const parentDialogNode = tree.find(
-        ({ node }) => node === accessibilityNode.parentDialog,
-      )!;
+      const parentDialogIndex = this.#getTreeIndex(tree).getIndexByNode(
+        accessibilityNode.parentDialog,
+      );
+      const parentDialogNode = tree[parentDialogIndex];
 
       const spokenPhrase = getSpokenPhrase(parentDialogNode);
       const itemText = getItemText(parentDialogNode);
@@ -422,26 +456,13 @@ export class Virtual {
   }
 
   #getCurrentIndex(tree: AccessibilityNode[]) {
-    return tree.findIndex(
-      ({
-        accessibleDescription,
-        accessibleName,
-        accessibleValue,
-        node,
-        role,
-        spokenRole,
-      }) =>
-        accessibleDescription === this.#activeNode?.accessibleDescription &&
-        accessibleName === this.#activeNode?.accessibleName &&
-        accessibleValue === this.#activeNode?.accessibleValue &&
-        node === this.#activeNode?.node &&
-        role === this.#activeNode?.role &&
-        spokenRole === this.#activeNode?.spokenRole,
-    );
+    return this.#activeNode
+      ? this.#getTreeIndex(tree).getIndexByNode(this.#activeNode.node)
+      : -1;
   }
 
   #getCurrentIndexByNode(tree: AccessibilityNode[]) {
-    return tree.findIndex(({ node }) => node === this.#activeNode?.node);
+    return this.#getCurrentIndex(tree);
   }
 
   /**
@@ -1004,6 +1025,7 @@ export class Virtual {
       container: this.#container!,
       currentIndex,
       tree,
+      treeIndex: this.#getTreeIndex(tree),
     });
 
     if (typeof nextIndex !== "number") {
