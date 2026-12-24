@@ -32,11 +32,13 @@ export interface AccessibilityArenaNode extends Omit<
   "accessibleAttributeLabels" | "accessibleAttributeToLabelMap" | "parentAccessibilityNodeTree"
 > {
   parentIndex: number;
-  childIndices: number[];
+  childStart: number;
+  childCount: number;
 }
 
 export interface AccessibilityArena {
   nodes: AccessibilityArenaNode[];
+  childIndices: number[];
   rootIndex: number;
 }
 
@@ -68,7 +70,6 @@ function getTreeRelationships(node: Node) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
   const ownedNodes = new Set<Node>();
   if (!isElement(node)) return { alternateReadingOrderMap, ownedNodes };
-
   node.querySelectorAll("[aria-flowto], [aria-owns]").forEach((element) => {
     if (element.hasAttribute("aria-flowto")) addAlternateReadingOrderNodes(element, alternateReadingOrderMap, node);
     if (element.hasAttribute("aria-owns")) addOwnedNodes(element, ownedNodes, node);
@@ -84,44 +85,51 @@ function getOwnedNodes(node: Node, container: Node) {
 
 interface PendingNode {
   index: number;
+  parent: PendingNode | null;
   parentIndex: number;
   isExplicitPresentational: boolean;
   exit: boolean;
+  childIndices?: number[];
 }
 
 function growArena(root: AccessibilityArenaNode, context: AccessibilityContext): AccessibilityArena {
   const nodes = [root];
-  const stack: PendingNode[] = [{
+  const childIndices: number[] = [];
+  const rootFrame: PendingNode = {
     index: 0,
+    parent: null,
     parentIndex: -1,
     isExplicitPresentational: false,
     exit: false,
-  }];
+  };
+  const stack: PendingNode[] = [rootFrame];
 
   while (stack.length) {
     const frame = stack.pop()!;
     const current = nodes[frame.index];
 
     if (frame.exit) {
-      if (frame.parentIndex !== -1) {
-        const parent = nodes[frame.parentIndex];
+      const children = frame.childIndices!;
+      current.childStart = childIndices.length;
+      current.childCount = children.length;
+      for (let i = 0; i < children.length; i++) childIndices.push(children[i]);
+      if (frame.parent) {
         if (frame.isExplicitPresentational) {
-          const children = current.childIndices;
-          for (let i = 0; i < children.length; i++) parent.childIndices.push(children[i]);
+          const parentChildren = frame.parent.childIndices!;
+          for (let i = 0; i < children.length; i++) parentChildren.push(children[i]);
         } else {
-          parent.childIndices.push(frame.index);
+          frame.parent.childIndices!.push(frame.index);
         }
       }
       continue;
     }
 
     if (context.visitedNodes.has(current.node)) {
-      if (frame.parentIndex !== -1 && !frame.isExplicitPresentational) {
-        nodes[frame.parentIndex].childIndices.push(frame.index);
-      }
+      if (frame.parent && !frame.isExplicitPresentational) frame.parent.childIndices!.push(frame.index);
       continue;
     }
     context.visitedNodes.add(current.node);
+    frame.childIndices = [];
 
     const parentDialog = isDialogRole(current.role)
       ? current.node as HTMLElement
@@ -160,10 +168,12 @@ function growArena(root: AccessibilityArenaNode, context: AccessibilityContext):
         role: data.role,
         spokenRole: data.spokenRole,
         parentIndex: frame.index,
-        childIndices: [],
+        childStart: 0,
+        childCount: 0,
       });
       pending.push({
         index,
+        parent: frame,
         parentIndex: frame.index,
         isExplicitPresentational: data.isExplicitPresentational,
         exit: false,
@@ -174,7 +184,7 @@ function growArena(root: AccessibilityArenaNode, context: AccessibilityContext):
     for (let i = pending.length - 1; i >= 0; i--) stack.push(pending[i]);
   }
 
-  return { nodes, rootIndex: 0 };
+  return { nodes, childIndices, rootIndex: 0 };
 }
 
 export function createAccessibilityTree(node: Node | null): AccessibilityArena | null {
@@ -201,7 +211,8 @@ export function createAccessibilityTree(node: Node | null): AccessibilityArena |
     role: data.role,
     spokenRole: data.spokenRole,
     parentIndex: -1,
-    childIndices: [],
+    childStart: 0,
+    childCount: 0,
   };
   return growArena(root, {
     alternateReadingOrderMap,

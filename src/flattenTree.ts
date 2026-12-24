@@ -6,10 +6,21 @@ export const END_OF_ROLE_PREFIX = "end of";
 export const END_OF_NO_ROLE_PREFIX = "end";
 const TEXT_NODE = 3;
 
+function getChildIndex(arena: AccessibilityArena, recordIndex: number, offset: number) {
+  return arena.childIndices[arena.nodes[recordIndex].childStart + offset];
+}
+
 function shouldIgnoreChildren(arena: AccessibilityArena, index: number) {
   const record = arena.nodes[index];
-  if (!record.accessibleName || record.childIndices.length > 1) return false;
-  if (record.childIndices.every((childIndex) => arena.nodes[childIndex].node.nodeType !== TEXT_NODE)) return false;
+  if (!record.accessibleName || record.childCount > 1) return false;
+  let hasNonTextChild = false;
+  for (let i = 0; i < record.childCount; i++) {
+    if (arena.nodes[getChildIndex(arena, index, i)].node.nodeType !== TEXT_NODE) {
+      hasNonTextChild = true;
+      break;
+    }
+  }
+  if (hasNonTextChild) return false;
   return record.accessibleName === (
     record.node.textContent || `${(record.node as HTMLElementWithValue).value}`
   ).trim();
@@ -36,7 +47,6 @@ export function flattenTree(container: Node, arena: AccessibilityArena): Accessi
   while (stack.length) {
     const frame = stack.pop()!;
     const record = arena.nodes[frame.index];
-
     if (frame.exit) {
       if (frame.announced && flattenedTree.length > frame.outputStart) {
         flattenedTree.push({
@@ -82,10 +92,9 @@ export function flattenTree(container: Node, arena: AccessibilityArena): Accessi
         node.accessibleAttributeLabels.length > 0 ||
         !!node.spokenRole);
     const ignoreChildren = shouldIgnoreChildren(arena, frame.index);
-
     if (announced) flattenedTree.push(node);
 
-    if (!ignoreChildren && record.childIndices.length) {
+    if (!ignoreChildren && record.childCount) {
       stack.push({
         index: frame.index,
         exit: true,
@@ -93,9 +102,9 @@ export function flattenTree(container: Node, arena: AccessibilityArena): Accessi
         announced,
         node,
       });
-      for (let i = record.childIndices.length - 1; i >= 0; i--) {
+      for (let i = record.childCount - 1; i >= 0; i--) {
         stack.push({
-          index: record.childIndices[i],
+          index: getChildIndex(arena, frame.index, i),
           exit: false,
           outputStart: 0,
           announced: false,
