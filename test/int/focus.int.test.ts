@@ -65,7 +65,7 @@ describe("click", () => {
 
   it("should recover when the active node's accessible state changes before focus leaves the container", async () => {
     const container = document.querySelector("#container")! as HTMLElement;
-    const active = container.querySelector("#1")! as HTMLElement;
+    const active = container.querySelector('[id="1"]')! as HTMLElement;
     const outside = document.querySelector("#outside1")! as HTMLElement;
 
     await virtual.start({ container });
@@ -81,7 +81,7 @@ describe("click", () => {
 
   it("should recover when the active node is removed before focus leaves the container", async () => {
     const container = document.querySelector("#container")! as HTMLElement;
-    const active = container.querySelector("#1")! as HTMLElement;
+    const active = container.querySelector('[id="1"]')! as HTMLElement;
     const outside = document.querySelector("#outside1")! as HTMLElement;
 
     await virtual.start({ container });
