@@ -25,7 +25,7 @@ function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
     accessibleName ===
     (
       node.textContent || `${(node as HTMLElementWithValue).value}`
-    )?.trim()
+    ).trim()
   );
 }
 
