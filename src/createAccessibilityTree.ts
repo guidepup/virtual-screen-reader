@@ -138,6 +138,7 @@ interface PendingTreeNode {
   node: Node;
   tree: AccessibilityNodeTree;
   parent: AccessibilityNodeTree | null;
+  logicalParent: AccessibilityNodeTree | null;
   isExplicitPresentational: boolean;
   exit: boolean;
 }
@@ -157,6 +158,7 @@ function growTree(
       node,
       tree: rootTree,
       parent: null,
+      logicalParent: null,
       isExplicitPresentational: false,
       exit: false,
     },
@@ -270,17 +272,16 @@ function growTree(
           childrenPresentational,
           isInert,
           node: childNode,
-          parentAccessibilityNodeTree: events
-            ? frame.isExplicitPresentational
-              ? frame.parent
-              : frame.tree
-            : null,
+          parentAccessibilityNodeTree: events ? frame.logicalParent : null,
           parent: frame.node,
           parentDialog,
           role,
           spokenRole,
         },
         parent: frame.tree,
+        logicalParent: frame.isExplicitPresentational
+          ? frame.logicalParent
+          : frame.tree,
         isExplicitPresentational,
         exit: false,
       });
@@ -452,7 +453,7 @@ export function createFlattenedAccessibilityTree(
     const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
       getAccessibleAttributeLabels({
         ...tree,
-        container: container!,
+        container,
       });
 
     Object.assign(tree, {
