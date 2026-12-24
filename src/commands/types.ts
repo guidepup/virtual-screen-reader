@@ -9,7 +9,7 @@ export interface AccessibilityTreeLookup {
   getCandidateIndices(
     roles?: readonly string[],
     ariaAttributes?: Readonly<AriaAttributes>
-  ): number[] | null;
+  ): number[];
 }
 
 export interface VirtualCommandArgs {
