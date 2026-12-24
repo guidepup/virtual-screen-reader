@@ -127,13 +127,15 @@ describe("Aria Flow To", () => {
 
     it("should follow a flow-to reference to a container whose child is exposed", async () => {
       document.body.innerHTML = `
-      <div id="source" aria-flowto="target">Source</div>
-      <div id="target">Target content</div>
+      <div id="container" aria-flowto="target">
+        Source
+        <div id="target">Target content</div>
+      </div>
       `;
 
-      await virtual.start({ container: document.body });
-      await virtual.next();
-      await virtual.next();
+      const container = document.querySelector("#container")! as HTMLElement;
+
+      await virtual.start({ container });
       await virtual.perform(
         virtual.commands.moveToNextAlternateReadingOrderElement
       );
@@ -145,13 +147,15 @@ describe("Aria Flow To", () => {
 
     it("should not follow a flow-to reference to a container with no exposed children", async () => {
       document.body.innerHTML = `
-      <div id="source" aria-flowto="target">Source</div>
-      <div id="target" aria-hidden="true"><span>Hidden content</span></div>
+      <div id="container" aria-flowto="target">
+        Source
+        <div id="target" aria-hidden="true">Hidden content</div>
+      </div>
       `;
 
-      await virtual.start({ container: document.body });
-      await virtual.next();
-      await virtual.next();
+      const container = document.querySelector("#container")! as HTMLElement;
+
+      await virtual.start({ container });
       await virtual.perform(
         virtual.commands.moveToNextAlternateReadingOrderElement
       );
