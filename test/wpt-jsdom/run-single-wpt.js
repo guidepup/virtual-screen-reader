@@ -174,11 +174,12 @@ function createJSDOM(urlPrefix, testPath, expectFail) {
         };
 
         const children = [];
-        for (let i = 0; i < record.childCount; i++) {
-          const childIndex = arena.childIndices[record.childStart + i];
+        let childIndex = record.firstChildIndex;
+        while (childIndex !== -1) {
           children.push(
             ...window.flattenTreeWithoutIgnores(container, arena, childIndex)
           );
+          childIndex = arena.nodes[childIndex].nextSiblingIndex;
         }
 
         return [
