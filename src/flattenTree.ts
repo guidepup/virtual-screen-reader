@@ -1,10 +1,10 @@
 import type { AccessibilityArena, AccessibilityNode } from "./createAccessibilityTree";
 import {
-  getAccessibleAttributeLabels,
   type AccessibleAttributeToLabelMap,
+  getAccessibleAttributeLabels,
 } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
-import { isElement } from "./isElement";
 import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
+import { isElement } from "./isElement";
 
 export const END_OF_ROLE_PREFIX = "end of";
 export const END_OF_NO_ROLE_PREFIX = "end";
