@@ -12,6 +12,7 @@ describe("Placeholder Attribute Property", () => {
     `;
 
     await virtual.start({ container: document.body });
+    await virtual.next();
 
     expect(await virtual.lastSpokenPhrase()).toBe("button, Submit");
 
