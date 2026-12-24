@@ -1,5 +1,5 @@
 import type { AccessibilityNode } from "./createAccessibilityTree";
-import type { AriaAttributes } from "./commands/types";
+import type { AccessibilityTreeIndexFilters } from "./commands/types";
 
 export class AccessibilityTreeIndex {
   #tree: AccessibilityNode[];
@@ -84,36 +84,23 @@ export class AccessibilityTreeIndex {
     return this.#parentIndices.get(node) ?? -1;
   }
 
-  getCandidateIndices(
-    roles?: readonly string[],
-    ariaAttributes?: Readonly<AriaAttributes>
-  ) {
-    let candidates: number[] | null = null;
+  getCandidateIndices(filters: AccessibilityTreeIndexFilters) {
+    if ("roles" in filters) {
+      const candidates: number[] = [];
 
-    if (roles?.length) {
-      const roleCandidates: number[] = [];
-
-      roles.forEach((role) => {
+      filters.roles.forEach((role) => {
         const indices = this.#roleIndices.get(role);
 
         if (indices) {
-          indices.forEach((index) => roleCandidates.push(index));
+          indices.forEach((index) => candidates.push(index));
         }
       });
 
-      candidates = roleCandidates.sort((a, b) => a - b);
+      return candidates.sort((a, b) => a - b);
     }
 
-    if (ariaAttributes) {
-      Object.entries(ariaAttributes).forEach(([name, value]) => {
-        const indices = this.#attributeIndices.get(name)?.get(value) ?? [];
+    const [name, value] = Object.entries(filters.ariaAttributes)[0] ?? ["", ""];
 
-        if (candidates === null || indices.length < candidates.length) {
-          candidates = indices;
-        }
-      });
-    }
-
-    return candidates ?? [];
+    return this.#attributeIndices.get(name)?.get(value) ?? [];
   }
 }
