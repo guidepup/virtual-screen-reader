@@ -110,16 +110,18 @@ function growArena(root: AccessibilityArenaNode, context: AccessibilityContext):
 
     if (frame.exit) {
       const children = frame.childIndices!;
-      current.childStart = childIndices.length;
-      current.childCount = children.length;
-      for (let i = 0; i < children.length; i++) childIndices.push(children[i]);
-      if (frame.parent) {
-        if (frame.isExplicitPresentational) {
+      if (frame.isExplicitPresentational) {
+        current.childStart = 0;
+        current.childCount = 0;
+        if (frame.parent) {
           const parentChildren = frame.parent.childIndices!;
           for (let i = 0; i < children.length; i++) parentChildren.push(children[i]);
-        } else {
-          frame.parent.childIndices!.push(frame.index);
         }
+      } else {
+        current.childStart = childIndices.length;
+        current.childCount = children.length;
+        for (let i = 0; i < children.length; i++) childIndices.push(children[i]);
+        if (frame.parent) frame.parent.childIndices!.push(frame.index);
       }
       continue;
     }
