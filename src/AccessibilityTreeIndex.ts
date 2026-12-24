@@ -91,17 +91,17 @@ export class AccessibilityTreeIndex {
     let candidates: number[] | null = null;
 
     if (roles?.length) {
-      candidates = [];
+      const roleCandidates: number[] = [];
 
       roles.forEach((role) => {
         const indices = this.#roleIndices.get(role);
 
         if (indices) {
-          indices.forEach((index) => candidates!.push(index));
+          indices.forEach((index) => roleCandidates.push(index));
         }
       });
 
-      candidates.sort((a, b) => a - b);
+      candidates = roleCandidates.sort((a, b) => a - b);
     }
 
     if (ariaAttributes) {
