@@ -100,11 +100,6 @@ export function flattenTree(
     }
 
     if (!ignoreChildren && children.length) {
-      const parentNode = {
-        ...node,
-        children,
-      } as AccessibilityNodeTree;
-
       stack.push({
         tree: frame.tree,
         parent: frame.parent,
@@ -117,7 +112,7 @@ export function flattenTree(
       for (let index = children.length - 1; index >= 0; index--) {
         stack.push({
           tree: children[index],
-          parent: parentNode,
+          parent: frame.tree,
           exit: false,
           outputStart: 0,
           announced: false,
