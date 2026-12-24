@@ -462,7 +462,9 @@ export class Virtual {
   }
 
   #getCurrentIndexByNode(tree: AccessibilityNode[]) {
-    return this.#getCurrentIndex(tree);
+    return this.#activeNode
+      ? this.#getTreeIndex(tree).getIndexByNode(this.#activeNode.node)
+      : -1;
   }
 
   /**
