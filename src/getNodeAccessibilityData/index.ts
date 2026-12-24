@@ -102,7 +102,7 @@ export function getNodeAccessibilityData({
   node: Node;
 }) {
   const explicitRoles = isElement(node)
-    ? node.getAttribute("role")?.toLowerCase().split(/[\\t\\n\\f\\r ]+/) ?? []
+    ? node.getAttribute("role")?.toLowerCase().split(/[\t\n\f\r ]+/) ?? []
     : [];
   const requiresNameForRole = explicitRoles.some((role) =>
     rolesRequiringName.has(role)
