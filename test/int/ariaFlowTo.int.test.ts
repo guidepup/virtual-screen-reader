@@ -160,7 +160,7 @@ describe("Aria Flow To", () => {
         virtual.commands.moveToNextAlternateReadingOrderElement
       );
 
-      expect(await virtual.lastSpokenPhrase()).toBe("Source");
+      expect(await virtual.lastSpokenPhrase()).toBe("1 alternate reading order");
 
       await virtual.stop();
     });
