@@ -84,6 +84,7 @@ export class AccessibilityTreeIndex {
     return this.#parentIndices.get(node) ?? -1;
   }
 
+  /** Attribute-only navigation commands always provide at least one attribute. */
   getCandidateIndices(filters: AccessibilityTreeIndexFilters) {
     if ("roles" in filters) {
       const candidates: number[] = [];
