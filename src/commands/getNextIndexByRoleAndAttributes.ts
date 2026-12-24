@@ -1,10 +1,13 @@
+import type { AccessibilityTreeLookup, VirtualCommandArgs } from "./types";
 import {
   getIndexByRoleAndAttributes,
   type GetIndexFilters,
 } from "./getIndexByRoleAndAttributes";
-import type { VirtualCommandArgs } from "./types";
 
-export type GetNextIndexArgs = Omit<VirtualCommandArgs, "container">;
+export type GetNextIndexArgs = Omit<
+  VirtualCommandArgs,
+  "container" | "treeIndex"
+> & { treeIndex: AccessibilityTreeLookup };
 
 export function getNextIndexByRoleAndAttributes(
   filters: Readonly<GetIndexFilters>
@@ -12,12 +15,14 @@ export function getNextIndexByRoleAndAttributes(
   return function getNextIndexByRoleAndAttributesInner({
     currentIndex,
     tree,
+    treeIndex,
   }: GetNextIndexArgs) {
     return getIndexByRoleAndAttributes({
       filters,
       currentIndex,
       direction: 1,
       tree,
+      treeIndex,
     });
   };
 }

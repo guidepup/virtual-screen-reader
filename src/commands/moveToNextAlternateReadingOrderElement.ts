@@ -35,6 +35,7 @@ export function moveToNextAlternateReadingOrderElement({
   container,
   currentIndex,
   tree,
+  treeIndex,
 }: MoveToNextAlternateReadingOrderElement) {
   return getNextIndexByIdRefsAttribute({
     attributeName: "aria-flowto",
@@ -42,5 +43,6 @@ export function moveToNextAlternateReadingOrderElement({
     container,
     currentIndex,
     tree,
+    treeIndex,
   });
 }

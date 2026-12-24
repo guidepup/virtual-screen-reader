@@ -125,6 +125,46 @@ describe("Aria Flow To", () => {
       await virtual.stop();
     });
 
+    it("should follow a flow-to reference to a container whose child is exposed", async () => {
+      document.body.innerHTML = `
+      <div id="container" aria-flowto="target">
+        Source
+        <div id="target">Target content</div>
+      </div>
+      `;
+
+      const container = document.querySelector("#container")! as HTMLElement;
+
+      await virtual.start({ container });
+      await virtual.perform(
+        virtual.commands.moveToNextAlternateReadingOrderElement
+      );
+
+      expect(await virtual.lastSpokenPhrase()).toBe("Target content");
+
+      await virtual.stop();
+    });
+
+    it("should not follow a flow-to reference to a container with no exposed children", async () => {
+      document.body.innerHTML = `
+      <div id="container" aria-flowto="target">
+        Source
+        <div id="target" aria-hidden="true">Hidden content</div>
+      </div>
+      `;
+
+      const container = document.querySelector("#container")! as HTMLElement;
+
+      await virtual.start({ container });
+      await virtual.perform(
+        virtual.commands.moveToNextAlternateReadingOrderElement
+      );
+
+      expect(await virtual.lastSpokenPhrase()).toBe("1 alternate reading order");
+
+      await virtual.stop();
+    });
+
     it("should gracefully handle no idRefs", async () => {
       document.body.innerHTML = `
       <div id="content_1" aria-flowto="">apple</div>

@@ -46,6 +46,55 @@ describe("click", () => {
     await virtual.stop();
   });
 
+  it("should preserve the active node when focus moves to a node hidden after startup", async () => {
+    const container = document.querySelector("#container")! as HTMLElement;
+    const hidden = container.querySelector('[id="1"]')! as HTMLElement;
+
+    await virtual.start({ container });
+
+    container.querySelectorAll("*").forEach((node) => {
+      node.setAttribute("aria-hidden", "true");
+    });
+
+    hidden.focus();
+
+    expect(await virtual.lastSpokenPhrase()).toBe("button, 1");
+
+    await virtual.stop();
+  });
+
+  it("should recover when the active node's accessible state changes before focus leaves the container", async () => {
+    const container = document.querySelector("#container")! as HTMLElement;
+    const active = container.querySelector('[id="1"]')! as HTMLElement;
+    const outside = document.querySelector("#outside1")! as HTMLElement;
+
+    await virtual.start({ container });
+
+    active.setAttribute("aria-label", "Updated button");
+    outside.focus();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Updated button");
+
+    await virtual.stop();
+  });
+
+  it("should recover when the active node is removed before focus leaves the container", async () => {
+    const container = document.querySelector("#container")! as HTMLElement;
+    const active = container.querySelector('[id="1"]')! as HTMLElement;
+    const outside = document.querySelector("#outside1")! as HTMLElement;
+
+    await virtual.start({ container });
+
+    active.remove();
+    outside.focus();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe("button, 2");
+
+    await virtual.stop();
+  });
+
   it("should not shift the screen reader active node if focus shifted outside the container", async () => {
     const container = document.querySelector("#container")!;
 

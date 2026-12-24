@@ -12,12 +12,14 @@ export function getPreviousIndexByRoleAndAttributes(
   return function getPreviousIndexInner({
     currentIndex,
     tree,
+    treeIndex,
   }: GetPreviousIndexArgs) {
     return getIndexByRoleAndAttributes({
       filters,
       currentIndex,
       direction: -1,
       tree,
+      treeIndex,
     });
   };
 }

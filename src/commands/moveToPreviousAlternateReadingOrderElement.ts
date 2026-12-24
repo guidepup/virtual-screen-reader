@@ -1,9 +1,10 @@
+import type { AccessibilityTreeLookup, VirtualCommandArgs } from "./types";
 import { isElement } from "../isElement";
-import { VirtualCommandArgs } from "./types";
 
 export interface MoveToNextAlternateReadingOrderElement
   extends VirtualCommandArgs {
   index?: number;
+  treeIndex: AccessibilityTreeLookup;
 }
 
 /**
@@ -36,6 +37,7 @@ export function moveToPreviousAlternateReadingOrderElement({
   container,
   currentIndex,
   tree,
+  treeIndex,
 }: MoveToNextAlternateReadingOrderElement) {
   if (!isElement(container)) {
     return;
@@ -51,5 +53,5 @@ export function moveToPreviousAlternateReadingOrderElement({
     return;
   }
 
-  return tree.findIndex(({ node }) => node === targetNode);
+  return treeIndex.getIndexByNode(targetNode);
 }

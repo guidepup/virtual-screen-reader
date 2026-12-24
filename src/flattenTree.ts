@@ -13,11 +13,7 @@ const TEXT_NODE = 3;
 function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
   const { accessibleName, children, node } = tree;
 
-  if (!accessibleName) {
-    return false;
-  }
-
-  if (children.length > 1) {
+  if (!accessibleName || children.length > 1) {
     return false;
   }
 
@@ -28,11 +24,18 @@ function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
   return (
     accessibleName ===
     (
-      node.textContent ||
-      `${(node as HTMLElementWithValue).value}` ||
-      ""
-    )?.trim()
+      node.textContent || `${(node as HTMLElementWithValue).value}`
+    ).trim()
   );
+}
+
+interface TraversalFrame {
+  tree: AccessibilityNodeTree;
+  parent: AccessibilityNodeTree | null;
+  exit: boolean;
+  outputStart: number;
+  announced: boolean;
+  node: AccessibilityNode | null;
 }
 
 export function flattenTree(
@@ -40,54 +43,88 @@ export function flattenTree(
   tree: AccessibilityNodeTree,
   parentAccessibilityNodeTree: AccessibilityNodeTree | null
 ): AccessibilityNode[] {
-  const { children, ...treeNode } = tree;
+  const flattenedTree: AccessibilityNode[] = [];
+  const stack: TraversalFrame[] = [
+    {
+      tree,
+      parent: parentAccessibilityNodeTree,
+      exit: false,
+      outputStart: 0,
+      announced: false,
+      node: null,
+    },
+  ];
 
-  treeNode.parentAccessibilityNodeTree = parentAccessibilityNodeTree;
+  while (stack.length) {
+    const frame = stack.pop()!;
 
-  const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
-    getAccessibleAttributeLabels({
+    if (frame.exit) {
+      if (frame.announced && flattenedTree.length > frame.outputStart) {
+        flattenedTree.push({
+          ...frame.node!,
+          spokenRole: frame.node!.spokenRole
+            ? `${END_OF_ROLE_PREFIX} ${frame.node!.spokenRole}`
+            : END_OF_NO_ROLE_PREFIX,
+        });
+      }
+
+      continue;
+    }
+
+    const { children, ...treeNode } = frame.tree;
+    treeNode.parentAccessibilityNodeTree = frame.parent;
+
+    const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
+      getAccessibleAttributeLabels({
+        ...treeNode,
+        container,
+      });
+
+    const node: AccessibilityNode = {
       ...treeNode,
-      container,
-    });
+      accessibleAttributeLabels,
+      accessibleAttributeToLabelMap,
+    };
 
-  const treeNodeWithAttributeLabels = {
-    ...treeNode,
-    accessibleAttributeLabels,
-    accessibleAttributeToLabelMap,
-  };
+    const announced =
+      !node.isInert &&
+      (!!node.accessibleName ||
+        !!node.accessibleDescription ||
+        node.accessibleAttributeLabels.length > 0 ||
+        !!node.spokenRole);
 
-  const isAnnounced =
-    !treeNodeWithAttributeLabels.isInert &&
-    (!!treeNodeWithAttributeLabels.accessibleName ||
-      !!treeNodeWithAttributeLabels.accessibleDescription ||
-      treeNodeWithAttributeLabels.accessibleAttributeLabels.length > 0 ||
-      !!treeNodeWithAttributeLabels.spokenRole);
+    const ignoreChildren = shouldIgnoreChildren(frame.tree);
 
-  const ignoreChildren = shouldIgnoreChildren(tree);
+    if (announced) {
+      flattenedTree.push(node);
+    }
 
-  const flattenedTree = ignoreChildren
-    ? []
-    : children.flatMap((child) =>
-        flattenTree(container, child, {
-          ...treeNodeWithAttributeLabels,
-          children,
-        })
-      );
+    if (!ignoreChildren && children.length) {
+      const parentNode = {
+        ...node,
+        children,
+      } as AccessibilityNodeTree;
 
-  const isRoleContainer =
-    !!flattenedTree.length && !ignoreChildren && isAnnounced;
+      stack.push({
+        tree: frame.tree,
+        parent: frame.parent,
+        exit: true,
+        outputStart: flattenedTree.length,
+        announced,
+        node,
+      });
 
-  if (isAnnounced) {
-    flattenedTree.unshift(treeNodeWithAttributeLabels);
-  }
-
-  if (isRoleContainer) {
-    flattenedTree.push({
-      ...treeNodeWithAttributeLabels,
-      spokenRole: treeNodeWithAttributeLabels.spokenRole
-        ? `${END_OF_ROLE_PREFIX} ${treeNodeWithAttributeLabels.spokenRole}`
-        : END_OF_NO_ROLE_PREFIX,
-    });
+      for (let index = children.length - 1; index >= 0; index--) {
+        stack.push({
+          tree: children[index],
+          parent: parentNode,
+          exit: false,
+          outputStart: 0,
+          announced: false,
+          node: null,
+        });
+      }
+    }
   }
 
   return flattenedTree;
