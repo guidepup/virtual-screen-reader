@@ -99,16 +99,33 @@ export function getNodeAccessibilityData({
   inheritedImplicitPresentational: boolean;
   node: Node;
 }) {
-  const accessibleDescription = getAccessibleDescription(node);
-  const accessibleName = getAccessibleName(node);
-  const accessibleValue = getAccessibleValue(node);
+  const explicitRoles = isElement(node)
+    ? node.getAttribute("role")?.toLowerCase().split(/[\\t\\n\\f\\r ]+/) ?? []
+    : [];
+  const requiresNameForRole = explicitRoles.some((role) =>
+    rolesRequiringName.has(role)
+  );
+  const roleName = requiresNameForRole ? getAccessibleName(node) : "";
 
   const { explicitRole, implicitRole, role } = getRole({
-    accessibleName,
+    accessibleName: roleName,
     allowedAccessibilityRoles,
     inheritedImplicitPresentational,
     node,
   });
+
+  const isPresentational = presentationRoles.has(role);
+  const isGeneric = role === "generic";
+  const canExposeName = !isPresentational && !isGeneric;
+  const accessibleName = requiresNameForRole
+    ? roleName
+    : canExposeName
+      ? getAccessibleName(node)
+      : "";
+  const accessibleDescription = canExposeName
+    ? getAccessibleDescription(node)
+    : "";
+  const accessibleValue = canExposeName ? getAccessibleValue(node) : "";
 
   const amendedAccessibleDescription =
     accessibleDescription === accessibleName ? "" : accessibleDescription;
