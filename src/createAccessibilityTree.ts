@@ -435,8 +435,6 @@ export function createFlattenedAccessibilityTree(
       });
 
     const node: AccessibilityNode = {
-      accessibleAttributeLabels,
-      accessibleAttributeToLabelMap,
       accessibleDescription: tree.accessibleDescription,
       accessibleName: tree.accessibleName,
       accessibleValue: tree.accessibleValue,
@@ -450,6 +448,8 @@ export function createFlattenedAccessibilityTree(
       parentDialog: tree.parentDialog,
       role: tree.role,
       spokenRole: tree.spokenRole,
+      accessibleAttributeLabels,
+      accessibleAttributeToLabelMap,
     };
     const announced =
       !node.isInert &&
