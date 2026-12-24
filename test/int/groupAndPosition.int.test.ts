@@ -1,3 +1,8 @@
+import {
+  createAccessibilityTree,
+  createFlattenedAccessibilityTree,
+} from "../../src/createAccessibilityTree";
+import { flattenTree } from "../../src/flattenTree";
 import { virtual } from "../../src/index.js";
 
 describe("Group & Position", () => {
@@ -856,4 +861,65 @@ describe("Group & Position", () => {
       "end of document",
     ]);
   });
+  test("should produce the same flattened tree as the nested-tree traversal", () => {
+    document.body.innerHTML = `
+      <main>
+        <h1>Heading</h1>
+        <ul>
+          <li>First</li>
+          <li aria-owns="owned">Second</li>
+          <li>Third</li>
+        </ul>
+        <div id="owned">
+          <div role="none">
+            <div role="presentation">
+              <button>Owned action</button>
+            </div>
+          </div>
+        </div>
+        <button aria-label="Save">Icon</button>
+        <div aria-hidden="true">Hidden</div>
+      </main>
+    `;
+
+    const nestedTree = createAccessibilityTree(document.body);
+
+    if (!nestedTree) {
+      throw new Error("Expected the document body to produce an accessibility tree");
+    }
+
+    const legacyTree = flattenTree(document.body, nestedTree, null);
+    const flattenedTree = createFlattenedAccessibilityTree(document.body);
+    const summarize = (tree: typeof legacyTree) =>
+      tree.map(
+        ({
+          node,
+          accessibleName,
+          accessibleDescription,
+          accessibleValue,
+          accessibleAttributeLabels,
+          accessibleAttributeToLabelMap,
+          isInert,
+          parent,
+          parentDialog,
+          role,
+          spokenRole,
+        }) => ({
+          node,
+          accessibleName,
+          accessibleDescription,
+          accessibleValue,
+          accessibleAttributeLabels,
+          accessibleAttributeToLabelMap,
+          isInert,
+          parent,
+          parentDialog,
+          role,
+          spokenRole,
+        })
+      );
+
+    expect(summarize(flattenedTree)).toEqual(summarize(legacyTree));
+  });
+
 });
