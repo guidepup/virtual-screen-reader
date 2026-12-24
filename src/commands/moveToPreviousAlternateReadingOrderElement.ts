@@ -52,6 +52,5 @@ export function moveToPreviousAlternateReadingOrderElement({
     return;
   }
 
-  return treeIndex?.getIndexByNode(targetNode) ??
-    tree.findIndex(({ node }) => node === targetNode);
+  return treeIndex!.getIndexByNode(targetNode);
 }
