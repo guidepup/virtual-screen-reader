@@ -68,6 +68,25 @@ function addAlternateReadingOrderNodes(
   });
 }
 
+function addOwnedNodes(
+  node: Element,
+  ownedNodes: Set<Node>,
+  container: Element
+) {
+  const idRefs = getIdRefsByAttribute({
+    attributeName: "aria-owns",
+    node,
+  });
+
+  idRefs.forEach((idRef) => {
+    const ownedNode = getNodeByIdRef({ container, idRef });
+
+    if (ownedNode && !ownedNodes.has(ownedNode)) {
+      ownedNodes.add(ownedNode);
+    }
+  });
+}
+
 function getTreeRelationships(node: Node) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
   const ownedNodes = new Set<Node>();

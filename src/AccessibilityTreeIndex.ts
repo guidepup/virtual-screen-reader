@@ -97,7 +97,7 @@ export class AccessibilityTreeIndex {
         const indices = this.#roleIndices.get(role);
 
         if (indices) {
-          candidates!.push(...indices);
+          indices.forEach((index) => candidates!.push(index));
         }
       });
 
