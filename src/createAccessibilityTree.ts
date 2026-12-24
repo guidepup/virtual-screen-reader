@@ -110,6 +110,12 @@ function appendChild(nodes: AccessibilityArenaNode[], parentIndex: number, child
   parent.childCount++;
 }
 
+function getAccessibilityParentIndex(frame: PendingNode): number {
+  let parent: PendingNode | null = frame;
+  while (parent?.isExplicitPresentational) parent = parent.parent;
+  return parent?.index ?? -1;
+}
+
 function promoteChildren(nodes: AccessibilityArenaNode[], parentIndex: number, presentationalIndex: number) {
   const parent = nodes[parentIndex];
   const presentational = nodes[presentationalIndex];
@@ -124,13 +130,6 @@ function promoteChildren(nodes: AccessibilityArenaNode[], parentIndex: number, p
   }
   parent.lastChildIndex = lastChildIndex;
   parent.childCount += presentational.childCount;
-  let childIndex = firstChildIndex;
-  while (childIndex !== -1) {
-    const child = nodes[childIndex];
-    child.parentIndex = parentIndex;
-    if (childIndex === lastChildIndex) break;
-    childIndex = child.nextSiblingIndex;
-  }
   presentational.firstChildIndex = -1;
   presentational.lastChildIndex = -1;
   presentational.childCount = 0;
@@ -220,7 +219,7 @@ function growArena(root: AccessibilityArenaNode, context: AccessibilityContext):
           childNode,
           current.node,
           parentDialog,
-          frame.index,
+          getAccessibilityParentIndex(frame),
           context.alternateReadingOrderMap.has(childNode)
             ? Array.from(context.alternateReadingOrderMap.get(childNode)!)
             : EMPTY_NODE_ARRAY,
@@ -250,7 +249,7 @@ function growArena(root: AccessibilityArenaNode, context: AccessibilityContext):
         childNode,
         current.node,
         parentDialog,
-        frame.index,
+        getAccessibilityParentIndex(frame),
         Array.from(context.alternateReadingOrderMap.get(childNode) ?? []),
         data
       ));
