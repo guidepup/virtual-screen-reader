@@ -1,8 +1,8 @@
+import type { AccessibilityTreeLookup, VirtualCommandArgs } from "./types";
 import {
   getIndexByRoleAndAttributes,
   type GetIndexFilters,
 } from "./getIndexByRoleAndAttributes";
-import type { AccessibilityTreeLookup, VirtualCommandArgs } from "./types";
 
 export type GetNextIndexArgs = Omit<
   VirtualCommandArgs,
