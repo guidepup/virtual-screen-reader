@@ -6,21 +6,11 @@ export const END_OF_ROLE_PREFIX = "end of";
 export const END_OF_NO_ROLE_PREFIX = "end";
 const TEXT_NODE = 3;
 
-function getChildIndex(arena: AccessibilityArena, recordIndex: number, offset: number) {
-  return arena.childIndices[arena.nodes[recordIndex].childStart + offset];
-}
-
 function shouldIgnoreChildren(arena: AccessibilityArena, index: number) {
   const record = arena.nodes[index];
   if (!record.accessibleName || record.childCount > 1) return false;
-  let hasNonTextChild = false;
-  for (let i = 0; i < record.childCount; i++) {
-    if (arena.nodes[getChildIndex(arena, index, i)].node.nodeType !== TEXT_NODE) {
-      hasNonTextChild = true;
-      break;
-    }
-  }
-  if (hasNonTextChild) return false;
+  const childIndex = record.firstChildIndex;
+  if (childIndex !== -1 && arena.nodes[childIndex].node.nodeType !== TEXT_NODE) return false;
   return record.accessibleName === (
     record.node.textContent || `${(record.node as HTMLElementWithValue).value}`
   ).trim();
@@ -67,44 +57,53 @@ export function flattenTree(container: Node, arena: AccessibilityArena): Accessi
         container,
       });
 
-    const node: AccessibilityNode = {
-      accessibleDescription: record.accessibleDescription,
-      accessibleName: record.accessibleName,
-      accessibleValue: record.accessibleValue,
-      allowedAccessibilityChildRoles: record.allowedAccessibilityChildRoles,
-      alternateReadingOrderParents: record.alternateReadingOrderParents,
-      childrenPresentational: record.childrenPresentational,
-      isInert: record.isInert,
-      node: record.node,
-      parentAccessibilityNodeTree: null,
-      parent: record.parent,
-      parentDialog: record.parentDialog,
-      role: record.role,
-      spokenRole: record.spokenRole,
-      accessibleAttributeLabels,
-      accessibleAttributeToLabelMap,
-    };
-
     const announced =
-      !node.isInert &&
-      (!!node.accessibleName ||
-        !!node.accessibleDescription ||
-        node.accessibleAttributeLabels.length > 0 ||
-        !!node.spokenRole);
+      !record.isInert &&
+      (!!record.accessibleName ||
+        !!record.accessibleDescription ||
+        accessibleAttributeLabels.length > 0 ||
+        !!record.spokenRole);
+
     const ignoreChildren = shouldIgnoreChildren(arena, frame.index);
-    if (announced) flattenedTree.push(node);
+    let node: AccessibilityNode | null = null;
+    if (announced) {
+      node = {
+        accessibleDescription: record.accessibleDescription,
+        accessibleName: record.accessibleName,
+        accessibleValue: record.accessibleValue,
+        allowedAccessibilityChildRoles: record.allowedAccessibilityChildRoles,
+        alternateReadingOrderParents: record.alternateReadingOrderParents,
+        childrenPresentational: record.childrenPresentational,
+        isInert: record.isInert,
+        node: record.node,
+        parentAccessibilityNodeTree: null,
+        parent: record.parent,
+        parentDialog: record.parentDialog,
+        role: record.role,
+        spokenRole: record.spokenRole,
+        accessibleAttributeLabels,
+        accessibleAttributeToLabelMap,
+      };
+      flattenedTree.push(node);
+    }
 
     if (!ignoreChildren && record.childCount) {
-      stack.push({
-        index: frame.index,
-        exit: true,
-        outputStart: flattenedTree.length,
-        announced,
-        node,
-      });
-      for (let i = record.childCount - 1; i >= 0; i--) {
+      if (node) {
         stack.push({
-          index: getChildIndex(arena, frame.index, i),
+          index: frame.index,
+          exit: true,
+          outputStart: flattenedTree.length,
+          announced: true,
+          node,
+        });
+      }
+      for (
+        let childIndex = record.lastChildIndex;
+        childIndex !== -1;
+        childIndex = arena.nodes[childIndex].previousSiblingIndex
+      ) {
+        stack.push({
+          index: childIndex,
           exit: false,
           outputStart: 0,
           announced: false,
