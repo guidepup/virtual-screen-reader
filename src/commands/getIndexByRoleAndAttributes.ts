@@ -36,38 +36,10 @@ export function getIndexByRoleAndAttributes({
     ): number[] | null;
   };
 }) {
-  const length = tree.length;
-
-  if (!length) {
-    return null;
-  }
-
-  const candidates = treeIndex?.getCandidateIndices(
+  const candidates = treeIndex!.getCandidateIndices(
     filters.roles,
     filters.ariaAttributes
-  );
-
-  if (!candidates || currentIndex < 0) {
-    for (let offset = 1; offset <= length; offset++) {
-      const index =
-        ((currentIndex + direction * offset) % length + length) % length;
-      const node = tree[index];
-
-      if (
-        !node.spokenRole.startsWith(END_OF_ROLE_PREFIX) &&
-        matchesRoles(node, filters.roles) &&
-        matchesAccessibleAttributes(node, filters.ariaAttributes) &&
-        matchesAccessibleNameRequirement(
-          node,
-          filters.rolesRequiringAccessibleName
-        )
-      ) {
-        return index;
-      }
-    }
-
-    return null;
-  }
+  )!;
 
   if (!candidates.length) {
     return null;
