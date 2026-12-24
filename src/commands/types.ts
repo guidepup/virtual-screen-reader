@@ -4,6 +4,7 @@ export type AriaAttributes = Record<string, string>;
 
 export interface AccessibilityTreeLookup {
   getIndexByNode(node: Node): number;
+  getIndexByNodeAndState(node: AccessibilityNode): number;
   getIndexByParent(node: Node): number;
   getCandidateIndices(
     roles?: readonly string[],

@@ -174,6 +174,10 @@ function growTree(
     }
 
     if (context.visitedNodes.has(frame.node)) {
+      if (frame.parent && !frame.isExplicitPresentational) {
+        frame.parent.children.push(frame.tree);
+      }
+
       continue;
     }
 

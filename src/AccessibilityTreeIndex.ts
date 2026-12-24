@@ -2,15 +2,21 @@ import type { AccessibilityNode } from "./createAccessibilityTree";
 import type { AriaAttributes } from "./commands/types";
 
 export class AccessibilityTreeIndex {
-  #nodeIndices = new Map<Node, number>();
+  #tree: AccessibilityNode[];
+  #nodeIndices = new Map<Node, number[]>();
   #parentIndices = new Map<Node, number>();
   #roleIndices = new Map<string, number[]>();
   #attributeIndices = new Map<string, Map<string, number[]>>();
 
   constructor(tree: AccessibilityNode[]) {
+    this.#tree = tree;
     tree.forEach((node, index) => {
-      if (!this.#nodeIndices.has(node.node)) {
-        this.#nodeIndices.set(node.node, index);
+      const nodeIndices = this.#nodeIndices.get(node.node);
+
+      if (nodeIndices) {
+        nodeIndices.push(index);
+      } else {
+        this.#nodeIndices.set(node.node, [index]);
       }
 
       if (node.parent && !this.#parentIndices.has(node.parent)) {
@@ -47,7 +53,31 @@ export class AccessibilityTreeIndex {
   }
 
   getIndexByNode(node: Node) {
-    return this.#nodeIndices.get(node) ?? -1;
+    return this.#nodeIndices.get(node)?.[0] ?? -1;
+  }
+
+  getIndexByNodeAndState(node: AccessibilityNode) {
+    const indices = this.#nodeIndices.get(node.node);
+
+    if (!indices) {
+      return -1;
+    }
+
+    for (const index of indices) {
+      const candidate = this.#tree[index];
+
+      if (
+        candidate.accessibleDescription === node.accessibleDescription &&
+        candidate.accessibleName === node.accessibleName &&
+        candidate.accessibleValue === node.accessibleValue &&
+        candidate.role === node.role &&
+        candidate.spokenRole === node.spokenRole
+      ) {
+        return index;
+      }
+    }
+
+    return -1;
   }
 
   getIndexByParent(node: Node) {
