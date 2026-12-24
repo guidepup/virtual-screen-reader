@@ -48,7 +48,7 @@ describe("click", () => {
 
   it("should preserve the active node when focus moves to a node hidden after startup", async () => {
     const container = document.querySelector("#container")! as HTMLElement;
-    const hidden = container.querySelector("#1")! as HTMLElement;
+    const hidden = container.querySelector('[id="1"]')! as HTMLElement;
 
     await virtual.start({ container });
 
