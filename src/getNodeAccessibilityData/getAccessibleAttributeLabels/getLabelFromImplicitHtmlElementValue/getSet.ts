@@ -5,8 +5,12 @@ type NodeSetInfo = { position: number; size: number };
 type CachedNodeSetInfo = { positions: Map<Node, number>; size: number };
 const nodeSetInfoCache = new WeakMap<AccessibilityArena, Map<string, CachedNodeSetInfo>>();
 
-function childIndex(arena: AccessibilityArena, parentIndex: number, offset: number) {
-  return arena.childIndices[arena.nodes[parentIndex].childStart + offset];
+function pushChildrenReverse(arena: AccessibilityArena, parentIndex: number, stack: number[]) {
+  let index = arena.nodes[parentIndex].lastChildIndex;
+  while (index !== -1) {
+    stack.push(index);
+    index = arena.nodes[index].previousSiblingIndex;
+  }
 }
 
 function parentByRole(arena: AccessibilityArena, parentIndex: number, role?: string) {
@@ -18,8 +22,7 @@ function parentByRole(arena: AccessibilityArena, parentIndex: number, role?: str
 function nestedChildrenByRole(arena: AccessibilityArena, rootIndex: number, role: string) {
   const result: number[] = [];
   const stack: number[] = [];
-  const root = arena.nodes[rootIndex];
-  for (let i = root.childCount - 1; i >= 0; i--) stack.push(childIndex(arena, rootIndex, i));
+  pushChildrenReverse(arena, rootIndex, stack);
   while (stack.length) {
     const index = stack.pop()!;
     const record = arena.nodes[index];
@@ -27,7 +30,7 @@ function nestedChildrenByRole(arena: AccessibilityArena, rootIndex: number, role
       result.push(index);
       continue;
     }
-    for (let i = record.childCount - 1; i >= 0; i--) stack.push(childIndex(arena, index, i));
+    pushChildrenReverse(arena, index, stack);
   }
   return result;
 }
@@ -35,8 +38,7 @@ function nestedChildrenByRole(arena: AccessibilityArena, rootIndex: number, role
 function descendantsByName(arena: AccessibilityArena, rootIndex: number, name: string) {
   const result: number[] = [];
   const stack: number[] = [];
-  const root = arena.nodes[rootIndex];
-  for (let i = root.childCount - 1; i >= 0; i--) stack.push(childIndex(arena, rootIndex, i));
+  pushChildrenReverse(arena, rootIndex, stack);
   while (stack.length) {
     const index = stack.pop()!;
     const record = arena.nodes[index];
@@ -44,7 +46,7 @@ function descendantsByName(arena: AccessibilityArena, rootIndex: number, name: s
       result.push(index);
       continue;
     }
-    for (let i = record.childCount - 1; i >= 0; i--) stack.push(childIndex(arena, index, i));
+    pushChildrenReverse(arena, index, stack);
   }
   return result;
 }
@@ -90,9 +92,10 @@ export const getSetPositionAndSize = ({
       const nested = nestedChildrenByRole(arena, setRoot, role);
       for (let i = 0; i < nested.length; i++) indices.push(nested[i]);
     } else {
-      for (let i = 0; i < root.childCount; i++) {
-        const index = childIndex(arena, setRoot, i);
+      let index = root.firstChildIndex;
+      while (index !== -1) {
         if (arena.nodes[index].role === role) indices.push(index);
+        index = arena.nodes[index].nextSiblingIndex;
       }
     }
     const positions = new Map<Node, number>();
