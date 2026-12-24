@@ -2,14 +2,15 @@ import { AccessibilityNode } from "../createAccessibilityTree";
 
 export type AriaAttributes = Record<string, string>;
 
+export type AccessibilityTreeIndexFilters =
+  | { roles: readonly string[]; ariaAttributes?: never }
+  | { roles?: never; ariaAttributes: Readonly<AriaAttributes> };
+
 export interface AccessibilityTreeLookup {
   getIndexByNode(node: Node): number;
   getIndexByNodeAndState(node: AccessibilityNode): number;
   getIndexByParent(node: Node): number;
-  getCandidateIndices(
-    roles?: readonly string[],
-    ariaAttributes?: Readonly<AriaAttributes>
-  ): number[];
+  getCandidateIndices(filters: AccessibilityTreeIndexFilters): number[];
 }
 
 export interface VirtualCommandArgs {
