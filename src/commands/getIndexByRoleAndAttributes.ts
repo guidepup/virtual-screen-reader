@@ -1,4 +1,4 @@
-import type { AccessibilityTreeLookup, AriaAttributes } from "./types";
+import type { AccessibilityTreeIndexFilters, AccessibilityTreeLookup } from "./types";
 import {
   matchesAccessibleAttributes,
   matchesAccessibleNameRequirement,
@@ -7,16 +7,10 @@ import {
 import { AccessibilityNode } from "../createAccessibilityTree";
 import { END_OF_ROLE_PREFIX } from "../flattenTree";
 
-export interface GetIndexFilters {
-  /** Matches a node only if the node has any of these roles */
-  roles?: Readonly<string[]>;
-
-  /** Matches a node only if the node has **all** of these aria attributes */
-  ariaAttributes?: Readonly<AriaAttributes>;
-
+export type GetIndexFilters = AccessibilityTreeIndexFilters & {
   /** Matches a node with any of these roles only if it has an accessible name */
   rolesRequiringAccessibleName?: Readonly<string[]>;
-}
+};
 
 export function getIndexByRoleAndAttributes({
   filters,
@@ -31,10 +25,7 @@ export function getIndexByRoleAndAttributes({
   tree: AccessibilityNode[];
   treeIndex: AccessibilityTreeLookup;
 }) {
-  const candidates = treeIndex.getCandidateIndices(
-    filters.roles,
-    filters.ariaAttributes
-  );
+  const candidates = treeIndex.getCandidateIndices(filters);
 
   if (!candidates.length) {
     return null;
