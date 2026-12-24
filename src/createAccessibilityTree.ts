@@ -4,8 +4,8 @@ import {
 } from "./getNodeByIdRef";
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
-import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import { getAccessibleAttributeLabels } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
+import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
@@ -426,7 +426,7 @@ export function createFlattenedAccessibilityTree(
         suppressChildren: true,
         announced: false,
         outputStart: flattenedTree.length,
-        node: tree as AccessibilityNode,
+        node: tree as unknown as AccessibilityNode,
       });
 
       return;
@@ -443,7 +443,7 @@ export function createFlattenedAccessibilityTree(
       accessibleAttributeToLabelMap,
     });
 
-    const node = tree as AccessibilityNode;
+    const node = tree as unknown as AccessibilityNode;
     const announced =
       !node.isInert &&
       (!!node.accessibleName ||
@@ -469,9 +469,7 @@ export function createFlattenedAccessibilityTree(
       return;
     }
 
-    delete (
-      tree as AccessibilityNodeTree & { children?: AccessibilityNodeTree[] }
-    ).children;
+    delete (tree as { children?: AccessibilityNodeTree[] }).children;
     tree.parentAccessibilityNodeTree = null;
   });
 
