@@ -6,6 +6,18 @@ describe("Placeholder Attribute Property", () => {
     document.body.innerHTML = "";
   });
 
+  it("should use an input button value when determining whether to ignore children", async () => {
+    document.body.innerHTML = `
+    <input type="button" value="Submit"/>
+    `;
+
+    await virtual.start({ container: document.body });
+
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Submit");
+
+    await virtual.stop();
+  });
+
   it("should announce a non-empty value on a text input", async () => {
     document.body.innerHTML = `
     <div id="label">Label</div>
