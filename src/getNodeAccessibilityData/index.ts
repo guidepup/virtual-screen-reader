@@ -118,11 +118,8 @@ export function getNodeAccessibilityData({
 
   const canExposeName =
     !presentationRoles.has(role) && role !== "generic";
-  const accessibleName = requiresNameForRole
-    ? roleName
-    : canExposeName
-      ? getAccessibleName(node)
-      : "";
+  const accessibleName =
+    roleName || (canExposeName ? getAccessibleName(node) : "");
   const accessibleDescription = canExposeName
     ? getAccessibleDescription(node)
     : "";
