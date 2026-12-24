@@ -46,6 +46,23 @@ describe("click", () => {
     await virtual.stop();
   });
 
+  it("should preserve the active node when focus moves to a node hidden after startup", async () => {
+    const container = document.querySelector("#container")! as HTMLElement;
+    const hidden = container.querySelector("#1")! as HTMLElement;
+
+    await virtual.start({ container });
+
+    container.querySelectorAll("button, input, textarea, a").forEach((node) => {
+      node.setAttribute("aria-hidden", "true");
+    });
+
+    hidden.focus();
+
+    expect(await virtual.lastSpokenPhrase()).toBe("button, 1");
+
+    await virtual.stop();
+  });
+
   it("should not shift the screen reader active node if focus shifted outside the container", async () => {
     const container = document.querySelector("#container")!;
 
