@@ -1,62 +1,41 @@
-import type {
-  AccessibilityNode,
-  AccessibilityNodeTree,
-} from "./createAccessibilityTree";
+import type { AccessibilityNode, AccessibilityArena } from "./createAccessibilityTree";
 import { getAccessibleAttributeLabels } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
 import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
 
 export const END_OF_ROLE_PREFIX = "end of";
 export const END_OF_NO_ROLE_PREFIX = "end";
-
 const TEXT_NODE = 3;
 
-function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
-  const { accessibleName, children, node } = tree;
-
-  if (!accessibleName || children.length > 1) {
-    return false;
-  }
-
-  if (children.every((child) => child.node.nodeType !== TEXT_NODE)) {
-    return false;
-  }
-
-  return (
-    accessibleName ===
-    (
-      node.textContent || `${(node as HTMLElementWithValue).value}`
-    ).trim()
-  );
+function shouldIgnoreChildren(arena: AccessibilityArena, index: number) {
+  const record = arena.nodes[index];
+  if (!record.accessibleName || record.childIndices.length > 1) return false;
+  if (record.childIndices.every((childIndex) => arena.nodes[childIndex].node.nodeType !== TEXT_NODE)) return false;
+  return record.accessibleName === (
+    record.node.textContent || `${(record.node as HTMLElementWithValue).value}`
+  ).trim();
 }
 
 interface TraversalFrame {
-  tree: AccessibilityNodeTree;
-  parent: AccessibilityNodeTree | null;
+  index: number;
   exit: boolean;
   outputStart: number;
   announced: boolean;
   node: AccessibilityNode | null;
 }
 
-export function flattenTree(
-  container: Node,
-  tree: AccessibilityNodeTree,
-  parentAccessibilityNodeTree: AccessibilityNodeTree | null
-): AccessibilityNode[] {
+export function flattenTree(container: Node, arena: AccessibilityArena): AccessibilityNode[] {
   const flattenedTree: AccessibilityNode[] = [];
-  const stack: TraversalFrame[] = [
-    {
-      tree,
-      parent: parentAccessibilityNodeTree,
-      exit: false,
-      outputStart: 0,
-      announced: false,
-      node: null,
-    },
-  ];
+  const stack: TraversalFrame[] = [{
+    index: arena.rootIndex,
+    exit: false,
+    outputStart: 0,
+    announced: false,
+    node: null,
+  }];
 
   while (stack.length) {
     const frame = stack.pop()!;
+    const record = arena.nodes[frame.index];
 
     if (frame.exit) {
       if (frame.announced && flattenedTree.length > frame.outputStart) {
@@ -67,21 +46,31 @@ export function flattenTree(
             : END_OF_NO_ROLE_PREFIX,
         });
       }
-
       continue;
     }
 
-    const { children, ...treeNode } = frame.tree;
-    treeNode.parentAccessibilityNodeTree = frame.parent;
-
     const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
       getAccessibleAttributeLabels({
-        ...treeNode,
+        ...record,
+        arena,
+        parentIndex: record.parentIndex,
         container,
       });
 
     const node: AccessibilityNode = {
-      ...treeNode,
+      accessibleDescription: record.accessibleDescription,
+      accessibleName: record.accessibleName,
+      accessibleValue: record.accessibleValue,
+      allowedAccessibilityChildRoles: record.allowedAccessibilityChildRoles,
+      alternateReadingOrderParents: record.alternateReadingOrderParents,
+      childrenPresentational: record.childrenPresentational,
+      isInert: record.isInert,
+      node: record.node,
+      parentAccessibilityNodeTree: null,
+      parent: record.parent,
+      parentDialog: record.parentDialog,
+      role: record.role,
+      spokenRole: record.spokenRole,
       accessibleAttributeLabels,
       accessibleAttributeToLabelMap,
     };
@@ -92,27 +81,21 @@ export function flattenTree(
         !!node.accessibleDescription ||
         node.accessibleAttributeLabels.length > 0 ||
         !!node.spokenRole);
+    const ignoreChildren = shouldIgnoreChildren(arena, frame.index);
 
-    const ignoreChildren = shouldIgnoreChildren(frame.tree);
+    if (announced) flattenedTree.push(node);
 
-    if (announced) {
-      flattenedTree.push(node);
-    }
-
-    if (!ignoreChildren && children.length) {
+    if (!ignoreChildren && record.childIndices.length) {
       stack.push({
-        tree: frame.tree,
-        parent: frame.parent,
+        index: frame.index,
         exit: true,
         outputStart: flattenedTree.length,
         announced,
         node,
       });
-
-      for (let index = children.length - 1; index >= 0; index--) {
+      for (let i = record.childIndices.length - 1; i >= 0; i--) {
         stack.push({
-          tree: children[index],
-          parent: frame.tree,
+          index: record.childIndices[i],
           exit: false,
           outputStart: 0,
           announced: false,
@@ -121,6 +104,5 @@ export function flattenTree(
       }
     }
   }
-
   return flattenedTree;
 }

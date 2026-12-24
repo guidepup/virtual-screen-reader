@@ -1,19 +1,10 @@
-import type { AccessibilityNodeTree } from "../../../createAccessibilityTree";
+import type { AccessibilityArena } from "../../../createAccessibilityTree";
 
-export const hasTreegridAncestor = (
-  tree: AccessibilityNodeTree | null
-): boolean => {
-  if (!tree) {
-    return false;
+export const hasTreegridAncestor = (arena: AccessibilityArena, parentIndex: number): boolean => {
+  let index = parentIndex;
+  while (index !== -1) {
+    if (arena.nodes[index].role === "treegrid") return true;
+    index = arena.nodes[index].parentIndex;
   }
-
-  if (tree.role === "treegrid") {
-    return true;
-  }
-
-  if (!tree.parentAccessibilityNodeTree) {
-    return false;
-  }
-
-  return hasTreegridAncestor(tree.parentAccessibilityNodeTree);
+  return false;
 };

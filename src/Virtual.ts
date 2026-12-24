@@ -275,7 +275,7 @@ export class Virtual {
       const tree = createAccessibilityTree(this.#container);
 
       this.#treeCache =
-        this.#container && tree ? flattenTree(this.#container, tree, null) : [];
+        this.#container && tree ? flattenTree(this.#container, tree) : [];
       this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
     }
 

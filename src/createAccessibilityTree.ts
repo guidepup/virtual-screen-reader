@@ -2,12 +2,12 @@ import {
   getNodeByIdRef,
   invalidateNodeByIdRefIndex,
 } from "./getNodeByIdRef";
-import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
+import type { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 
 export interface AccessibilityNode {
   accessibleAttributeLabels: string[];
@@ -20,19 +20,24 @@ export interface AccessibilityNode {
   childrenPresentational: boolean;
   isInert: boolean;
   node: Node;
-  parentAccessibilityNodeTree: AccessibilityNodeTree | null;
+  parentAccessibilityNodeTree: null;
   parent: Node | null;
   parentDialog: HTMLElement | null;
   role: string;
   spokenRole: string;
 }
 
-export interface AccessibilityNodeTree
-  extends Omit<
-    AccessibilityNode,
-    "accessibleAttributeLabels" | "accessibleAttributeToLabelMap"
-  > {
-  children: AccessibilityNodeTree[];
+export interface AccessibilityArenaNode extends Omit<
+  AccessibilityNode,
+  "accessibleAttributeLabels" | "accessibleAttributeToLabelMap" | "parentAccessibilityNodeTree"
+> {
+  parentIndex: number;
+  childIndices: number[];
+}
+
+export interface AccessibilityArena {
+  nodes: AccessibilityArenaNode[];
+  rootIndex: number;
 }
 
 interface AccessibilityContext {
@@ -42,289 +47,166 @@ interface AccessibilityContext {
   visitedNodes: Set<Node>;
 }
 
-function addAlternateReadingOrderNodes(
-  node: Element,
-  alternateReadingOrderMap: Map<Node, Set<Node>>,
-  container: Element
-) {
-  const idRefs = getIdRefsByAttribute({
-    attributeName: "aria-flowto",
-    node,
-  });
-
-  idRefs.forEach((idRef) => {
+function addAlternateReadingOrderNodes(node: Element, map: Map<Node, Set<Node>>, container: Element) {
+  getIdRefsByAttribute({ attributeName: "aria-flowto", node }).forEach((idRef) => {
     const childNode = getNodeByIdRef({ container, idRef });
-
-    if (!childNode) {
-      return;
-    }
-
-    const currentParentNodes =
-      alternateReadingOrderMap.get(childNode) ?? new Set<Node>();
-
-    currentParentNodes.add(node);
-
-    alternateReadingOrderMap.set(childNode, currentParentNodes);
+    if (!childNode) return;
+    const parents = map.get(childNode) ?? new Set<Node>();
+    parents.add(node);
+    map.set(childNode, parents);
   });
 }
 
-function addOwnedNodes(
-  node: Element,
-  ownedNodes: Set<Node>,
-  container: Element
-) {
-  const idRefs = getIdRefsByAttribute({
-    attributeName: "aria-owns",
-    node,
-  });
-
-  idRefs.forEach((idRef) => {
+function addOwnedNodes(node: Element, ownedNodes: Set<Node>, container: Element) {
+  getIdRefsByAttribute({ attributeName: "aria-owns", node }).forEach((idRef) => {
     const ownedNode = getNodeByIdRef({ container, idRef });
-
-    if (ownedNode && !ownedNodes.has(ownedNode)) {
-      ownedNodes.add(ownedNode);
-    }
+    if (ownedNode && !ownedNodes.has(ownedNode)) ownedNodes.add(ownedNode);
   });
 }
 
 function getTreeRelationships(node: Node) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
   const ownedNodes = new Set<Node>();
+  if (!isElement(node)) return { alternateReadingOrderMap, ownedNodes };
 
-  if (!isElement(node)) {
-    return { alternateReadingOrderMap, ownedNodes };
-  }
-
-  node
-    .querySelectorAll("[aria-flowto], [aria-owns]")
-    .forEach((element) => {
-      if (element.hasAttribute("aria-flowto")) {
-        addAlternateReadingOrderNodes(
-          element,
-          alternateReadingOrderMap,
-          node
-        );
-      }
-
-      if (element.hasAttribute("aria-owns")) {
-        addOwnedNodes(element, ownedNodes, node);
-      }
-    });
-
+  node.querySelectorAll("[aria-flowto], [aria-owns]").forEach((element) => {
+    if (element.hasAttribute("aria-flowto")) addAlternateReadingOrderNodes(element, alternateReadingOrderMap, node);
+    if (element.hasAttribute("aria-owns")) addOwnedNodes(element, ownedNodes, node);
+  });
   return { alternateReadingOrderMap, ownedNodes };
 }
 
 function getOwnedNodes(node: Node, container: Node) {
   const ownedNodes = new Set<Node>();
-
-  if (!isElement(node) || !isElement(container)) {
-    return ownedNodes;
-  }
-
-  addOwnedNodes(node, ownedNodes, container);
-
+  if (isElement(node) && isElement(container)) addOwnedNodes(node, ownedNodes, container);
   return ownedNodes;
 }
 
-interface PendingTreeNode {
-  node: Node;
-  tree: AccessibilityNodeTree;
-  parent: AccessibilityNodeTree | null;
+interface PendingNode {
+  index: number;
+  parentIndex: number;
   isExplicitPresentational: boolean;
   exit: boolean;
 }
 
-function growTree(
-  node: Node,
-  tree: Omit<
-    AccessibilityNodeTree,
-    "accessibleAttributeLabels" | "accessibleAttributeToLabelMap"
-  >,
-  context: AccessibilityContext
-): AccessibilityNodeTree {
-  const rootTree = tree as AccessibilityNodeTree;
-  const stack: PendingTreeNode[] = [
-    {
-      node,
-      tree: rootTree,
-      parent: null,
-      isExplicitPresentational: false,
-      exit: false,
-    },
-  ];
+function growArena(root: AccessibilityArenaNode, context: AccessibilityContext): AccessibilityArena {
+  const nodes = [root];
+  const stack: PendingNode[] = [{
+    index: 0,
+    parentIndex: -1,
+    isExplicitPresentational: false,
+    exit: false,
+  }];
 
   while (stack.length) {
     const frame = stack.pop()!;
+    const current = nodes[frame.index];
 
     if (frame.exit) {
-      const parent = frame.parent;
-
-      if (!parent) {
-        continue;
+      if (frame.parentIndex !== -1) {
+        const parent = nodes[frame.parentIndex];
+        if (frame.isExplicitPresentational) {
+          const children = current.childIndices;
+          for (let i = 0; i < children.length; i++) parent.childIndices.push(children[i]);
+        } else {
+          parent.childIndices.push(frame.index);
+        }
       }
-
-      if (frame.isExplicitPresentational) {
-        frame.tree.children.forEach((child) => parent.children.push(child));
-      } else {
-        parent.children.push(frame.tree);
-      }
-
       continue;
     }
 
-    if (context.visitedNodes.has(frame.node)) {
-      if (frame.parent && !frame.isExplicitPresentational) {
-        frame.parent.children.push(frame.tree);
+    if (context.visitedNodes.has(current.node)) {
+      if (frame.parentIndex !== -1 && !frame.isExplicitPresentational) {
+        nodes[frame.parentIndex].childIndices.push(frame.index);
       }
-
       continue;
     }
+    context.visitedNodes.add(current.node);
 
-    context.visitedNodes.add(frame.node);
-
-    const parentDialog = isDialogRole(frame.tree.role)
-      ? (frame.tree.node as HTMLElement)
-      : frame.tree.parentDialog;
-
-    if (parentDialog) {
-      frame.tree.parentDialog = parentDialog;
-    }
+    const parentDialog = isDialogRole(current.role)
+      ? current.node as HTMLElement
+      : current.parentDialog;
+    if (parentDialog) current.parentDialog = parentDialog;
 
     const childNodes: Node[] = [];
-
-    frame.node.childNodes.forEach((childNode) => {
-      if (
-        !isHiddenFromAccessibilityTree(childNode) &&
-        !context.ownedNodes.has(childNode)
-      ) {
-        childNodes.push(childNode);
-      }
+    current.node.childNodes.forEach((child) => {
+      if (!isHiddenFromAccessibilityTree(child) && !context.ownedNodes.has(child)) childNodes.push(child);
+    });
+    getOwnedNodes(current.node, context.container).forEach((child) => {
+      if (!isHiddenFromAccessibilityTree(child)) childNodes.push(child);
     });
 
-    getOwnedNodes(frame.node, context.container).forEach((childNode) => {
-      if (!isHiddenFromAccessibilityTree(childNode)) {
-        childNodes.push(childNode);
-      }
-    });
-
-    const pendingChildren: PendingTreeNode[] = [];
-
-    childNodes.forEach((childNode) => {
-      const alternateReadingOrderParents =
-        context.alternateReadingOrderMap.get(childNode)
-          ? Array.from(context.alternateReadingOrderMap.get(childNode)!)
-          : [];
-
-      const {
-        accessibleDescription,
-        accessibleName,
-        accessibleValue,
-        allowedAccessibilityChildRoles,
-        childrenPresentational,
-        isExplicitPresentational,
-        isInert,
-        role,
-        spokenRole,
-      } = getNodeAccessibilityData({
-        allowedAccessibilityRoles: frame.tree.allowedAccessibilityChildRoles,
-        inheritedImplicitInert: frame.tree.isInert,
-        inheritedImplicitPresentational: frame.tree.childrenPresentational,
+    const pending: PendingNode[] = [];
+    for (let i = 0; i < childNodes.length; i++) {
+      const childNode = childNodes[i];
+      const data = getNodeAccessibilityData({
+        allowedAccessibilityRoles: current.allowedAccessibilityChildRoles,
+        inheritedImplicitInert: current.isInert,
+        inheritedImplicitPresentational: current.childrenPresentational,
         node: childNode,
       });
-
-      pendingChildren.push({
+      const index = nodes.length;
+      nodes.push({
+        accessibleDescription: data.accessibleDescription,
+        accessibleName: data.accessibleName,
+        accessibleValue: data.accessibleValue,
+        allowedAccessibilityChildRoles: data.allowedAccessibilityChildRoles,
+        alternateReadingOrderParents: Array.from(context.alternateReadingOrderMap.get(childNode) ?? []),
+        childrenPresentational: data.childrenPresentational,
+        isInert: data.isInert,
         node: childNode,
-        tree: {
-          accessibleDescription,
-          accessibleName,
-          accessibleValue,
-          allowedAccessibilityChildRoles,
-          alternateReadingOrderParents,
-          children: [],
-          childrenPresentational,
-          isInert,
-          node: childNode,
-          parentAccessibilityNodeTree: null,
-          parent: frame.node,
-          parentDialog,
-          role,
-          spokenRole,
-        },
-        parent: frame.tree,
-        isExplicitPresentational,
+        parent: current.node,
+        parentDialog,
+        role: data.role,
+        spokenRole: data.spokenRole,
+        parentIndex: frame.index,
+        childIndices: [],
+      });
+      pending.push({
+        index,
+        parentIndex: frame.index,
+        isExplicitPresentational: data.isExplicitPresentational,
         exit: false,
       });
-    });
-
-    stack.push({
-      node: frame.node,
-      tree: frame.tree,
-      parent: frame.parent,
-      isExplicitPresentational: frame.isExplicitPresentational,
-      exit: true,
-    });
-
-    for (let index = pendingChildren.length - 1; index >= 0; index--) {
-      stack.push(pendingChildren[index]);
     }
+
+    stack.push({ ...frame, exit: true });
+    for (let i = pending.length - 1; i >= 0; i--) stack.push(pending[i]);
   }
 
-  return rootTree;
+  return { nodes, rootIndex: 0 };
 }
 
-export function createAccessibilityTree(
-  node: Node | null
-): AccessibilityNodeTree | null {
-  if (isHiddenFromAccessibilityTree(node)) {
-    return null;
-  }
-
+export function createAccessibilityTree(node: Node | null): AccessibilityArena | null {
+  if (isHiddenFromAccessibilityTree(node)) return null;
   invalidateNodeByIdRefIndex(node);
-
   const { alternateReadingOrderMap, ownedNodes } = getTreeRelationships(node);
-  const visitedNodes = new Set<Node>();
-
-  const {
-    accessibleDescription,
-    accessibleName,
-    accessibleValue,
-    allowedAccessibilityChildRoles,
-    childrenPresentational,
-    isInert,
-    role,
-    spokenRole,
-  } = getNodeAccessibilityData({
+  const data = getNodeAccessibilityData({
     allowedAccessibilityRoles: [],
     node,
     inheritedImplicitPresentational: false,
     inheritedImplicitInert: false,
   });
-
-  const tree = growTree(
+  const root: AccessibilityArenaNode = {
+    accessibleDescription: data.accessibleDescription,
+    accessibleName: data.accessibleName,
+    accessibleValue: data.accessibleValue,
+    allowedAccessibilityChildRoles: data.allowedAccessibilityChildRoles,
+    alternateReadingOrderParents: [],
+    childrenPresentational: data.childrenPresentational,
+    isInert: data.isInert,
     node,
-    {
-      accessibleDescription,
-      accessibleName,
-      accessibleValue,
-      allowedAccessibilityChildRoles,
-      alternateReadingOrderParents: [],
-      children: [],
-      childrenPresentational,
-      isInert,
-      node,
-      parentAccessibilityNodeTree: null,
-      parent: null,
-      parentDialog: null,
-      role,
-      spokenRole,
-    },
-    {
-      alternateReadingOrderMap,
-      container: node,
-      ownedNodes,
-      visitedNodes,
-    }
-  );
-
-  return tree;
+    parent: null,
+    parentDialog: null,
+    role: data.role,
+    spokenRole: data.spokenRole,
+    parentIndex: -1,
+    childIndices: [],
+  };
+  return growArena(root, {
+    alternateReadingOrderMap,
+    container: node,
+    ownedNodes,
+    visitedNodes: new Set<Node>(),
+  });
 }

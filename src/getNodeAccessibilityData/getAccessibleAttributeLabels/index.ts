@@ -1,4 +1,4 @@
-import type { AccessibilityNodeTree } from "../../createAccessibilityTree";
+import type { AccessibilityArena } from "../../createAccessibilityTree";
 import { getAttributesByRole } from "./getAttributesByRole";
 import { getLabelFromAriaAttribute } from "./getLabelFromAriaAttribute";
 import { getLabelFromHtmlEquivalentAttribute } from "./getLabelFromHtmlEquivalentAttribute";
@@ -7,140 +7,74 @@ import { isElement } from "../../isElement";
 import { mapAttributeNameAndValueToLabel } from "./mapAttributeNameAndValueToLabel";
 import { postProcessLabels } from "./postProcessLabels";
 
-export type AccessibleAttributeToLabelMap = Record<
-  string,
-  { label: string; value: string }
->;
+export type AccessibleAttributeToLabelMap = Record<string, { label: string; value: string }>;
 
 export const getAccessibleAttributeLabels = ({
   accessibleValue,
   alternateReadingOrderParents,
+  arena,
   container,
   node,
-  parentAccessibilityNodeTree,
+  parentIndex,
   role,
 }: {
   accessibleValue: string;
   alternateReadingOrderParents: Node[];
+  arena: AccessibilityArena;
   container: Node;
   node: Node;
-  parentAccessibilityNodeTree: AccessibilityNodeTree | null;
+  parentIndex: number;
   role: string;
 }): {
   accessibleAttributeLabels: string[];
   accessibleAttributeToLabelMap: AccessibleAttributeToLabelMap;
 } => {
-  if (!isElement(node)) {
-    return {
-      accessibleAttributeLabels: [],
-      accessibleAttributeToLabelMap: {},
-    };
-  }
+  if (!isElement(node)) return { accessibleAttributeLabels: [], accessibleAttributeToLabelMap: {} };
 
   const labels: AccessibleAttributeToLabelMap = {};
   const attributes = getAttributesByRole({ accessibleValue, role });
-
   attributes.forEach(([attributeName, implicitAttributeValue]) => {
-    const {
-      label: labelFromHtmlEquivalentAttribute,
-      value: valueFromHtmlEquivalentAttribute,
-    } = getLabelFromHtmlEquivalentAttribute({
-      attributeName,
-      container,
-      node,
-    });
-
-    if (labelFromHtmlEquivalentAttribute) {
-      labels[attributeName] = {
-        label: labelFromHtmlEquivalentAttribute,
-        value: valueFromHtmlEquivalentAttribute,
-      };
-
+    const html = getLabelFromHtmlEquivalentAttribute({ attributeName, container, node });
+    if (html.label) {
+      labels[attributeName] = { label: html.label, value: html.value };
       return;
     }
-
     if (node.hasAttribute(attributeName)) {
-      const {
-        label: labelFromAriaAttribute,
-        value: valueFromAriaAttribute,
-      } = getLabelFromAriaAttribute({
-        attributeName,
-        container,
-        node,
-      });
-
-      if (labelFromAriaAttribute) {
-        labels[attributeName] = {
-          label: labelFromAriaAttribute,
-          value: valueFromAriaAttribute,
-        };
-
+      const aria = getLabelFromAriaAttribute({ attributeName, container, node });
+      if (aria.label) {
+        labels[attributeName] = { label: aria.label, value: aria.value };
         return;
       }
     }
-
-    const {
-      label: labelFromImplicitHtmlElementValue,
-      value: valueFromImplicitHtmlElementValue,
-    } = getLabelFromImplicitHtmlElementValue({
+    const implicit = getLabelFromImplicitHtmlElementValue({
       attributeName,
+      arena,
       container,
       node,
-      parentAccessibilityNodeTree,
+      parentIndex,
       role,
     });
-
-    if (labelFromImplicitHtmlElementValue) {
-      labels[attributeName] = {
-        label: labelFromImplicitHtmlElementValue,
-        value: valueFromImplicitHtmlElementValue,
-      };
-
+    if (implicit.label) {
+      labels[attributeName] = { label: implicit.label, value: implicit.value };
       return;
     }
-
-    const labelFromImplicitAriaAttributeValue = mapAttributeNameAndValueToLabel(
-      {
-        attributeName,
-        attributeValue: implicitAttributeValue,
-        container,
-        node,
-      }
-    );
-
-    if (labelFromImplicitAriaAttributeValue) {
-      labels[attributeName] = {
-        label: labelFromImplicitAriaAttributeValue,
-        value: implicitAttributeValue ?? "",
-      };
-
-      return;
-    }
+    const implicitAria = mapAttributeNameAndValueToLabel({
+      attributeName,
+      attributeValue: implicitAttributeValue,
+      container,
+      node,
+    });
+    if (implicitAria) labels[attributeName] = { label: implicitAria, value: implicitAttributeValue ?? "" };
   });
 
   const accessibleAttributeToLabelMap = postProcessLabels({ labels, role });
   const accessibleAttributeLabels = Object.values(accessibleAttributeToLabelMap)
     .map(({ label }) => label)
     .filter(Boolean);
-
-  /**
-   * aria-flowto MUST requirements:
-   *
-   * The reading order goes both directions, and a user needs to be aware of the
-   * alternate reading order so that they can invoke the functionality.
-   *
-   * The reading order goes both directions, and a user needs to be able to
-   * travel backwards through their chosen reading order.
-   *
-   * REF: https://a11ysupport.io/tech/aria/aria-flowto_attribute
-   */
-  if (alternateReadingOrderParents.length > 0) {
+  if (alternateReadingOrderParents.length) {
     accessibleAttributeLabels.push(
-      `${alternateReadingOrderParents.length} previous alternate reading ${
-        alternateReadingOrderParents.length === 1 ? "order" : "orders"
-      }`
+      `${alternateReadingOrderParents.length} previous alternate reading ${alternateReadingOrderParents.length === 1 ? "order" : "orders"}`
     );
   }
-
   return { accessibleAttributeLabels, accessibleAttributeToLabelMap };
 };
