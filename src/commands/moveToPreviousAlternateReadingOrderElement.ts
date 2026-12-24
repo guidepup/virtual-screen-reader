@@ -1,5 +1,5 @@
+import type { AccessibilityTreeLookup, VirtualCommandArgs } from "./types";
 import { isElement } from "../isElement";
-import { AccessibilityTreeLookup, VirtualCommandArgs } from "./types";
 
 export interface MoveToNextAlternateReadingOrderElement
   extends VirtualCommandArgs {
