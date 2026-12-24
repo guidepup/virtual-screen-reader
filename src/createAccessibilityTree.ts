@@ -68,53 +68,31 @@ function addAlternateReadingOrderNodes(
   });
 }
 
-function mapAlternateReadingOrder(node: Node) {
+function getTreeRelationships(node: Node) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
-
-  if (!isElement(node)) {
-    return alternateReadingOrderMap;
-  }
-
-  node
-    .querySelectorAll("[aria-flowto]")
-    .forEach((parentNode) =>
-      addAlternateReadingOrderNodes(parentNode, alternateReadingOrderMap, node)
-    );
-
-  return alternateReadingOrderMap;
-}
-
-function addOwnedNodes(
-  node: Element,
-  ownedNodes: Set<Node>,
-  container: Element
-) {
-  const idRefs = getIdRefsByAttribute({
-    attributeName: "aria-owns",
-    node,
-  });
-
-  idRefs.forEach((idRef) => {
-    const ownedNode = getNodeByIdRef({ container, idRef });
-
-    if (!!ownedNode && !ownedNodes.has(ownedNode)) {
-      ownedNodes.add(ownedNode);
-    }
-  });
-}
-
-function getAllOwnedNodes(node: Node) {
   const ownedNodes = new Set<Node>();
 
   if (!isElement(node)) {
-    return ownedNodes;
+    return { alternateReadingOrderMap, ownedNodes };
   }
 
   node
-    .querySelectorAll("[aria-owns]")
-    .forEach((owningNode) => addOwnedNodes(owningNode, ownedNodes, node));
+    .querySelectorAll("[aria-flowto], [aria-owns]")
+    .forEach((element) => {
+      if (element.hasAttribute("aria-flowto")) {
+        addAlternateReadingOrderNodes(
+          element,
+          alternateReadingOrderMap,
+          node
+        );
+      }
 
-  return ownedNodes;
+      if (element.hasAttribute("aria-owns")) {
+        addOwnedNodes(element, ownedNodes, node);
+      }
+    });
+
+  return { alternateReadingOrderMap, ownedNodes };
 }
 
 function getOwnedNodes(node: Node, container: Node) {
@@ -282,8 +260,7 @@ export function createAccessibilityTree(
 
   invalidateNodeByIdRefIndex(node);
 
-  const alternateReadingOrderMap = mapAlternateReadingOrder(node);
-  const ownedNodes = getAllOwnedNodes(node);
+  const { alternateReadingOrderMap, ownedNodes } = getTreeRelationships(node);
   const visitedNodes = new Set<Node>();
 
   const {
