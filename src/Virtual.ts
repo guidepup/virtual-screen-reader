@@ -1,6 +1,6 @@
 import {
   AccessibilityNode,
-  createAccessibilityTree,
+  createFlattenedAccessibilityTree,
 } from "./createAccessibilityTree";
 import { commands, type VirtualCommands } from "./commands/index";
 import {
@@ -9,7 +9,6 @@ import {
 } from "./errors";
 import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
-import { flattenTree } from "./flattenTree";
 import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
 import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
@@ -272,10 +271,7 @@ export class Virtual {
 
   #getAccessibilityTree() {
     if (!this.#treeCache) {
-      const tree = createAccessibilityTree(this.#container);
-
-      this.#treeCache =
-        this.#container && tree ? flattenTree(this.#container, tree, null) : [];
+      this.#treeCache = createFlattenedAccessibilityTree(this.#container);
       this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
     }
 
