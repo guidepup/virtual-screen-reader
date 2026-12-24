@@ -106,9 +106,9 @@ describe("Inherited Implicit Presentational Role", () => {
 
     const phrases = await virtual.spokenPhraseLog();
 
-    expect(phrases).toContain("listitem, First, position 1, set size 3");
-    expect(phrases).toContain("listitem, Second, position 2, set size 3");
-    expect(phrases).toContain("listitem, Third, position 3, set size 3");
+    expect(phrases).toContain("listitem, level 1, position 1, set size 3");
+    expect(phrases).toContain("listitem, level 1, position 2, set size 3");
+    expect(phrases).toContain("listitem, level 1, position 3, set size 3");
 
     await virtual.stop();
   });
