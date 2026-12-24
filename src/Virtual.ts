@@ -332,6 +332,9 @@ export class Virtual {
     this.#modalTreeCache = null;
   }
 
+  /**
+   * Focus events dispatched by the container always have a DOM node target.
+   */
   async #handleFocusChange({ target }: Event) {
     await tick();
 
@@ -342,8 +345,6 @@ export class Virtual {
       return;
     }
 
-    // We've covered the tree having no length so there should be at least one
-    // matching node, but if not we will not update the state
     const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target as Node);
 
     if (targetIndex === -1) {
