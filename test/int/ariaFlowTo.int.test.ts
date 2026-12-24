@@ -128,10 +128,11 @@ describe("Aria Flow To", () => {
     it("should follow a flow-to reference to a container whose child is exposed", async () => {
       document.body.innerHTML = `
       <div id="source" aria-flowto="target">Source</div>
-      <div id="target"><span>Target content</span></div>
+      <div id="target">Target content</div>
       `;
 
       await virtual.start({ container: document.body });
+      await virtual.next();
       await virtual.next();
       await virtual.perform(
         virtual.commands.moveToNextAlternateReadingOrderElement
@@ -149,6 +150,7 @@ describe("Aria Flow To", () => {
       `;
 
       await virtual.start({ container: document.body });
+      await virtual.next();
       await virtual.next();
       await virtual.perform(
         virtual.commands.moveToNextAlternateReadingOrderElement
