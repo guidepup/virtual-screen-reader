@@ -1,4 +1,4 @@
-import type { AccessibilityNode, AccessibilityArena } from "./createAccessibilityTree";
+import type { AccessibilityArena, AccessibilityNode } from "./createAccessibilityTree";
 import { getAccessibleAttributeLabels } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
 import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
 
