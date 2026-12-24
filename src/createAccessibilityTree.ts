@@ -3,10 +3,9 @@ import {
   invalidateNodeByIdRefIndex,
 } from "./getNodeByIdRef";
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
-import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getAccessibleAttributeLabels } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
+import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
-import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
@@ -369,7 +368,7 @@ function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
 
   return (
     accessibleName ===
-    (node.textContent || `${(node as HTMLElementWithValue).value}`).trim()
+    (node.textContent || `${(node as Node & { value?: string }).value}`).trim()
   );
 }
 
