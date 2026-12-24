@@ -256,7 +256,11 @@ function growTree(
           childrenPresentational,
           isInert,
           node: childNode,
-          parentAccessibilityNodeTree: events ? frame.logicalParent : null,
+          parentAccessibilityNodeTree: events
+            ? frame.isExplicitPresentational
+              ? frame.logicalParent
+              : frame.tree
+            : null,
           parent: frame.node,
           parentDialog,
           role,
