@@ -52,7 +52,7 @@ describe("click", () => {
 
     await virtual.start({ container });
 
-    container.querySelectorAll("button, input, textarea, a").forEach((node) => {
+    container.querySelectorAll("*").forEach((node) => {
       node.setAttribute("aria-hidden", "true");
     });
 
