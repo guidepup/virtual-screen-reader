@@ -323,11 +323,7 @@ export class Virtual {
       return this.#treeIndexCache!;
     }
 
-    if (tree === this.#modalTreeCache?.tree) {
-      return this.#modalTreeCache.index;
-    }
-
-    return new AccessibilityTreeIndex(tree);
+    return this.#modalTreeCache!.index;
   }
 
   #invalidateTreeCache() {
@@ -348,10 +344,6 @@ export class Virtual {
 
     // We've covered the tree having no length so there should be at least one
     // matching node, but if not we will not update the state
-    if (!target) {
-      return;
-    }
-
     const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target as Node);
 
     if (targetIndex === -1) {
