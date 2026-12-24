@@ -1,3 +1,4 @@
+import type { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import {
   getNodeByIdRef,
   invalidateNodeByIdRefIndex,
@@ -7,7 +8,6 @@ import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
-import type { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 
 export interface AccessibilityNode {
   accessibleAttributeLabels: string[];
@@ -115,7 +115,11 @@ function growArena(root: AccessibilityArenaNode, context: AccessibilityContext):
         current.childCount = 0;
         if (frame.parent) {
           const parentChildren = frame.parent.childIndices!;
-          for (let i = 0; i < children.length; i++) parentChildren.push(children[i]);
+          for (let i = 0; i < children.length; i++) {
+            const childIndex = children[i];
+            nodes[childIndex].parentIndex = frame.parent.index;
+            parentChildren.push(childIndex);
+          }
         }
       } else {
         current.childStart = childIndices.length;
