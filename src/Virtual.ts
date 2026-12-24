@@ -7,12 +7,12 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { type UserEvent, userEvent } from "@testing-library/user-event";
-import { flattenTree } from "./flattenTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
+import { flattenTree } from "./flattenTree";
 import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
+import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { observeDOM } from "./observeDOM";
 import { tick } from "./tick";
@@ -348,7 +348,11 @@ export class Virtual {
 
     // We've covered the tree having no length so there should be at least one
     // matching node, but if not we will not update the state
-    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target);
+    if (!target) {
+      return;
+    }
+
+    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target as Node);
 
     if (targetIndex === -1) {
       return;
