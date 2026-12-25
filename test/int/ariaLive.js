@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
-const { default: userEvent } = require("@testing-library/user-event");
+const { clickElement, typeText } = require("../../src/userInteraction");
 
 function setupAriaLive() {
   document.body.innerHTML = `
@@ -63,8 +63,8 @@ function setupAriaLive() {
 
   async function testOneB() {
     const textarea = document.querySelector("#target-1b");
-    await userEvent.click(textarea);
-    await userEvent.keyboard(" updated aria-live=off");
+    await clickElement(textarea);
+    await typeText(textarea, " updated aria-live=off");
   }
 
   function testTwo() {
@@ -76,8 +76,8 @@ function setupAriaLive() {
 
   async function testTwoB() {
     const textarea = document.querySelector("#target-2b");
-    await userEvent.click(textarea);
-    await userEvent.keyboard(" updated aria-live=polite");
+    await clickElement(textarea);
+    await typeText(textarea, " updated aria-live=polite");
   }
 
   function testThree() {
@@ -89,8 +89,8 @@ function setupAriaLive() {
 
   async function testThreeB() {
     const textarea = document.querySelector("#target-3b");
-    await userEvent.click(textarea);
-    await userEvent.keyboard(" updated aria-live=assertive");
+    await clickElement(textarea);
+    await typeText(textarea, " updated aria-live=assertive");
   }
 
   async function testFullyDefined() {
