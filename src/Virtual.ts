@@ -7,7 +7,7 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { type UserEvent, userEvent } from "@testing-library/user-event";
+import { clickElement, pressKeys, typeText } from "./userInteraction";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
@@ -224,7 +224,7 @@ export class Virtual {
   } | null = null;
   #disconnectDOMObserver: (() => void) | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
-  #userEvent: UserEvent | null = null;
+  #advanceTimers: ((delay: number) => Promise<void> | void) | null = null;
   #isInternalFocusSetting = false;
 
   #checkContainer() {
@@ -685,11 +685,7 @@ export class Virtual {
       },
     );
 
-    this.#userEvent = userEvent.setup({
-      ...defaultUserEventOptions,
-      document: container.ownerDocument ?? globalThis.document,
-      ...(advanceTimers ? { advanceTimers } : {}),
-    });
+    this.#advanceTimers = advanceTimers ?? null;
 
     const tree = this.#getAccessibilityTree();
 
@@ -746,7 +742,7 @@ export class Virtual {
     this.#spokenPhraseLog = [];
     this.#lastNonLiveSpokenPhrase = undefined;
     this.#boundHandleFocusChange = null;
-    this.#userEvent = null;
+    this.#advanceTimers = null;
     this.#isInternalFocusSetting = false;
     return;
   }
@@ -878,7 +874,7 @@ export class Virtual {
      *
      * REF: https://www.w3.org/TR/core-aam-1.2/#mapping_actions
      */
-    await this.#userEvent!.click(target);
+    await clickElement(target, "left", 1, this.#advanceTimers ?? undefined);
 
     return;
   }
@@ -958,39 +954,8 @@ export class Virtual {
       return;
     }
 
-    const rawKeys = key.replace(/{/g, "{{").replace(/\[/g, "[[").split("+");
-    const modifiers: string[] = [];
-    const keys: string[] = [];
-
-    rawKeys.forEach((rawKey) => {
-      if (
-        typeof MacOSModifiers[rawKey] !== "undefined" ||
-        typeof WindowsModifiers[rawKey] !== "undefined"
-      ) {
-        modifiers.push(rawKey);
-      } else {
-        keys.push(rawKey);
-      }
-    });
-
-    const isShiftPressed = modifiers.some(
-      (modifier) => MacOSModifiers[modifier] === "shift"
-    );
-
-    const keyboardCommand = [
-      ...modifiers.map((modifier) => `{${modifier}>}`),
-      ...keys.map((key) => {
-        if (key.length === 1) {
-          return isShiftPressed ? key.toUpperCase() : key;
-        }
-
-        return `{${key}}`;
-      }),
-      ...modifiers.reverse().map((modifier) => `{/${modifier}}`),
-    ].join("");
-
     this.#focusActiveElement();
-    await this.#userEvent!.keyboard(keyboardCommand);
+    await pressKeys(getElementNode(this.#activeNode), key, this.#advanceTimers ?? undefined);
     await this.#refreshState(true);
 
     return;
@@ -1030,7 +995,8 @@ export class Virtual {
     }
 
     const target = getElementNode(this.#activeNode);
-    await this.#userEvent!.type(target, text);
+    this.#focusActiveElement();
+    await typeText(target, text, this.#advanceTimers ?? undefined);
     await this.#refreshState(true);
 
     return;
@@ -1136,7 +1102,7 @@ export class Virtual {
     const keys = key.repeat(clickCount);
     const target = getElementNode(this.#activeNode);
 
-    await this.#userEvent!.pointer([{ target }, { keys, target }]);
+    await clickElement(target, button, clickCount, this.#advanceTimers ?? undefined);
 
     return;
   }
