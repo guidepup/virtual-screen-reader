@@ -12,6 +12,16 @@ const keyToCode = (key: string) => {
   return key.toUpperCase().replace(/[^A-Z0-9]/g, "");
 };
 
+const isContentEditable = (target: HTMLElement) => {
+  if (target.isContentEditable) {
+    return true;
+  }
+
+  const editingHost = target.closest("[contenteditable]");
+
+  return editingHost?.getAttribute("contenteditable") !== "false" && !!editingHost;
+};
+
 const isTextControl = (
   target: Element,
 ): target is HTMLInputElement | HTMLTextAreaElement => {
@@ -289,7 +299,7 @@ export async function pressKeys(
       updateTextControl(target, keyValue);
     } else if (
       target instanceof view.HTMLElement &&
-      target.isContentEditable &&
+      isContentEditable(target) &&
       rawKey.length === 1
     ) {
       const document = target.ownerDocument;
@@ -346,6 +356,6 @@ export async function typeText(
   text: string,
 ) {
   for (const character of text) {
-    await pressKeys(target, character, advanceTimers);
+    await pressKeys(target, character);
   }
 }
