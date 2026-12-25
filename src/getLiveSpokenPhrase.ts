@@ -20,7 +20,7 @@ type ValueOf<T> = T[keyof T];
  * Live region attributes:
  *
  * - aria-atomic
- * - TODO: aria-busy
+ * - aria-busy
  * - aria-live
  * - aria-relevant
  *
@@ -53,6 +53,7 @@ const RELEVANT = {
 
 const RELEVANT_VALUES = new Set(Object.values(RELEVANT));
 const DEFAULT_ATOMIC = false;
+const DEFAULT_BUSY = false;
 const DEFAULT_LIVE = LIVE.OFF;
 const DEFAULT_RELEVANT = [RELEVANT.ADDITIONS, RELEVANT.TEXT];
 
@@ -185,17 +186,20 @@ function getLiveRegionAttributes(
   },
   {
     atomic,
+    busy,
     live,
     liveTarget,
     relevant,
   }: {
     atomic?: boolean;
+    busy?: boolean;
     live?: ValueOf<typeof LIVE>;
     liveTarget?: Element;
     relevant?: ValueOf<typeof RELEVANT>[];
   } = {}
 ): {
   atomic: boolean;
+  busy: boolean;
   live: ValueOf<typeof LIVE>;
   liveTarget?: Element;
   relevant: ValueOf<typeof RELEVANT>[];
@@ -216,6 +220,10 @@ function getLiveRegionAttributes(
 
   if (typeof atomic === "undefined" && target.hasAttribute("aria-atomic")) {
     atomic = target.getAttribute("aria-atomic") === "true";
+  }
+
+  if (target.getAttribute("aria-busy") === "true") {
+    busy = true;
   }
 
   if (typeof live === "undefined" && target.hasAttribute("aria-live")) {
@@ -250,11 +258,13 @@ function getLiveRegionAttributes(
 
   if (
     typeof atomic !== "undefined" &&
+    typeof busy !== "undefined" &&
     typeof live !== "undefined" &&
     typeof relevant !== "undefined"
   ) {
     return {
       atomic,
+      busy,
       live,
       liveTarget,
       relevant,
@@ -271,6 +281,7 @@ function getLiveRegionAttributes(
   if (target === container || targetAncestor === null) {
     return {
       atomic: atomic ?? DEFAULT_ATOMIC,
+      busy: busy ?? DEFAULT_BUSY,
       live: live ?? DEFAULT_LIVE,
       liveTarget,
       relevant: relevant ?? DEFAULT_RELEVANT,
@@ -281,6 +292,7 @@ function getLiveRegionAttributes(
     { container, target: targetAncestor },
     {
       atomic,
+      busy,
       live,
       liveTarget,
       relevant,
@@ -295,12 +307,13 @@ export function getLiveSpokenPhrase({
   container: Node | null;
   mutation: MutationRecord;
 }): string {
-  const { atomic, live, liveTarget, relevant } = getLiveRegionAttributes({
+  const targetElement = getElementFromNode(target);
+  const { atomic, busy, live, liveTarget, relevant } = getLiveRegionAttributes({
     container,
-    target: getElementFromNode(target),
+    target: targetElement,
   });
 
-  if (live === LIVE.OFF || !liveTarget) {
+  if (live === LIVE.OFF || !liveTarget || busy) {
     return "";
   }
 

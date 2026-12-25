@@ -1,0 +1,89 @@
+name: Benchmark PR Comment
+
+on:
+  workflow_run:
+    workflows: ["Benchmarks"]
+    types: [completed]
+
+# This workflow is privileged. It never checks out or executes code from the
+# triggering run; the benchmark artifact is treated as untrusted text only.
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download benchmark artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: benchmark-results
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/benchmark-results
+
+      - name: Validate run and publish comparison
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUN_REPOSITORY: ${{ github.event.workflow_run.repository.full_name }}
+          EXPECTED_WORKFLOW_ID: "465626285"
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Restrict this privileged consumer to the intended workflow/run context.
+          [[ "$RUN_WORKFLOW_ID" == "$EXPECTED_WORKFLOW_ID" ]]
+          [[ "$RUN_EVENT" == "pull_request" ]]
+          [[ "$RUN_CONCLUSION" == "success" ]]
+          [[ "$RUN_REPOSITORY" == "$GITHUB_REPOSITORY" ]]
+          [[ "$RUN_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ -n "$RUN_HEAD_REPO" ]]
+
+          # The workflow_run payload should associate this run with exactly one PR.
+          pr_numbers="$(jq -r '.workflow_run.pull_requests // [] | map(.number) | unique | .[]' "$GITHUB_EVENT_PATH")"
+          [[ "$(printf '%s\n' "$pr_numbers" | sed '/^$/d' | wc -l)" -eq 1 ]]
+          PR_NUMBER="$pr_numbers"
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+
+          # Re-fetch current PR metadata and bind the artifact to the exact head
+          # repository + SHA. Do not trust the event's PR number alone.
+          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+          jq -e \
+            --arg base_repo "$GITHUB_REPOSITORY" \
+            --arg head_repo "$RUN_HEAD_REPO" \
+            --arg head_sha "$RUN_HEAD_SHA" \
+            '.state == "open"
+              and .base.repo.full_name == $base_repo
+              and .base.ref == "main"
+              and .head.repo.full_name == $head_repo
+              and .head.sha == $head_sha' \
+            <<< "$pr" >/dev/null
+
+          comparison="${{ runner.temp }}/benchmark-results/comparison.md"
+          [[ -f "$comparison" && ! -L "$comparison" ]]
+          size="$(stat -c '%s' "$comparison")"
+          # GitHub issue comments have a body size limit; cap the artifact input.
+          [[ "$size" -gt 0 && "$size" -le 50000 ]]
+          grep -q '^## Benchmark comparison: PR head vs base$' "$comparison"
+
+          # Keep Markdown useful while neutralizing @mentions from untrusted data
+          # (which could otherwise trigger notifications). Strip control bytes.
+          body="$(tr -d '\000-\010\013\014\016-\037\177' < "$comparison" | sed 's/@/@​/g')"
+          body="$(printf '<!-- benchmark-comparison -->\n%s' "$body")"
+          payload="$(jq -n --arg body "$body" '{body: $body}')"
+
+          # Only update a marker comment authored by the GitHub Actions bot.
+          comment_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- benchmark-comparison -->"))) | .id' | sed -n '1p')"
+
+          if [[ -n "$comment_id" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --input - <<< "$payload"
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --input - <<< "$payload"
+          fi
