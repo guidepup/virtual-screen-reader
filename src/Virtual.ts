@@ -2,15 +2,15 @@ import {
   AccessibilityNode,
   createAccessibilityTree,
 } from "./createAccessibilityTree";
-import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { VirtualCommandArgs } from "./commands/types";
-import { commands, type VirtualCommands } from "./commands/index";
 import { clickElement, pressKeys, typeText } from "./userInteraction";
+import { commands, type VirtualCommands } from "./commands/index";
+import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
+import { VirtualCommandArgs } from "./commands/types";
 import { flattenTree } from "./flattenTree";
 import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
@@ -58,7 +58,9 @@ export interface StartOptions {
   displayCursor?: boolean;
 
   /**
-   * A function to be called internally to advance your fake timers (if applicable)
+   * A function used to flush fake timers after a synthesized interaction event.
+   * It is called with a delay of 0, allowing timers scheduled for the current
+   * task to run without introducing an artificial interaction delay.
    *
    * @example jest.advanceTimersByTime
    *
@@ -943,9 +945,12 @@ export class Virtual {
       return;
     }
 
-    const target = getElementNode(this.#activeNode);
     this.#focusActiveElement();
-    await typeText(target, text, this.#advanceTimers ?? undefined);
+    await typeText(
+      getElementNode(this.#activeNode),
+      text,
+      this.#advanceTimers ?? undefined,
+    );
     await this.#refreshState(true);
 
     return;
