@@ -138,4 +138,26 @@ describe("click", () => {
   });
 
 
+  it("should expose the middle mouse button to activation handlers", async () => {
+    const container = document.body;
+    const button = container.querySelector("button")!;
+    let mouseButton = -1;
+
+    button.addEventListener("mousedown", (event) => {
+      mouseButton = event.button;
+    });
+
+    await virtual.start({ container });
+
+    while ((await virtual.itemText()) !== "Click Me") {
+      await virtual.next();
+    }
+
+    await virtual.click({ button: "middle" });
+
+    expect(mouseButton).toBe(1);
+
+    await virtual.stop();
+  });
+
 });
