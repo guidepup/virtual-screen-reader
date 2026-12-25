@@ -63,7 +63,7 @@ describe("type", () => {
     await virtual.type("Hello World!");
     expect(getByRole(container, "textbox")).toHaveValue("Hello World!");
     expect(await virtual.itemText()).toEqual("Input Some Text, Hello World!");
-    expect(advanceTimers).toHaveBeenCalled();
+    expect(advanceTimers).toHaveBeenCalledWith(0);
 
     await virtual.stop();
   });
