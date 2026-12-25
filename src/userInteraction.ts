@@ -224,6 +224,7 @@ export async function clickElement(
   }
 
   await waitForNextTask(view);
+  await waitForNextTask(view);
 }
 
 export async function pressKeys(
