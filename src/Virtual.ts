@@ -935,14 +935,12 @@ export class Virtual {
       return;
     }
 
-    this.#focusActiveElement();
-
     const target = getElementNode(this.#activeNode);
 
-    for (const character of text) {
-      await typeText(target, character);
-      await this.#refreshState(true);
-    }
+    await clickElement(target);
+    await this.#refreshState(true);
+    await typeText(target, text);
+    await this.#refreshState(true);
 
     return;
   }
