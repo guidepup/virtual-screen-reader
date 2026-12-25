@@ -936,11 +936,13 @@ export class Virtual {
     }
 
     this.#focusActiveElement();
-    await typeText(
-      getElementNode(this.#activeNode),
-      text,
-    );
-    await this.#refreshState(true);
+
+    const target = getElementNode(this.#activeNode);
+
+    for (const character of text) {
+      await typeText(target, character);
+      await this.#refreshState(true);
+    }
 
     return;
   }
