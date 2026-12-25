@@ -225,6 +225,13 @@ describe("press", () => {
     await virtual.next();
 
     const editable = document.querySelector("#editable")!;
+
+    for (let i = 0; i < 3 && virtual.activeNode !== editable; i++) {
+      await virtual.next();
+    }
+
+    expect(virtual.activeNode).toBe(editable);
+
     const selection = window.getSelection()!;
     const range = document.createRange();
 
