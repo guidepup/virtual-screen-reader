@@ -46,14 +46,16 @@ jobs:
           [[ "$RUN_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ -n "$RUN_HEAD_REPO" ]]
 
-          # The workflow_run payload should associate this run with exactly one PR.
-          pr_numbers="$(jq -r '.workflow_run.pull_requests // [] | map(.number) | unique | .[]' "$GITHUB_EVENT_PATH")"
+          # Fork PRs may have an empty pull_requests array in workflow_run.
+          # Locate the current open PR by the immutable run head SHA and repo,
+          # then require exactly one match. A newer push naturally won't match.
+          pr_numbers="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" --jq '.[] | select(.head.sha == env.RUN_HEAD_SHA and .head.repo.full_name == env.RUN_HEAD_REPO and .base.ref == "main" and .base.repo.full_name == env.GITHUB_REPOSITORY) | .number')"
           [[ "$(printf '%s\n' "$pr_numbers" | sed '/^$/d' | wc -l)" -eq 1 ]]
           PR_NUMBER="$pr_numbers"
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
 
           # Re-fetch current PR metadata and bind the artifact to the exact head
-          # repository + SHA. Do not trust the event's PR number alone.
+          # repository + SHA. Do not trust the PR search result alone.
           pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
           jq -e \
             --arg base_repo "$GITHUB_REPOSITORY" \
