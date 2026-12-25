@@ -939,7 +939,6 @@ export class Virtual {
     await typeText(
       getElementNode(this.#activeNode),
       text,
-      this.#advanceTimers ?? undefined,
     );
     await this.#refreshState(true);
 
