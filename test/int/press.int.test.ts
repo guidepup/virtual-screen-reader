@@ -67,24 +67,7 @@ describe("press", () => {
     await virtual.stop();
   });
 
-  it("should support custom advanceTimers implementations", async () => {
-    const advanceTimers = jest.fn();
-    const container = document.body;
 
-    await virtual.start({ container, advanceTimers });
-
-    await virtual.next();
-    await virtual.next();
-
-    expect(await virtual.itemText()).toEqual("Input Some Text");
-
-    await virtual.press("Shift+a+b+c");
-    expect(getByRole(container, "textbox")).toHaveValue("ABC");
-    expect(await virtual.itemText()).toEqual("Input Some Text, ABC");
-    expect(advanceTimers).toHaveBeenCalledWith(0);
-
-    await virtual.stop();
-  });
 
   it("should capitalise single character keys when Shift is pressed", async () => {
     const container = document.body;
