@@ -81,7 +81,7 @@ describe("press", () => {
     await virtual.press("Shift+a+b+c");
     expect(getByRole(container, "textbox")).toHaveValue("ABC");
     expect(await virtual.itemText()).toEqual("Input Some Text, ABC");
-    expect(advanceTimers).toHaveBeenCalled();
+    expect(advanceTimers).toHaveBeenCalledWith(0);
 
     await virtual.stop();
   });
