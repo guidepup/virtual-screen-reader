@@ -298,7 +298,33 @@ export async function pressKeys(
       target.isContentEditable &&
       rawKey.length === 1
     ) {
-      target.ownerDocument.execCommand("insertText", false, keyValue);
+      const document = target.ownerDocument;
+      const inserted = document.execCommand?.("insertText", false, keyValue);
+
+      if (!inserted) {
+        const selection = document.getSelection();
+        const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+
+        if (range && target.contains(range.startContainer)) {
+          range.deleteContents();
+          const textNode = document.createTextNode(keyValue);
+          range.insertNode(textNode);
+          range.setStartAfter(textNode);
+          range.collapse(true);
+          selection!.removeAllRanges();
+          selection!.addRange(range);
+        } else {
+          target.append(document.createTextNode(keyValue));
+        }
+
+        target.dispatchEvent(
+          new view.InputEvent("input", {
+            bubbles: true,
+            inputType: "insertText",
+            data: keyValue,
+          }),
+        );
+      }
     }
 
     target.dispatchEvent(
