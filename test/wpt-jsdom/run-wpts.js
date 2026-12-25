@@ -5,7 +5,6 @@ const fs = require("fs");
 const jsYAML = require("js-yaml");
 const { Minimatch } = require("minimatch");
 const { describe, specify, before, after } = require("mocha-sugar-free");
-const chalk = require("chalk");
 const {
   readManifest,
   getPossibleTestFilePaths,
@@ -54,7 +53,7 @@ let expectedFailure = 0;
 
 after(() => {
   killSubprocess(serverProcess);
-  process.stdout.write(chalk.red(`  ${expectedFailure} expected failures`));
+  process.stdout.write(`  ${expectedFailure} expected failures`);
 });
 
 describe("web-platform-tests", () => {
@@ -69,7 +68,7 @@ describe("web-platform-tests", () => {
             (pattern) => {
               const matcher = minimatchers.get(toRunDoc.DIR + "/" + pattern);
               return matcher.match(testFilePath);
-            }
+            },
           );
 
           const testFile = testFilePath.slice((toRunDoc.DIR + "/").length);
@@ -103,7 +102,7 @@ describe("web-platform-tests", () => {
               runSingleWPT(
                 testFilePath,
                 `[expected fail${failReason}] ${testFile}`,
-                true
+                true,
               );
 
               break;
@@ -115,7 +114,7 @@ describe("web-platform-tests", () => {
               if (data) {
                 failCount = Object.values(data).filter(
                   ([innerReason]) =>
-                    resolveReason(innerReason) === "expect-fail"
+                    resolveReason(innerReason) === "expect-fail",
                 ).length;
               }
 
@@ -142,12 +141,12 @@ function checkToRun() {
   for (const doc of toRunDocs) {
     if (doc.DIR.startsWith("/")) {
       throw new Error(
-        `DIR entries must not start with a slash: saw "${doc.DIR}"`
+        `DIR entries must not start with a slash: saw "${doc.DIR}"`,
       );
     }
     if (doc.DIR.endsWith("/")) {
       throw new Error(
-        `DIR entries must not end with a slash: saw "${doc.DIR}"`
+        `DIR entries must not end with a slash: saw "${doc.DIR}"`,
       );
     }
 
@@ -157,7 +156,7 @@ function checkToRun() {
 
     if (doc.DIR < lastDir) {
       throw new Error(
-        `Bad lexicographical directory sorting in to-run.yaml: ${doc.DIR} should come before ${lastDir}`
+        `Bad lexicographical directory sorting in to-run.yaml: ${doc.DIR} should come before ${lastDir}`,
       );
     }
     lastDir = doc.DIR;
@@ -166,7 +165,7 @@ function checkToRun() {
     for (const pattern of expectationsInDoc(doc)) {
       if (pattern.startsWith("/")) {
         throw new Error(
-          `Expectation patterns must not start with a slash: saw "${pattern}"`
+          `Expectation patterns must not start with a slash: saw "${pattern}"`,
         );
       }
 
@@ -175,7 +174,7 @@ function checkToRun() {
           "Bad lexicographical expectation pattern sorting in to-run.yaml: " +
             pattern +
             " should come before " +
-            lastPattern
+            lastPattern,
         );
       }
       lastPattern = pattern;
@@ -185,7 +184,7 @@ function checkToRun() {
         const reason = data[0];
         if (!validReasons.has(reason)) {
           throw new Error(
-            `Bad reason "${reason}" for expectation "${pattern}"`
+            `Bad reason "${reason}" for expectation "${pattern}"`,
           );
         }
       } else {
@@ -193,11 +192,11 @@ function checkToRun() {
           if (!validInnerReasons.has(innerReason)) {
             if (!validReasons.has(innerReason)) {
               throw new Error(
-                `Bad reason "${innerReason}" for expectation "${pattern}" and subtest "${subtest}"`
+                `Bad reason "${innerReason}" for expectation "${pattern}" and subtest "${subtest}"`,
               );
             } else {
               throw new Error(
-                `Reason "${innerReason}" is only supported for files, not subtests (expectation "${pattern}", subtest "${subtest}")`
+                `Reason "${innerReason}" is only supported for files, not subtests (expectation "${pattern}", subtest "${subtest}")`,
               );
             }
           }
@@ -207,7 +206,7 @@ function checkToRun() {
       const matcher = new Minimatch(doc.DIR + "/" + pattern);
       if (!possibleTestFilePaths.some((filename) => matcher.match(filename))) {
         throw new Error(
-          `Expectation pattern "${pattern}" does not match any test files`
+          `Expectation pattern "${pattern}" does not match any test files`,
         );
       }
       minimatchers.set(doc.DIR + "/" + pattern, matcher);

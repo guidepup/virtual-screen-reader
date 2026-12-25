@@ -143,6 +143,7 @@ function createJSDOM(urlPrefix, testPath, expectFail) {
   }).then((dom) => {
     const { window } = dom;
     globalThis.Element = window.Element;
+    globalThis.document = window.document;
 
     return new Promise((resolve, reject) => {
       const errors = [];

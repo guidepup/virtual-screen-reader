@@ -1,7 +1,7 @@
 import type { AccessibilityNodeTree } from "../../../createAccessibilityTree";
 import { getLevelFromDocumentStructure } from "./getLevelFromDocumentStructure";
 import { getLocalName } from "../../../getLocalName";
-import { getSet } from "./getSet";
+import { getSetPositionAndSize } from "./getSet";
 import { hasTreegridAncestor } from "./hasTreegridAncestor";
 import { mapAttributeNameAndValueToLabel } from "../mapAttributeNameAndValueToLabel";
 
@@ -14,7 +14,7 @@ const headingLocalNameToLevelMap: Record<string, string> = {
   h6: "6",
 };
 
-const getNodeSet = ({
+const getNodeSetInfo = ({
   node,
   role,
   tree,
@@ -22,7 +22,7 @@ const getNodeSet = ({
   node: HTMLElement;
   tree: AccessibilityNodeTree | null;
   role: string;
-}): Pick<AccessibilityNodeTree, "node">[] | null => {
+}) => {
   if (!tree) {
     return null;
   }
@@ -56,11 +56,7 @@ const getNodeSet = ({
     return null;
   }
 
-  return getSet({
-    node,
-    role,
-    tree,
-  });
+  return getSetPositionAndSize({ node, role, tree });
 };
 
 const levelItemRoles = new Set(["listitem", "treeitem"]);
@@ -143,15 +139,13 @@ const mapHtmlElementAriaToImplicitValue: Record<string, Mapper> = {
    * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-posinset
    */
   "aria-posinset": ({ node, tree, role }) => {
-    const nodeSet = getNodeSet({ node, role, tree });
+    const nodeSetInfo = getNodeSetInfo({ node, role, tree });
 
-    if (!nodeSet?.length) {
+    if (!nodeSetInfo?.size) {
       return "";
     }
 
-    const index = nodeSet.findIndex((child) => child.node === node);
-
-    return `${index + 1}`;
+    return `${nodeSetInfo.position}`;
   },
   /**
    * Used in Roles:
@@ -173,13 +167,13 @@ const mapHtmlElementAriaToImplicitValue: Record<string, Mapper> = {
    * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-setsize
    */
   "aria-setsize": ({ node, tree, role }) => {
-    const nodeSet = getNodeSet({ node, role, tree });
+    const nodeSetInfo = getNodeSetInfo({ node, role, tree });
 
-    if (!nodeSet?.length) {
+    if (!nodeSetInfo?.size) {
       return "";
     }
 
-    return `${nodeSet.length}`;
+    return `${nodeSetInfo.size}`;
   },
 };
 

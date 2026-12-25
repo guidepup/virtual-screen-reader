@@ -6,11 +6,11 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
-    "test:headed": "yarn test --headed --workers 1",
-    "test:update": "yarn test -u"
+    "test:headed": "node --run test -- --headed --workers 1",
+    "test:update": "node --run test -- -u"
   },
   "devDependencies": {
     "@playwright/test": "^1.42.1",
-    "@types/node": "^20.11.25"
+    "@types/node": "^24.0.0"
   }
 }

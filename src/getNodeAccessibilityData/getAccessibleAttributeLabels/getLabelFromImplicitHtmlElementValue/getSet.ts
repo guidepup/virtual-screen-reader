@@ -34,7 +34,7 @@ const getParentByRole = ({
 
 const getSiblingsByRoleAndLevel = ({
   role,
-  parentRole = role,
+  parentRole,
   tree,
 }: {
   role: string;
@@ -126,8 +126,8 @@ const getChildrenByRole = ({
 /**
  * aria-level, aria-posinset, and aria-setsize are all 1-based. When the
  * property is not present or is "0", it indicates the property is not
- * computed or not supported. If any of these properties are specified by the
- * author as either "0" or a negative number, user agents SHOULD use "1"
+ * computed or not supported. If any of these properties are specified by
+ * the author as either "0" or a negative number, user agents SHOULD use "1"
  * instead.
  *
  * If aria-level is not provided or inherited for an element of role treeitem
@@ -139,17 +139,17 @@ const getChildrenByRole = ({
  * compute them as follows:
  *
  * - for role="treeitem" and role="comment", walk the tree backward and
- * forward until the explicit or computed level becomes less than the current
- * item's level. Count items only if they are at the same level as the
- * current item.
+ *   forward until the explicit or computed level becomes less than the
+ *   current item's level. Count items only if they are at the same level as
+ *   the current item.
  * - Otherwise, if the role supports aria-posinset and aria-setsize, process
- * the parent (DOM parent or parent defined by aria-owns), counting items
- * that have the same role.
+ *   the parent (DOM parent or parent defined by aria-owns), counting items
+ *   that have the same role.
  * - Because these value are 1-based, include the current item in the
- * computation. For aria-posinset, include the current item and other group
- * items if they are before the current item in the DOM. For aria-setsize,
- * add to that the number of items in the same group after the current item
- * in the DOM.
+ *   computation. For aria-posinset, include the current item and other group
+ *   items if they are before the current item in the DOM. For aria-setsize,
+ *   add to that the number of items in the same group after the current item
+ *   in the DOM.
  *
  * If the author provides one or more of aria-setsize and aria-posinset, it
  * is the author's responsibility to supply them for all elements in the set.
@@ -157,7 +157,22 @@ const getChildrenByRole = ({
  *
  * REF: https://www.w3.org/TR/core-aam-1.2/#mapping_additional_position
  */
-export const getSet = ({
+type NodeSetInfo = {
+  position: number;
+  size: number;
+};
+
+type CachedNodeSetInfo = {
+  positions: Map<Node, number>;
+  size: number;
+};
+
+const nodeSetInfoCache = new WeakMap<
+  AccessibilityNodeTree["children"],
+  Map<string, CachedNodeSetInfo>
+>();
+
+export const getSetPositionAndSize = ({
   node,
   role,
   tree,
@@ -165,24 +180,51 @@ export const getSet = ({
   node: HTMLElement;
   tree: AccessibilityNodeTree;
   role: string;
-}): Pick<AccessibilityNodeTree, "node">[] => {
-  if (role === "treeitem") {
-    return getSiblingsByRoleAndLevel({ role, tree });
-  }
-
-  /**
-   * With aria-setsize value reflecting number of type=radio input elements
-   * within the radio button group and aria-posinset value reflecting the
-   * elements position within the radio button group.
-   *
-   * REF: https://www.w3.org/TR/html-aam-1.0/#el-input-radio
-   */
+}): NodeSetInfo => {
   if (role === "radio") {
-    return getRadioGroup({ node, tree });
+    const nodeSet = getRadioGroup({ node, tree });
+
+    return {
+      position: nodeSet.findIndex((child) => child.node === node) + 1,
+      size: nodeSet.length,
+    };
   }
 
-  return getChildrenByRole({
-    role,
-    tree,
-  });
+  const setTree =
+    role === "treeitem" ? getParentByRole({ role, tree }) : tree;
+  const cacheKey = setTree.children;
+
+  let cache = nodeSetInfoCache.get(cacheKey);
+
+  if (!cache) {
+    cache = new Map();
+    nodeSetInfoCache.set(cacheKey, cache);
+  }
+
+  let cachedNodeSetInfo = cache.get(role);
+
+  if (!cachedNodeSetInfo) {
+    const nodeSet =
+      role === "treeitem"
+        ? getFirstNestedChildrenByRole({ role, tree: setTree })
+        : getChildrenByRole({ role, tree: setTree });
+
+    const positions = new Map<Node, number>();
+
+    nodeSet.forEach((child, index) => {
+      positions.set(child.node, index + 1);
+    });
+
+    cachedNodeSetInfo = {
+      positions,
+      size: nodeSet.length,
+    };
+
+    cache.set(role, cachedNodeSetInfo);
+  }
+
+  return {
+    position: cachedNodeSetInfo.positions.get(node)!,
+    size: cachedNodeSetInfo.size,
+  };
 };

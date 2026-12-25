@@ -6,12 +6,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prestart": "yarn --cwd=../.. build",
+    "prestart": "cd ../.. && node --run build",
     "start": "web-dev-server --open src/ --node-resolve",
     "start:watch": "web-dev-server --open src/ --node-resolve --watch",
-    "pretest": "yarn --cwd=../.. build",
+    "pretest": "cd ../.. && node --run build",
     "test": "web-test-runner \"test/**/*.test.js\"",
-    "test:watch": "yarn test --watch"
+    "test:watch": "node --run pretest && node --run test -- --watch"
   },
   "dependencies": {},
   "devDependencies": {
@@ -19,6 +19,6 @@
     "@rollup/plugin-commonjs": "^25.0.7",
     "@rollup/plugin-replace": "^5.0.5",
     "@web/dev-server-rollup": "^0.6.4",
-    "@web/test-runner": "^0.18.2"
+    "@web/test-runner": "^1.0.1"
   }
 }

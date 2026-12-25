@@ -11,13 +11,20 @@ const nonSpecCompliantAttributeMap: Record<
   option: { "aria-selected": false },
 };
 
-export const getAttributesByRole = ({
-  accessibleValue,
-  role,
-}: {
-  accessibleValue: string;
-  role: string;
-}): [string, string | null][] => {
+type RoleAttributes = [string, string | null][];
+
+const roleAttributesCache = new Map<
+  string,
+  { withAccessibleValue: RoleAttributes; withoutAccessibleValue: RoleAttributes }
+>();
+
+function getRoleAttributes(role: string) {
+  const cached = roleAttributesCache.get(role);
+
+  if (cached) {
+    return cached;
+  }
+
   const {
     supported: supportedAttributes = [],
     defaultAttributeValues = {},
@@ -35,20 +42,42 @@ export const getAttributesByRole = ({
       ...supportedAttributes,
       ...globalStatesAndProperties,
     ])
-  )
-    .filter(
-      (attribute) => !prohibitedAttributes.includes(attribute as ARIAAttribute)
-    )
-    .filter(
-      (attribute) =>
-        !accessibleValue || !ignoreAttributesWithAccessibleValue.has(attribute)
-    );
+  ).filter(
+    (attribute) => !prohibitedAttributes.includes(attribute as ARIAAttribute)
+  );
 
-  return uniqueAttributes.map((attribute) => [
+  const attributes = uniqueAttributes.map((attribute) => [
     attribute,
     attribute in implicitRoleAttributes &&
     implicitRoleAttributes[attribute] !== null
       ? implicitRoleAttributes[attribute].toString()
       : null,
-  ]);
+  ]) as RoleAttributes;
+
+  const withAccessibleValue = attributes.filter(
+    ([attribute]) => !ignoreAttributesWithAccessibleValue.has(attribute)
+  );
+
+  const result = {
+    withAccessibleValue,
+    withoutAccessibleValue: attributes,
+  };
+
+  roleAttributesCache.set(role, result);
+
+  return result;
+}
+
+export const getAttributesByRole = ({
+  accessibleValue,
+  role,
+}: {
+  accessibleValue: string;
+  role: string;
+}): RoleAttributes => {
+  const attributes = getRoleAttributes(role);
+
+  return accessibleValue
+    ? attributes.withAccessibleValue
+    : attributes.withoutAccessibleValue;
 };

@@ -15,6 +15,7 @@ export function getNextIndexByIdRefsAttribute({
   container,
   currentIndex,
   tree,
+  treeIndex,
 }: GetNextIndexByIdRefsAttributeArgs) {
   if (!isElement(container)) {
     return;
@@ -38,15 +39,15 @@ export function getNextIndexByIdRefsAttribute({
     return;
   }
 
-  const nodeIndex = tree.findIndex(({ node }) => node === targetNode);
+  const nodeIndex = treeIndex?.getIndexByNode(targetNode) ??
+    tree.findIndex(({ node }) => node === targetNode);
 
   if (nodeIndex !== -1) {
     return nodeIndex;
   }
 
-  const nodeIndexByParent = tree.findIndex(
-    ({ parent }) => parent === targetNode
-  );
+  const nodeIndexByParent = treeIndex?.getIndexByParent(targetNode) ??
+    tree.findIndex(({ parent }) => parent === targetNode);
 
   if (nodeIndexByParent !== -1) {
     return nodeIndexByParent;

@@ -8,8 +8,8 @@ Run this example with:
 
 ```bash
 cd examples/playwright
-yarn install --frozen-lockfile
-yarn test
+npm ci
+node --run test
 ```
 
 > [!IMPORTANT]

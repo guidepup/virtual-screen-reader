@@ -59,20 +59,24 @@ export const getAccessibleAttributeLabels = ({
       return;
     }
 
-    const { label: labelFromAriaAttribute, value: valueFromAriaAttribute } =
-      getLabelFromAriaAttribute({
+    if (node.hasAttribute(attributeName)) {
+      const {
+        label: labelFromAriaAttribute,
+        value: valueFromAriaAttribute,
+      } = getLabelFromAriaAttribute({
         attributeName,
         container,
         node,
       });
 
-    if (labelFromAriaAttribute) {
-      labels[attributeName] = {
-        label: labelFromAriaAttribute,
-        value: valueFromAriaAttribute,
-      };
+      if (labelFromAriaAttribute) {
+        labels[attributeName] = {
+          label: labelFromAriaAttribute,
+          value: valueFromAriaAttribute,
+        };
 
-      return;
+        return;
+      }
     }
 
     const {

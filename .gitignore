@@ -1,6 +1,8 @@
+.bench-results
 coverage
 lib
 node_modules
 recordings
 .DS_Store
 .eslintcache
+guidepup-virtual-screen-reader-*.tgz
