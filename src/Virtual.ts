@@ -259,7 +259,8 @@ export class Virtual {
      * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-modal
      */
     const modalTree = tree.filter(
-      ({ parentDialog }) => dialog === parentDialog,
+      ({ node, parentDialog }) =>
+        node !== dialog && dialog === parentDialog,
     );
 
     this.#modalTreeCache = {
@@ -901,12 +902,16 @@ export class Virtual {
     this.#checkContainer();
     await tick();
 
-    if (!this.#activeNode) {
+    if (!this.#activeNode || this.#activeNode.node.nodeType !== 1) {
       return;
     }
 
     this.#focusActiveElement();
-    await pressKeys(getElementNode(this.#activeNode), key, this.#advanceTimers ?? undefined);
+    await pressKeys(
+      getElementNode(this.#activeNode),
+      key,
+      this.#advanceTimers ?? undefined,
+    );
     await this.#refreshState(true);
 
     return;
