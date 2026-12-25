@@ -243,6 +243,14 @@ describe("press", () => {
     await virtual.press("Y");
     expect(editable.textContent).toBe("heXlloY");
 
+    range.setStart(editable, 0);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    await virtual.press("W");
+    expect(editable.textContent).toBe("WheXlloY");
+
     selection.removeAllRanges();
     editable.textContent = "";
 
