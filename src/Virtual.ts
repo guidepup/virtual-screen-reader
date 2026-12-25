@@ -248,9 +248,7 @@ export class Virtual {
      * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-modal
      */
     const modalTree = tree.filter(
-      ({ node, parentDialog, spokenRole }) =>
-        dialog === parentDialog &&
-        (node !== dialog || spokenRole.startsWith("end of")),
+      ({ parentDialog }) => dialog === parentDialog,
     );
 
     this.#modalTreeCache = {
