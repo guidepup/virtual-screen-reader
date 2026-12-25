@@ -77,7 +77,7 @@ describe("act", () => {
 
     expect(queryByText(container, "Not Clicked")).not.toBeInTheDocument();
     expect(getByText(container, "Clicked 1 Time(s)")).toBeInTheDocument();
-    expect(advanceTimers).toHaveBeenCalled();
+    expect(advanceTimers).toHaveBeenCalledWith(0);
 
     await virtual.previous();
     await virtual.previous();
