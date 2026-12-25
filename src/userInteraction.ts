@@ -112,6 +112,9 @@ const updateTextControl = (
   target.setSelectionRange(nextStart, nextEnd);
 };
 
+const waitForNextTask = (view: Window) =>
+  new Promise<void>((resolve) => view.setTimeout(resolve, 0));
+
 const modifierNames: Record<string, string> = {
   Shift: "shiftKey",
   ShiftLeft: "shiftKey",
@@ -180,6 +183,8 @@ export async function clickElement(
     button: buttonNumber,
   };
 
+  await waitForNextTask(view);
+
   for (let count = 1; count <= clickCount; count++) {
     target.dispatchEvent(
       new view.MouseEvent("pointerdown", {
@@ -218,7 +223,7 @@ export async function clickElement(
     );
   }
 
-  await new Promise<void>((resolve) => view.setTimeout(resolve, 0));
+  await waitForNextTask(view);
 }
 
 export async function pressKeys(
@@ -226,6 +231,7 @@ export async function pressKeys(
   key: string,
 ) {
   const view = target.ownerDocument.defaultView!;
+  await waitForNextTask(view);
   const rawKeys = key.split("+");
   const modifiers: string[] = [];
   const keys: string[] = [];
@@ -311,14 +317,42 @@ export async function pressKeys(
 
         if (range && target.contains(range.startContainer)) {
           range.deleteContents();
-          const textNode = document.createTextNode(keyValue);
-          range.insertNode(textNode);
-          range.setStartAfter(textNode);
+
+          if (range.startContainer.nodeType === 3) {
+            const textNode = range.startContainer as Text;
+            const offset = range.startOffset;
+
+            textNode.insertData(offset, keyValue);
+            range.setStart(textNode, offset + keyValue.length);
+          } else {
+            const textNode = document.createTextNode(keyValue);
+            range.insertNode(textNode);
+
+            const previousSibling = textNode.previousSibling;
+
+            if (previousSibling?.nodeType === 3) {
+              const previousTextNode = previousSibling as Text;
+              const offset = previousTextNode.length;
+
+              previousTextNode.appendData(keyValue);
+              textNode.remove();
+              range.setStart(previousTextNode, offset + keyValue.length);
+            } else {
+              range.setStartAfter(textNode);
+            }
+          }
+
           range.collapse(true);
           selection!.removeAllRanges();
           selection!.addRange(range);
         } else {
-          target.append(document.createTextNode(keyValue));
+          const lastChild = target.lastChild;
+
+          if (lastChild?.nodeType === 3) {
+            (lastChild as Text).appendData(keyValue);
+          } else {
+            target.append(document.createTextNode(keyValue));
+          }
         }
 
         target.dispatchEvent(
