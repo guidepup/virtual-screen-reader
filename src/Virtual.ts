@@ -248,8 +248,9 @@ export class Virtual {
      * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-modal
      */
     const modalTree = tree.filter(
-      ({ node, parentDialog }) =>
-        node !== dialog && dialog === parentDialog,
+      ({ node, parentDialog, spokenRole }) =>
+        dialog === parentDialog &&
+        (node !== dialog || spokenRole.startsWith("end of")),
     );
 
     this.#modalTreeCache = {
@@ -813,6 +814,7 @@ export class Virtual {
      * REF: https://www.w3.org/TR/core-aam-1.2/#mapping_actions
      */
     await clickElement(target, "left", 1);
+    await tick();
 
     return;
   }
