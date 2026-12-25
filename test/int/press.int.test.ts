@@ -163,7 +163,7 @@ describe("press", () => {
     await virtual.next();
     await virtual.next();
 
-    const input = getByRole(container, "textbox");
+    const input = getByRole(container, "textbox") as HTMLInputElement;
     input.setSelectionRange(5, 5);
 
     await virtual.press("Backspace");
@@ -203,7 +203,7 @@ describe("press", () => {
     await virtual.next();
     await virtual.next();
 
-    const textarea = getByRole(container, "textbox");
+    const textarea = getByRole(container, "textbox") as HTMLTextAreaElement;
     textarea.setSelectionRange(2, 2);
 
     await virtual.press("Enter");
