@@ -57,16 +57,6 @@ export interface StartOptions {
    */
   displayCursor?: boolean;
 
-  /**
-   * A function used to flush fake timers after a synthesized interaction event.
-   * It is called with a delay of 0, allowing timers scheduled for the current
-   * task to run without introducing an artificial interaction delay.
-   *
-   * @example jest.advanceTimersByTime
-   *
-   * @returns A promise that resolves after the specified delay, or void if not asynchronous.
-   */
-  advanceTimers?: (delay: number) => Promise<void> | void;
 }
 
 /**
@@ -175,7 +165,6 @@ export class Virtual {
   } | null = null;
   #disconnectDOMObserver: (() => void) | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
-  #advanceTimers: ((delay: number) => Promise<void> | void) | null = null;
   #isInternalFocusSetting = false;
 
   #checkContainer() {
@@ -608,7 +597,6 @@ export class Virtual {
       container,
       displayCursor = false,
       window: root,
-      advanceTimers,
     }: StartOptions = {
       container: null as never,
       displayCursor: false,
@@ -637,7 +625,6 @@ export class Virtual {
       },
     );
 
-    this.#advanceTimers = advanceTimers ?? null;
 
     const tree = this.#getAccessibilityTree();
 
@@ -694,7 +681,6 @@ export class Virtual {
     this.#spokenPhraseLog = [];
     this.#lastNonLiveSpokenPhrase = undefined;
     this.#boundHandleFocusChange = null;
-    this.#advanceTimers = null;
     this.#isInternalFocusSetting = false;
     return;
   }
@@ -826,7 +812,7 @@ export class Virtual {
      *
      * REF: https://www.w3.org/TR/core-aam-1.2/#mapping_actions
      */
-    await clickElement(target, "left", 1, this.#advanceTimers ?? undefined);
+    await clickElement(target, "left", 1);
 
     return;
   }
@@ -910,7 +896,6 @@ export class Virtual {
     await pressKeys(
       getElementNode(this.#activeNode),
       key,
-      this.#advanceTimers ?? undefined,
     );
     await this.#refreshState(true);
 
@@ -1059,7 +1044,7 @@ export class Virtual {
 
     const target = getElementNode(this.#activeNode);
 
-    await clickElement(target, button, clickCount, this.#advanceTimers ?? undefined);
+    await clickElement(target, button, clickCount);
 
     return;
   }
