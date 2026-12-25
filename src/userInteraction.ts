@@ -108,8 +108,12 @@ export async function pressKeys(
   const modifiers: string[] = [];
   const keys: string[] = [];
   const modifierNames: Record<string, string> = {
-    Shift: "shiftKey", Control: "ctrlKey", Ctrl: "ctrlKey", Alt: "altKey",
-    Option: "altKey", Meta: "metaKey", Command: "metaKey",
+    Shift: "shiftKey", ShiftLeft: "shiftKey", ShiftRight: "shiftKey",
+    Control: "ctrlKey", ControlLeft: "ctrlKey", ControlRight: "ctrlKey", Ctrl: "ctrlKey",
+    Alt: "altKey", AltLeft: "altKey", AltRight: "altKey",
+    Option: "altKey", OptionLeft: "altKey", OptionRight: "altKey",
+    Meta: "metaKey", MetaLeft: "metaKey", MetaRight: "metaKey",
+    Command: "metaKey", CommandLeft: "metaKey", CommandRight: "metaKey",
   };
 
   rawKeys.forEach((part) => {
@@ -149,7 +153,7 @@ export async function pressKeys(
     const options = { bubbles: true, cancelable: true, ...eventModifiers, key: keyValue, code };
     target.dispatchEvent(new view.KeyboardEvent("keydown", options));
 
-    if (rawKey.length === 1) {
+    if (rawKey.length === 1 && !eventModifiers.ctrlKey && !eventModifiers.metaKey && !eventModifiers.altKey) {
       target.dispatchEvent(new view.KeyboardEvent("keypress", options));
     }
 
