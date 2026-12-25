@@ -212,13 +212,13 @@ export async function clickElement(
     );
   }
 
-  if (button !== "right") {
-    return;
+  if (button === "right") {
+    target.dispatchEvent(
+      new view.MouseEvent("contextmenu", { ...eventOptions, detail: 1 }),
+    );
   }
 
-  target.dispatchEvent(
-    new view.MouseEvent("contextmenu", { ...eventOptions, detail: 1 }),
-  );
+  await new Promise<void>((resolve) => view.setTimeout(resolve, 0));
 }
 
 export async function pressKeys(
