@@ -151,4 +151,105 @@ describe("press", () => {
 
     await virtual.stop();
   });
+  it("should support text editing navigation and deletion", async () => {
+    document.body.innerHTML = `
+      <label for="input">Input Some Text</label>
+      <input type="text" id="input" value="hello" />
+    `;
+
+    const container = document.body;
+
+    await virtual.start({ container });
+    await virtual.next();
+    await virtual.next();
+
+    const input = getByRole(container, "textbox");
+    input.setSelectionRange(5, 5);
+
+    await virtual.press("Backspace");
+    expect(input).toHaveValue("hell");
+
+    await virtual.press("Home");
+    expect(input.selectionStart).toBe(0);
+
+    await virtual.press("Delete");
+    expect(input).toHaveValue("ell");
+
+    await virtual.press("End");
+    expect(input.selectionStart).toBe(3);
+
+    await virtual.press("ArrowLeft");
+    expect(input.selectionStart).toBe(2);
+
+    await virtual.press("ArrowRight");
+    expect(input.selectionStart).toBe(3);
+
+    await virtual.press("Alt+ArrowLeft");
+    await virtual.press("Meta+ArrowRight");
+    expect(input).toHaveValue("ell");
+
+    await virtual.stop();
+  });
+
+  it("should insert line breaks into textareas", async () => {
+    document.body.innerHTML = `
+      <label for="textarea">Textarea</label>
+      <textarea id="textarea">hello</textarea>
+    `;
+
+    const container = document.body;
+
+    await virtual.start({ container });
+    await virtual.next();
+    await virtual.next();
+
+    const textarea = getByRole(container, "textbox");
+    textarea.setSelectionRange(2, 2);
+
+    await virtual.press("Enter");
+
+    expect(textarea).toHaveValue("he\\nllo");
+
+    await virtual.stop();
+  });
+
+  it("should insert text at contenteditable selections and append when no selection exists", async () => {
+    document.body.innerHTML = `
+      <div id="editable" contenteditable="true" tabindex="0">hello</div>
+    `;
+
+    const container = document.body;
+
+    await virtual.start({ container });
+    await virtual.next();
+    await virtual.next();
+
+    const editable = document.querySelector("#editable")!;
+    const selection = window.getSelection()!;
+    const range = document.createRange();
+
+    range.setStart(editable.firstChild!, 2);
+    range.collapse(true);
+    selection.addRange(range);
+
+    await virtual.press("X");
+    expect(editable.textContent).toBe("heXllo");
+
+    range.setStart(editable, editable.childNodes.length);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    await virtual.press("Y");
+    expect(editable.textContent).toBe("heXlloY");
+
+    selection.removeAllRanges();
+    editable.textContent = "";
+
+    await virtual.press("Z");
+    expect(editable.textContent).toBe("Z");
+
+    await virtual.stop();
+  });
+
 });
