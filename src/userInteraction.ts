@@ -206,7 +206,7 @@ export async function pressKeys(
   advanceTimers?: AdvanceTimers,
 ) {
   const view = target.ownerDocument.defaultView!;
-  const rawKeys = key.replace(/{/g, "{{").replace(/\[/g, "[[").split("+");
+  const rawKeys = key.split("+");
   const modifiers: string[] = [];
   const keys: string[] = [];
 
