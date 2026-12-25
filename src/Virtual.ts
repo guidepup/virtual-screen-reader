@@ -2,22 +2,22 @@ import {
   AccessibilityNode,
   createAccessibilityTree,
 } from "./createAccessibilityTree";
+import { clickElement, pressKeys, typeText } from "./userInteraction";
+import { commands, type VirtualCommands } from "./commands/index";
 import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { clickElement, pressKeys, typeText } from "./userInteraction";
-import { commands, type VirtualCommands } from "./commands/index";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
-import { FOCUSABLE_SELECTOR } from "./isFocusable";
-import { VirtualCommandArgs } from "./commands/types";
 import { flattenTree } from "./flattenTree";
+import { FOCUSABLE_SELECTOR } from "./isFocusable";
 import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
 import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { observeDOM } from "./observeDOM";
 import { tick } from "./tick";
+import { VirtualCommandArgs } from "./commands/types";
 
 /**
  * Modifiers ported from https://github.com/guidepup/guidepup to prevent ESM
