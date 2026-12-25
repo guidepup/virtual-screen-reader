@@ -4,8 +4,6 @@
  * These intentionally model activation and keyboard input needed by a
  * screen-reader simulator rather than a complete human pointer interaction.
  */
-export type AdvanceTimers = (delay: number) => Promise<void> | void;
-
 const keyToCode = (key: string) => {
   if (key.length !== 1) {
     return key;
@@ -162,7 +160,6 @@ export async function clickElement(
   target: Element,
   button: string = "left",
   clickCount = 1,
-  advanceTimers?: AdvanceTimers,
 ) {
   const view = target.ownerDocument.defaultView!;
   const buttonNumber = button === "middle" ? 1 : button === "right" ? 2 : 0;
@@ -203,8 +200,6 @@ export async function clickElement(
     target.dispatchEvent(
       new view.MouseEvent("click", { ...eventOptions, detail: count }),
     );
-
-    await advanceTimers?.(0);
   }
 
   if (button !== "right") {
@@ -219,7 +214,6 @@ export async function clickElement(
 export async function pressKeys(
   target: Element,
   key: string,
-  advanceTimers?: AdvanceTimers,
 ) {
   const view = target.ownerDocument.defaultView!;
   const rawKeys = key.split("+");
@@ -330,8 +324,6 @@ export async function pressKeys(
     target.dispatchEvent(
       new view.KeyboardEvent("keyup", { ...options, cancelable: false }),
     );
-
-    await advanceTimers?.(0);
   }
 
   for (const modifier of [...modifiers].reverse()) {
@@ -352,7 +344,6 @@ export async function pressKeys(
 export async function typeText(
   target: Element,
   text: string,
-  advanceTimers?: AdvanceTimers,
 ) {
   for (const character of text) {
     await pressKeys(target, character, advanceTimers);
