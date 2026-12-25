@@ -2,73 +2,27 @@ import {
   AccessibilityNode,
   createAccessibilityTree,
 } from "./createAccessibilityTree";
-import { commands, type VirtualCommands } from "./commands/index";
+import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
+import { VirtualCommandArgs } from "./commands/types";
+import { commands, type VirtualCommands } from "./commands/index";
 import { clickElement, pressKeys, typeText } from "./userInteraction";
-import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
-import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
+import { flattenTree } from "./flattenTree";
 import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
 import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { observeDOM } from "./observeDOM";
 import { tick } from "./tick";
-import type { VirtualCommandArgs } from "./commands/types";
 
 /**
  * Modifiers ported from https://github.com/guidepup/guidepup to prevent ESM
  * issues by Guidepup's usage of node builtins etc.
  */
-
-const MacOSModifiers: Record<string, string> = {
-  /**
-   * The Command (alias cmd, ⌘) key.
-   */
-  Command: "command",
-  CommandLeft: "command",
-  CommandRight: "command",
-  Meta: "command",
-  /**
-   * The Control (alias ctrl, ⌃) key.
-   */
-  Control: "control",
-  ControlLeft: "control",
-  ControlRight: "control",
-  /**
-   * The Option (alias alt, ⌥) key.
-   */
-  Option: "option",
-  OptionLeft: "option",
-  OptionRight: "option",
-  Alt: "option",
-  AltLeft: "option",
-  AltRight: "option",
-  /**
-   * The Shift (alias ⇧) key.
-   */
-  Shift: "shift",
-  ShiftLeft: "shift",
-  ShiftRight: "shift",
-};
-
-const WindowsModifiers: Record<string, string> = {
-  /**
-   * Hold down the Control (alias ctrl, ⌃) key.
-   */
-  Control: "control",
-  /**
-   * Hold down the Alt (alias ⎇) key.
-   */
-  Alt: "alt",
-  /**
-   * Hold down the Shift (alias ⇧) key.
-   */
-  Shift: "shift",
-};
 
 export interface Root {
   document?: Document;
@@ -112,11 +66,6 @@ export interface StartOptions {
    */
   advanceTimers?: (delay: number) => Promise<void> | void;
 }
-
-const defaultUserEventOptions = {
-  delay: 0,
-  skipHover: true,
-};
 
 /**
  * TODO: When a modal element is displayed, assistive technologies SHOULD

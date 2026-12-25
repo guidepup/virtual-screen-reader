@@ -73,12 +73,12 @@ const updateTextControl = (target: HTMLInputElement | HTMLTextAreaElement, key: 
 
 export async function clickElement(
   target: Element,
-  button: "left" | "right" | "middle" = "left",
+  button: string = "left",
   clickCount = 1,
   advanceTimers?: AdvanceTimers,
 ) {
   const view = target.ownerDocument.defaultView!;
-  const buttonNumber = button === "left" ? 0 : button === "middle" ? 1 : 2;
+  const buttonNumber = button === "middle" ? 1 : button === "right" ? 2 : 0;
   const eventOptions = { bubbles: true, cancelable: true, composed: true, button: buttonNumber };
 
   for (let count = 1; count <= clickCount; count++) {
