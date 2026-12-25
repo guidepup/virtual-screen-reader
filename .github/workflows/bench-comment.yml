@@ -27,7 +27,6 @@ jobs:
       - name: Validate run and publish comparison
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
           RUN_EVENT: ${{ github.event.workflow_run.event }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
@@ -81,7 +80,7 @@ jobs:
           payload="$(jq -n --arg body "$body" '{body: $body}')"
 
           # Only update a marker comment authored by the GitHub Actions bot.
-          comment_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- benchmark-comparison -->"))) | .id' | head -n 1 || true)"
+          comment_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- benchmark-comparison -->"))) | .id' | sed -n '1p')"
 
           if [[ -n "$comment_id" ]]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --input - <<< "$payload"
