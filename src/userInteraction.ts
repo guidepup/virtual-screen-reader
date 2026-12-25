@@ -6,31 +6,51 @@
  */
 export type AdvanceTimers = (delay: number) => Promise<void> | void;
 
-const keyToCode = (key: string) =>
-  key.length === 1
-    ? key.toUpperCase().replace(/[^A-Z0-9]/g, "")
-    : key;
+const keyToCode = (key: string) => {
+  if (key.length !== 1) {
+    return key;
+  }
 
-const isTextControl = (target: Element): target is HTMLInputElement | HTMLTextAreaElement =>
-  target instanceof target.ownerDocument.defaultView!.HTMLInputElement ||
-  target instanceof target.ownerDocument.defaultView!.HTMLTextAreaElement;
-
-const setControlValue = (target: HTMLInputElement | HTMLTextAreaElement, value: string, data: string) => {
-  const view = target.ownerDocument.defaultView!;
-  const prototype = target instanceof view.HTMLInputElement
-    ? view.HTMLInputElement.prototype
-    : view.HTMLTextAreaElement.prototype;
-  const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
-  setter?.call(target, value);
-  target.dispatchEvent(new view.InputEvent("input", {
-    bubbles: true,
-    inputType: "insertText",
-    data,
-  }));
+  return key.toUpperCase().replace(/[^A-Z0-9]/g, "");
 };
 
-const updateTextControl = (target: HTMLInputElement | HTMLTextAreaElement, key: string) => {
+const isTextControl = (
+  target: Element,
+): target is HTMLInputElement | HTMLTextAreaElement => {
   const view = target.ownerDocument.defaultView!;
+
+  return (
+    target instanceof view.HTMLInputElement ||
+    target instanceof view.HTMLTextAreaElement
+  );
+};
+
+const setControlValue = (
+  target: HTMLInputElement | HTMLTextAreaElement,
+  value: string,
+  data: string,
+) => {
+  const view = target.ownerDocument.defaultView!;
+  const prototype =
+    target instanceof view.HTMLInputElement
+      ? view.HTMLInputElement.prototype
+      : view.HTMLTextAreaElement.prototype;
+
+  Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(target, value);
+
+  target.dispatchEvent(
+    new view.InputEvent("input", {
+      bubbles: true,
+      inputType: "insertText",
+      data,
+    }),
+  );
+};
+
+const updateTextControl = (
+  target: HTMLInputElement | HTMLTextAreaElement,
+  key: string,
+) => {
   const start = target.selectionStart ?? target.value.length;
   const end = target.selectionEnd ?? start;
   let value = target.value;
@@ -38,37 +58,104 @@ const updateTextControl = (target: HTMLInputElement | HTMLTextAreaElement, key: 
   let nextEnd = end;
 
   if (key === "Backspace") {
-    if (start === end && start > 0) nextStart = start - 1;
+    if (start === end && start > 0) {
+      nextStart = start - 1;
+    }
+
     value = value.slice(0, nextStart) + value.slice(end);
     nextEnd = nextStart;
   } else if (key === "Delete") {
-    if (start === end && end < value.length) nextEnd = end + 1;
+    if (start === end && end < value.length) {
+      nextEnd = end + 1;
+    }
+
     value = value.slice(0, start) + value.slice(nextEnd);
     nextEnd = start;
-  } else if (key === "Enter" && target instanceof view.HTMLTextAreaElement) {
+  } else if (
+    key === "Enter" &&
+    target instanceof target.ownerDocument.defaultView!.HTMLTextAreaElement
+  ) {
     value = value.slice(0, start) + "\n" + value.slice(end);
-    nextStart = nextEnd = start + 1;
+    nextStart = start + 1;
+    nextEnd = nextStart;
   } else if (key.length === 1) {
     value = value.slice(0, start) + key + value.slice(end);
-    nextStart = nextEnd = start + key.length;
+    nextStart = start + key.length;
+    nextEnd = nextStart;
   } else {
     if (key === "ArrowLeft") {
-      nextStart = nextEnd = Math.max(0, start - 1);
+      nextStart = Math.max(0, start - 1);
     } else if (key === "ArrowRight") {
-      nextStart = nextEnd = Math.min(value.length, end + 1);
+      nextStart = Math.min(value.length, end + 1);
     } else if (key === "Home") {
-      nextStart = nextEnd = 0;
+      nextStart = 0;
     } else if (key === "End") {
-      nextStart = nextEnd = value.length;
+      nextStart = value.length;
     } else {
       return;
     }
+
+    nextEnd = nextStart;
     target.setSelectionRange(nextStart, nextEnd);
     return;
   }
 
   setControlValue(target, value, key.length === 1 ? key : "");
   target.setSelectionRange(nextStart, nextEnd);
+};
+
+const modifierNames: Record<string, string> = {
+  Shift: "shiftKey",
+  ShiftLeft: "shiftKey",
+  ShiftRight: "shiftKey",
+  Control: "ctrlKey",
+  ControlLeft: "ctrlKey",
+  ControlRight: "ctrlKey",
+  Ctrl: "ctrlKey",
+  Alt: "altKey",
+  AltLeft: "altKey",
+  AltRight: "altKey",
+  Option: "altKey",
+  OptionLeft: "altKey",
+  OptionRight: "altKey",
+  Meta: "metaKey",
+  MetaLeft: "metaKey",
+  MetaRight: "metaKey",
+  Command: "metaKey",
+  CommandLeft: "metaKey",
+  CommandRight: "metaKey",
+};
+
+const getModifierKey = (modifier: string) => {
+  if (modifier === "Control" || modifier === "Ctrl") {
+    return "Control";
+  }
+
+  if (modifier === "Command" || modifier === "Meta") {
+    return "Meta";
+  }
+
+  if (modifier === "Option" || modifier === "Alt") {
+    return "Alt";
+  }
+
+  return "Shift";
+};
+
+const getModifierCode = (modifierKey: string) => {
+  if (modifierKey === "Control") {
+    return "ControlLeft";
+  }
+
+  if (modifierKey === "Meta") {
+    return "MetaLeft";
+  }
+
+  if (modifierKey === "Alt") {
+    return "AltLeft";
+  }
+
+  return "ShiftLeft";
 };
 
 export async function clickElement(
@@ -79,23 +166,38 @@ export async function clickElement(
 ) {
   const view = target.ownerDocument.defaultView!;
   const buttonNumber = button === "middle" ? 1 : button === "right" ? 2 : 0;
-  const eventOptions = { bubbles: true, cancelable: true, composed: true, button: buttonNumber };
+  const eventOptions = {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    button: buttonNumber,
+  };
 
   for (let count = 1; count <= clickCount; count++) {
     target.dispatchEvent(new view.MouseEvent("mousedown", eventOptions));
-    if (target instanceof view.HTMLElement && target.matches(
-      "button, input:not([type=hidden]), select, textarea, a[href], [tabindex]",
-    )) {
+
+    if (
+      target instanceof view.HTMLElement &&
+      target.matches("button, input:not([type=hidden]), select, textarea, a[href], [tabindex]")
+    ) {
       target.focus();
     }
+
     target.dispatchEvent(new view.MouseEvent("mouseup", eventOptions));
-    target.dispatchEvent(new view.MouseEvent("click", { ...eventOptions, detail: count }));
+    target.dispatchEvent(
+      new view.MouseEvent("click", { ...eventOptions, detail: count }),
+    );
+
     await advanceTimers?.(0);
   }
 
-  if (button === "right") {
-    target.dispatchEvent(new view.MouseEvent("contextmenu", { ...eventOptions, detail: 1 }));
+  if (button !== "right") {
+    return;
   }
+
+  target.dispatchEvent(
+    new view.MouseEvent("contextmenu", { ...eventOptions, detail: 1 }),
+  );
 }
 
 export async function pressKeys(
@@ -107,85 +209,101 @@ export async function pressKeys(
   const rawKeys = key.replace(/{/g, "{{").replace(/\[/g, "[[").split("+");
   const modifiers: string[] = [];
   const keys: string[] = [];
-  const modifierNames: Record<string, string> = {
-    Shift: "shiftKey", ShiftLeft: "shiftKey", ShiftRight: "shiftKey",
-    Control: "ctrlKey", ControlLeft: "ctrlKey", ControlRight: "ctrlKey", Ctrl: "ctrlKey",
-    Alt: "altKey", AltLeft: "altKey", AltRight: "altKey",
-    Option: "altKey", OptionLeft: "altKey", OptionRight: "altKey",
-    Meta: "metaKey", MetaLeft: "metaKey", MetaRight: "metaKey",
-    Command: "metaKey", CommandLeft: "metaKey", CommandRight: "metaKey",
-  };
 
   rawKeys.forEach((part) => {
-    if (modifierNames[part]) modifiers.push(part);
-    else keys.push(part);
+    if (modifierNames[part]) {
+      modifiers.push(part);
+      return;
+    }
+
+    keys.push(part);
   });
 
   const eventModifiers = {
-    shiftKey: modifiers.some((m) => modifierNames[m] === "shiftKey"),
-    ctrlKey: modifiers.some((m) => modifierNames[m] === "ctrlKey"),
-    altKey: modifiers.some((m) => modifierNames[m] === "altKey"),
-    metaKey: modifiers.some((m) => modifierNames[m] === "metaKey"),
+    shiftKey: modifiers.some((modifier) => modifierNames[modifier] === "shiftKey"),
+    ctrlKey: modifiers.some((modifier) => modifierNames[modifier] === "ctrlKey"),
+    altKey: modifiers.some((modifier) => modifierNames[modifier] === "altKey"),
+    metaKey: modifiers.some((modifier) => modifierNames[modifier] === "metaKey"),
   };
 
   for (const modifier of modifiers) {
-    const modifierOptions = {
-      bubbles: true,
-      cancelable: true,
-      ...eventModifiers,
-      key: modifier === "Control" || modifier === "Ctrl" ? "Control"
-        : modifier === "Command" || modifier === "Meta" ? "Meta"
-        : modifier === "Option" || modifier === "Alt" ? "Alt"
-        : "Shift",
-      code: modifier === "Control" || modifier === "Ctrl" ? "ControlLeft"
-        : modifier === "Command" || modifier === "Meta" ? "MetaLeft"
-        : modifier === "Option" || modifier === "Alt" ? "AltLeft"
-        : "ShiftLeft",
-    };
-    target.dispatchEvent(new view.KeyboardEvent("keydown", modifierOptions));
+    const modifierKey = getModifierKey(modifier);
+
+    target.dispatchEvent(
+      new view.KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        ...eventModifiers,
+        key: modifierKey,
+        code: getModifierCode(modifierKey),
+      }),
+    );
   }
 
   for (const rawKey of keys) {
-    const keyValue = rawKey.length === 1 && eventModifiers.shiftKey
-      ? rawKey.toUpperCase()
-      : rawKey;
-    const code = keyToCode(rawKey);
-    const options = { bubbles: true, cancelable: true, ...eventModifiers, key: keyValue, code };
+    const keyValue =
+      rawKey.length === 1 && eventModifiers.shiftKey
+        ? rawKey.toUpperCase()
+        : rawKey;
+    const options = {
+      bubbles: true,
+      cancelable: true,
+      ...eventModifiers,
+      key: keyValue,
+      code: keyToCode(rawKey),
+    };
+
     target.dispatchEvent(new view.KeyboardEvent("keydown", options));
 
-    if (rawKey.length === 1 && !eventModifiers.ctrlKey && !eventModifiers.metaKey && !eventModifiers.altKey) {
+    if (
+      rawKey.length === 1 &&
+      !eventModifiers.ctrlKey &&
+      !eventModifiers.metaKey &&
+      !eventModifiers.altKey
+    ) {
       target.dispatchEvent(new view.KeyboardEvent("keypress", options));
     }
 
-    if (eventModifiers.ctrlKey && rawKey.toLowerCase() === "a" && isTextControl(target)) {
+    if (
+      eventModifiers.ctrlKey &&
+      rawKey.toLowerCase() === "a" &&
+      isTextControl(target)
+    ) {
       target.setSelectionRange(0, target.value.length);
-    } else if (!eventModifiers.ctrlKey && !eventModifiers.metaKey && !eventModifiers.altKey &&
-      isTextControl(target)) {
+    } else if (
+      !eventModifiers.ctrlKey &&
+      !eventModifiers.metaKey &&
+      !eventModifiers.altKey &&
+      isTextControl(target)
+    ) {
       updateTextControl(target, keyValue);
-    } else if (target instanceof view.HTMLElement && target.isContentEditable && rawKey.length === 1) {
+    } else if (
+      target instanceof view.HTMLElement &&
+      target.isContentEditable &&
+      rawKey.length === 1
+    ) {
       target.ownerDocument.execCommand("insertText", false, keyValue);
     }
 
-    target.dispatchEvent(new view.KeyboardEvent("keyup", { ...options, cancelable: false }));
+    target.dispatchEvent(
+      new view.KeyboardEvent("keyup", { ...options, cancelable: false }),
+    );
+
     await advanceTimers?.(0);
   }
 
   for (const modifier of [...modifiers].reverse()) {
-    const modifierKey = modifier === "Control" || modifier === "Ctrl" ? "Control"
-      : modifier === "Command" || modifier === "Meta" ? "Meta"
-      : modifier === "Option" || modifier === "Alt" ? "Alt"
-      : "Shift";
-    const modifierCode = modifierKey === "Control" ? "ControlLeft"
-      : modifierKey === "Meta" ? "MetaLeft"
-      : modifierKey === "Alt" ? "AltLeft"
-      : "ShiftLeft";
-    target.dispatchEvent(new view.KeyboardEvent("keyup", {
-      bubbles: true,
-      cancelable: false,
-      ...eventModifiers,
-      key: modifierKey,
-      code: modifierCode,
-    }));
+    const modifierKey = getModifierKey(modifier);
+
+    target.dispatchEvent(
+      new view.KeyboardEvent("keyup", {
+        bubbles: true,
+        cancelable: false,
+        ...eventModifiers,
+        key: modifierKey,
+        code: getModifierCode(modifierKey),
+      }),
+    );
   }
 }
 
