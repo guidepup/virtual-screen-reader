@@ -13,10 +13,6 @@ const keyToCode = (key: string) => {
 };
 
 const isContentEditable = (target: HTMLElement) => {
-  if (target.isContentEditable) {
-    return true;
-  }
-
   const editingHost = target.closest("[contenteditable]");
 
   return editingHost?.getAttribute("contenteditable") !== "false" && !!editingHost;
