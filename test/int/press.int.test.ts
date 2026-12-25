@@ -208,14 +208,14 @@ describe("press", () => {
 
     await virtual.press("Enter");
 
-    expect(textarea).toHaveValue("he\\nllo");
+    expect(textarea).toHaveValue("he\nllo");
 
     await virtual.stop();
   });
 
   it("should insert text at contenteditable selections and append when no selection exists", async () => {
     document.body.innerHTML = `
-      <div id="editable" contenteditable="true" tabindex="0">hello</div>
+      <div id="editable" role="textbox" aria-label="Editable" contenteditable="true" tabindex="0">hello</div>
     `;
 
     const container = document.body;
