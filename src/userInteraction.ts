@@ -174,6 +174,14 @@ export async function clickElement(
   };
 
   for (let count = 1; count <= clickCount; count++) {
+    target.dispatchEvent(
+      new view.MouseEvent("pointerdown", {
+        ...eventOptions,
+        pointerId: 1,
+        pointerType: "mouse",
+        isPrimary: true,
+      }),
+    );
     target.dispatchEvent(new view.MouseEvent("mousedown", eventOptions));
 
     if (
@@ -184,6 +192,14 @@ export async function clickElement(
     }
 
     target.dispatchEvent(new view.MouseEvent("mouseup", eventOptions));
+    target.dispatchEvent(
+      new view.MouseEvent("pointerup", {
+        ...eventOptions,
+        pointerId: 1,
+        pointerType: "mouse",
+        isPrimary: true,
+      }),
+    );
     target.dispatchEvent(
       new view.MouseEvent("click", { ...eventOptions, detail: count }),
     );
