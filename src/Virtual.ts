@@ -1098,8 +1098,6 @@ export class Virtual {
       return;
     }
 
-    const key = `[Mouse${button[0].toUpperCase()}${button.slice(1)}]`;
-    const keys = key.repeat(clickCount);
     const target = getElementNode(this.#activeNode);
 
     await clickElement(target, button, clickCount, this.#advanceTimers ?? undefined);
