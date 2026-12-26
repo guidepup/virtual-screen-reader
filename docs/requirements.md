@@ -36,11 +36,11 @@ https://www.w3.org/TR/core-aam-1.2/#ariaNotify
 
 > To `aria notify` given `node`, `announcement`, and `priority`:
 >
-> **Preconditions:** If `node` is excluded from the accessibility tree, then abort these steps.
+> Preconditions: If `node` is excluded from the accessibility tree, then abort these steps.
 >
-> **Language:** User agents and assistive technologies MUST determine the language of the announcement by taking the first valid BCP 47 language tag from the following sources:
+> Language: User agents and assistive technologies MUST determine the language of the announcement by taking the first valid BCP 47 language tag from the following sources:
 >
-> 1. The node's nearest ancestor element's `lang` attribute (including node itself).
+> 1. The `node`'s nearest ancestor element's `lang` attribute (including `node` itself).
 > 2. The document element's `lang` attribute (including when called on the document).
 > 3. A user agent or platform default.
 >
@@ -278,7 +278,7 @@ https://www.w3.org/TR/wai-aria-1.3/#aria-atomic
 
 > Both accessibility APIs and the Document Object Model provide events to allow the assistive technologies to determine changed areas of the document. When the content of a live region changes, user agents SHOULD examine the changed element and traverse the ancestors to find the first element with `aria-atomic` set, and apply the appropriate behavior for the cases below:
 >
-> 1. If none of the ancestors have explicitly set `aria-atomic`, the default is `false`, and assistive technologies will only present the changed node to the user.
+> 1. If none of the ancestors have explicitly set `aria-atomic`, the default is that `aria-atomic` is `false`, and assistive technologies will only present the changed node to the user.
 > 2. If `aria-atomic` is explicitly set to `false`, assistive technologies will stop searching up the ancestor chain and present only the changed node to the user.
 > 3. If `aria-atomic` is explicitly set to `true`, assistive technologies will present the entire contents of the element, including the author-defined live region label if one exists.
 >
@@ -288,7 +288,7 @@ https://www.w3.org/TR/wai-aria-1.3/#aria-atomic
 
 https://www.w3.org/TR/wai-aria-1.3/#aria-busy
 
-> The default value of `aria-busy` is `false` for all elements. When `aria-busy` is `true` for an element, assistive technologies can ignore changes to content that is an accessibility descendant of that element and then process all changes made during the busy period as a single, atomic update when `aria-busy` becomes `false`.
+> The default value of `aria-busy` is `false` for all elements. When `aria-busy` is `true` for an element, assistive technologies can ignore changes to content that is an accessibility descendant that element and then process all changes made during the busy period as a single, atomic update when `aria-busy` becomes `false`.
 >
 > If an element with role `feed` is marked busy, assistive technologies might defer rendering changes that occur inside the `feed` with the exception of user-initiated changes that occur inside the `article` that the user is reading during the busy period.
 
