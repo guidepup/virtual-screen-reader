@@ -30,85 +30,66 @@ const isTextControl = (
   );
 };
 
-const setControlValue = (
-  target: HTMLInputElement | HTMLTextAreaElement,
-  value: string,
-  data: string,
-) => {
-  const view = target.ownerDocument.defaultView!;
-  const prototype =
-    target instanceof view.HTMLInputElement
-      ? view.HTMLInputElement.prototype
-      : view.HTMLTextAreaElement.prototype;
-
-  Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(target, value);
-
-  target.dispatchEvent(
-    new view.InputEvent("input", {
-      bubbles: true,
-      inputType: "insertText",
-      data,
-    }),
-  );
-};
-
 const updateTextControl = (
   target: HTMLInputElement | HTMLTextAreaElement,
   key: string,
 ) => {
   const start = target.selectionStart ?? target.value.length;
   const end = target.selectionEnd ?? start;
-  let value = target.value;
-  let nextStart = start;
-  let nextEnd = end;
+  let replacement = "";
+  let inputType = "insertText";
 
   if (key === "Backspace") {
     if (start === end && start > 0) {
-      nextStart = start - 1;
+      target.setRangeText("", start - 1, end, "end");
+    } else {
+      target.setRangeText("", start, end, "end");
     }
-
-    value = value.slice(0, nextStart) + value.slice(end);
-    nextEnd = nextStart;
+    inputType = "deleteContentBackward";
   } else if (key === "Delete") {
-    if (start === end && end < value.length) {
-      nextEnd = end + 1;
-    }
-
-    value = value.slice(0, start) + value.slice(nextEnd);
-    nextEnd = start;
+    target.setRangeText(
+      "",
+      start,
+      start === end ? Math.min(end + 1, target.value.length) : end,
+      "end",
+    );
+    inputType = "deleteContentForward";
   } else if (
     key === "Enter" &&
     target instanceof target.ownerDocument.defaultView!.HTMLTextAreaElement
   ) {
-    value = value.slice(0, start) + "\n" + value.slice(end);
-    nextStart = start + 1;
-    nextEnd = nextStart;
+    replacement = "\n";
+    target.setRangeText(replacement, start, end, "end");
   } else if (key.length === 1) {
-    value = value.slice(0, start) + key + value.slice(end);
-    nextStart = start + key.length;
-    nextEnd = nextStart;
+    replacement = key;
+    target.setRangeText(replacement, start, end, "end");
   } else {
+    let nextPosition: number;
+
     if (key === "ArrowLeft") {
-      nextStart = Math.max(0, start - 1);
+      nextPosition = Math.max(0, start - 1);
     } else if (key === "ArrowRight") {
-      nextStart = Math.min(value.length, end + 1);
+      nextPosition = Math.min(target.value.length, end + 1);
     } else if (key === "Home") {
-      nextStart = 0;
+      nextPosition = 0;
     } else if (key === "End") {
-      nextStart = value.length;
+      nextPosition = target.value.length;
     } else {
       return;
     }
 
-    nextEnd = nextStart;
-    target.setSelectionRange(nextStart, nextEnd);
+    target.setSelectionRange(nextPosition, nextPosition);
     return;
   }
 
-  setControlValue(target, value, key.length === 1 ? key : "");
-  target.setSelectionRange(nextStart, nextEnd);
+  target.dispatchEvent(
+    new target.ownerDocument.defaultView!.InputEvent("input", {
+      bubbles: true,
+      inputType,
+      data: replacement || null,
+    }),
+  );
 };
-
 const waitForNextTask = (view: Window) =>
   new Promise<void>((resolve) => view.setTimeout(resolve, 0));
 
