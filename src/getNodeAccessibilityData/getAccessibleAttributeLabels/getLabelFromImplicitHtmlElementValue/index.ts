@@ -59,8 +59,6 @@ const getNodeSetInfo = ({
   return getSetPositionAndSize({ node, role, tree });
 };
 
-const rangeLocalNames = new Set(["meter", "progress"]);
-
 const levelItemRoles = new Set(["listitem", "treeitem"]);
 
 type Mapper = ({
@@ -190,14 +188,16 @@ const mapHtmlElementAriaToImplicitValue: Record<string, Mapper> = {
    * - https://html.spec.whatwg.org/multipage/form-elements.html#concept-meter-maximum
    */
   "aria-valuemax": ({ node }) => {
+    const localName = getLocalName(node);
+
     if (
-      !rangeLocalNames.has(getLocalName(node)) ||
-      !node.hasAttribute("value")
+      localName === "meter" ||
+      (localName === "progress" && node.hasAttribute("value"))
     ) {
-      return "";
+      return `${(node as HTMLMeterElement | HTMLProgressElement).max}`;
     }
 
-    return `${(node as HTMLMeterElement | HTMLProgressElement).max}`;
+    return "";
   },
 };
 

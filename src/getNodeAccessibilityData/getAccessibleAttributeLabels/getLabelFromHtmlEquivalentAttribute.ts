@@ -104,11 +104,12 @@ const ariaToHTMLAttributeMapping: Record<
   ],
   "aria-valuemax": [
     { elements: ["input"], name: "max" },
-    { elements: ["meter", "progress"], name: "max" },
+    { elements: ["meter", "progress"], name: "max", useProperty: true },
   ],
   "aria-valuemin": [
     { elements: ["input"], name: "min" },
-    { elements: ["meter", "progress"], name: "min" },
+    { elements: ["meter"], name: "min", useProperty: true },
+    { elements: ["progress"], name: "min" },
   ],
   "aria-valuenow": [
     { elements: ["meter", "progress"], name: "value", useProperty: true },
