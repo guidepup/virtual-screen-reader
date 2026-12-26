@@ -59,6 +59,8 @@ const getNodeSetInfo = ({
   return getSetPositionAndSize({ node, role, tree });
 };
 
+const rangeLocalNames = new Set(["meter", "progress"]);
+
 const levelItemRoles = new Set(["listitem", "treeitem"]);
 
 type Mapper = ({
@@ -174,6 +176,28 @@ const mapHtmlElementAriaToImplicitValue: Record<string, Mapper> = {
     }
 
     return `${nodeSetInfo.size}`;
+  },
+  /**
+   * A `<progress>` or `<meter>` without a `max` attribute has a maximum value
+   * of 1, not the default of 100 for the progressbar and meter roles.
+   *
+   * A `<progress>` without a `value` attribute is indeterminate, so is
+   * left with the role default.
+   *
+   * REFs:
+   * - https://www.w3.org/TR/html-aam-1.0/#el-progress
+   * - https://html.spec.whatwg.org/multipage/form-elements.html#concept-progress-maximum
+   * - https://html.spec.whatwg.org/multipage/form-elements.html#concept-meter-maximum
+   */
+  "aria-valuemax": ({ node }) => {
+    if (
+      !rangeLocalNames.has(getLocalName(node)) ||
+      !node.hasAttribute("value")
+    ) {
+      return "";
+    }
+
+    return `${(node as HTMLMeterElement | HTMLProgressElement).max}`;
   },
 };
 
