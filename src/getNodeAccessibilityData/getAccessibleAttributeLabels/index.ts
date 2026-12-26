@@ -60,14 +60,12 @@ export const getAccessibleAttributeLabels = ({
     }
 
     if (node.hasAttribute(attributeName)) {
-      const {
-        label: labelFromAriaAttribute,
-        value: valueFromAriaAttribute,
-      } = getLabelFromAriaAttribute({
-        attributeName,
-        container,
-        node,
-      });
+      const { label: labelFromAriaAttribute, value: valueFromAriaAttribute } =
+        getLabelFromAriaAttribute({
+          attributeName,
+          container,
+          node,
+        });
 
       if (labelFromAriaAttribute) {
         labels[attributeName] = {
@@ -75,6 +73,13 @@ export const getAccessibleAttributeLabels = ({
           value: valueFromAriaAttribute,
         };
 
+        return;
+      }
+
+      if (
+        attributeName === "aria-haspopup" &&
+        valueFromAriaAttribute === "false"
+      ) {
         return;
       }
     }
@@ -105,7 +110,7 @@ export const getAccessibleAttributeLabels = ({
         attributeValue: implicitAttributeValue,
         container,
         node,
-      }
+      },
     );
 
     if (labelFromImplicitAriaAttributeValue) {
@@ -138,7 +143,7 @@ export const getAccessibleAttributeLabels = ({
     accessibleAttributeLabels.push(
       `${alternateReadingOrderParents.length} previous alternate reading ${
         alternateReadingOrderParents.length === 1 ? "order" : "orders"
-      }`
+      }`,
     );
   }
 

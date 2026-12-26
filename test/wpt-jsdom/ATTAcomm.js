@@ -1,8 +1,11 @@
 const ACCESSIBILITY_API = "ATK";
 const ATK_PROPERTY = "property";
+const ATK_RESULT = "result";
+const ATK_ACCESSIBLE = "accessible";
 const ATK_NAME = "name";
 const ATK_DESCRIPTION = "description";
 const ATK_ROLE = "role";
+const ATK_STATES = "states";
 const ATK_OBJECT_ATTRIBUTES = "objectAttributes";
 
 const atkRoleToWaiAriaMap = {
@@ -19,6 +22,25 @@ const atkRoleToWaiAriaMap = {
     "navigation",
     "region",
     "search",
+    "doc-acknowledgments",
+    "doc-afterword",
+    "doc-appendix",
+    "doc-bibliography",
+    "doc-chapter",
+    "doc-conclusion",
+    "doc-credits",
+    "doc-endnotes",
+    "doc-epilogue",
+    "doc-errata",
+    "doc-foreword",
+    "doc-glossary",
+    "doc-index",
+    "doc-introduction",
+    "doc-pagelist",
+    "doc-part",
+    "doc-preface",
+    "doc-prologue",
+    "doc-toc",
   ],
   ROLE_BLOCK_QUOTE: "blockquote",
   ROLE_PUSH_BUTTON: "button",
@@ -29,22 +51,42 @@ const atkRoleToWaiAriaMap = {
   ROLE_STATIC: ["code", "emphasis", "strong", "time"],
   ROLE_COLUMN_HEADER: "columnheader",
   ROLE_COMBO_BOX: "combobox",
-  ROLE_COMMENT: ["comment", "note"],
+  ROLE_COMMENT: ["comment", "note", "doc-notice", "doc-tip"],
   ROLE_DESCRIPTION_VALUE: "definition",
   ROLE_CONTENT_DELETION: "deletion",
-  ROLE_DIALOG: "dialog",
+  ROLE_DIALOG: ["alertdialog", "dialog"],
   ROLE_LIST: ["directory", "list"],
-  ROLE_DOCUMENT_FRAME: "document",
-  ROLE_PANEL: ["feed", "figure", "group", "radiogroup", "rowgroup"],
-  ROLE_SECTION: ["generic", "none", "presentation"],
+  ROLE_DOCUMENT_FRAME: ["document", "graphics-document"],
+  ROLE_FOOTNOTE: "doc-footnote",
+  ROLE_PANEL: [
+    "feed",
+    "figure",
+    "group",
+    "radiogroup",
+    "rowgroup",
+    "graphics-object",
+  ],
+  ROLE_SECTION: [
+    "generic",
+    "none",
+    "presentation",
+    "doc-abstract",
+    "doc-colophon",
+    "doc-credit",
+    "doc-dedication",
+    "doc-epigraph",
+    "doc-example",
+    "doc-pullquote",
+    "doc-qna",
+  ],
   ROLE_TABLE: ["grid", "table"],
-  ROLE_HEADING: "heading",
-  ROLE_IMAGE: ["image", "img"],
+  ROLE_HEADING: ["heading", "doc-subtitle"],
+  ROLE_IMAGE: ["image", "img", "doc-cover", "graphics-symbol"],
   ROLE_CONTENT_INSERTION: "insertion",
-  ROLE_LINK: "link",
+  ROLE_LINK: ["link", "doc-backlink", "doc-biblioref", "doc-glossref", "doc-noteref"],
   ROLE_LIST_BOX: "listbox",
   ROLE_MENU: ["listbox", "menu"],
-  ROLE_LIST_ITEM: ["listitem", "option"],
+  ROLE_LIST_ITEM: ["listitem", "option", "doc-biblioentry", "doc-endnote"],
   ROLE_LOG: "log",
   ROLE_MARK: "mark",
   ROLE_MARQUEE: "marquee",
@@ -60,7 +102,7 @@ const atkRoleToWaiAriaMap = {
   ROLE_TABLE_ROW: "row",
   ROLE_ROW_HEADER: "rowheader",
   ROLE_SCROLL_BAR: "scrollbar",
-  ROLE_SEPARATOR: "separator",
+  ROLE_SEPARATOR: ["separator", "doc-pagebreak"],
   ROLE_SLIDER: "slider",
   ROLE_SPIN_BUTTON: "spinbutton",
   ROLE_STATUSBAR: "status",
@@ -83,7 +125,7 @@ const atkRoleToWaiAriaMap = {
 };
 
 const atkAttributeNameToWaiAriaMap = {
-  activedescendant: "active descendent",
+  activedescendant: "active descendant",
   autocomplete: "",
   colcount: "column count",
   colindex: "column index",
@@ -137,12 +179,90 @@ const atkAttributeValueToWaiAriaMap = {
     spelling: "spelling error detected",
     true: "invalid",
   },
+  setsize: {
+    "-1": "set size unknown",
+  },
   sort: {
     ascending: "sorted in ascending order",
     descending: "sorted in descending order",
     none: "no defined sort order",
     other: "non ascending / descending sort order applied",
   },
+};
+
+const atkStateCheckers = {
+  STATE_ACTIVE: (node) =>
+    Boolean(
+      node?.accessibleAttributeToLabelMap?.["aria-current"]?.label &&
+        node.accessibleAttributeToLabelMap["aria-current"].label !==
+          "not current item"
+    ),
+  STATE_BUSY: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-busy"]?.label === "busy",
+  STATE_CHECKABLE: (node) =>
+    Boolean(node?.accessibleAttributeToLabelMap?.["aria-checked"]?.label),
+  STATE_CHECKED: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-checked"]?.label === "checked",
+  STATE_ENABLED: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-disabled"]?.label !==
+    "disabled",
+  STATE_EXPANDABLE: (node) =>
+    Boolean(node?.accessibleAttributeToLabelMap?.["aria-expanded"]?.label),
+  STATE_EXPANDED: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-expanded"]?.label ===
+    "expanded",
+  STATE_HAS_POPUP: (node) =>
+    Boolean(node?.accessibleAttributeToLabelMap?.["aria-haspopup"]?.label),
+  STATE_HORIZONTAL: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-orientation"]?.label ===
+    "orientated horizontally",
+  STATE_INDETERMINATE: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-checked"]?.label ===
+      "partially checked" ||
+    node?.accessibleAttributeToLabelMap?.["aria-pressed"]?.label ===
+      "partially pressed",
+  STATE_INVALID_ENTRY: (node) =>
+    Boolean(
+      node?.accessibleAttributeToLabelMap?.["aria-invalid"]?.label &&
+        node.accessibleAttributeToLabelMap["aria-invalid"].label !==
+          "not invalid"
+    ),
+  STATE_MODAL: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-modal"]?.label === "modal",
+  STATE_MULTISELECTABLE: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-multiselectable"]?.label ===
+    "multi-selectable",
+  STATE_PRESSED: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-pressed"]?.label === "pressed",
+  STATE_READ_ONLY: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-readonly"]?.label ===
+    "read only",
+  STATE_REQUIRED: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-required"]?.label ===
+    "required",
+  STATE_SELECTABLE: (node) =>
+    Boolean(node?.accessibleAttributeToLabelMap?.["aria-selected"]?.label),
+  STATE_SELECTED: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-selected"]?.label ===
+    "selected",
+  STATE_SUPPORTS_AUTOCOMPLETION: (node) =>
+    Boolean(
+      node?.accessibleAttributeToLabelMap?.["aria-autocomplete"]?.label &&
+        node.accessibleAttributeToLabelMap["aria-autocomplete"].label !==
+          "no autocomplete"
+    ),
+  STATE_VERTICAL: (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-orientation"]?.label ===
+    "orientated vertically",
+};
+
+const atkResultReaders = {
+  "atk_value_get_minimum_value()": (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-valuemin"]?.value ?? "",
+  "atk_value_get_maximum_value()": (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-valuemax"]?.value ?? "",
+  "atk_value_get_current_value()": (node) =>
+    node?.accessibleAttributeToLabelMap?.["aria-valuenow"]?.value ?? "",
 };
 
 const attributeIgnoreList = [
@@ -163,17 +283,23 @@ const attributeIgnoreList = [
   "owns",
   "relevant",
   "container-relevant",
-  "roledescription",
 ];
 
-const accessibilityTree = window.flattenTreeWithoutIgnores(
-  window.document.body,
-  window.createAccessibilityTree(window.document.body),
-  null
-);
+let accessibilityTreeCache = null;
+
+function getAccessibilityTree() {
+  if (!accessibilityTreeCache) {
+    const rawTree = window.createAccessibilityTree(window.document.body);
+    accessibilityTreeCache = rawTree
+      ? window.flattenTreeWithoutIgnores(window.document.body, rawTree, null)
+      : [];
+  }
+
+  return accessibilityTreeCache;
+}
 
 function getNodeUnderTest(element) {
-  return accessibilityTree.find(({ node }) => node === element);
+  return getAccessibilityTree().find(({ node }) => node === element);
 }
 
 function wrapAssert(assertionCallback) {
@@ -186,142 +312,319 @@ function wrapAssert(assertionCallback) {
   }
 }
 
+function matchesObjectAttribute(actualAttributeLabels, mappedExpectedAttribute, mappedExpectedValue) {
+  if (
+    !mappedExpectedAttribute ||
+    mappedExpectedValue.startsWith(mappedExpectedAttribute)
+  ) {
+    return actualAttributeLabels.some((label) => label === mappedExpectedValue);
+  }
+
+  const expectedLabel = `${mappedExpectedAttribute} ${mappedExpectedValue}`.trim();
+  return actualAttributeLabels.some(
+    (label) =>
+      label === expectedLabel ||
+      (label.includes(mappedExpectedAttribute) &&
+        label.includes(mappedExpectedValue))
+  );
+}
+
 /**
  * Shim of https://github.com/web-platform-tests/wpt/blob/master/wai-aria/scripts/ATTAcomm.js
  */
 class ATTAcommShim {
   constructor({ steps, title }) {
     window.test(() => {
-      const element = document.getElementById("test");
+      try {
+        for (const step of steps) {
+          const element = document.getElementById(step.element ?? "test");
 
-      for (const step of steps) {
-        const { test } = step;
-        const assertions = test[ACCESSIBILITY_API] ?? [];
-
-        for (const assertion of assertions) {
-          const [matcher, name, equality, expected] = assertion;
-
-          if (matcher === ATK_PROPERTY) {
-            const nodeUnderTest = getNodeUnderTest(element);
-
-            switch (name) {
-              case ATK_NAME: {
-                const actual = nodeUnderTest
-                  ? nodeUnderTest.accessibleName ??
-                    nodeUnderTest.accessibleValue
-                  : "";
-
-                if (equality === "is") {
-                  wrapAssert(() => window.assert_equals(actual, expected));
-                }
-
-                continue;
+          if (step.type === "attribute") {
+            if (element && step.attribute) {
+              if (step.value === null || step.value === undefined) {
+                element.removeAttribute(step.attribute);
+              } else {
+                const unquotedValue =
+                  typeof step.value === "string"
+                    ? step.value.replace(/^"(.*)"$/, "$1")
+                    : step.value;
+                element.setAttribute(step.attribute, unquotedValue);
               }
-              case ATK_DESCRIPTION: {
-                const actual = nodeUnderTest
-                  ? nodeUnderTest.accessibleDescription
-                  : "";
-
-                if (equality === "is") {
-                  wrapAssert(() => window.assert_equals(actual, expected));
-                }
-
-                continue;
-              }
-              case ATK_ROLE: {
-                const actual = nodeUnderTest ? nodeUnderTest.role : "";
-
-                if (equality === "is") {
-                  const mappedExpected = atkRoleToWaiAriaMap[expected];
-
-                  if (!mappedExpected) {
-                    console.warn(
-                      `Unknown expected role "${expected}", skipping...`
-                    );
-
-                    continue;
-                  }
-
-                  if (Array.isArray(mappedExpected)) {
-                    wrapAssert(() =>
-                      window.assert_in_array(actual, mappedExpected)
-                    );
-                  } else {
-                    wrapAssert(() =>
-                      window.assert_equals(actual, mappedExpected)
-                    );
-                  }
-                }
-
-                continue;
-              }
-              case ATK_OBJECT_ATTRIBUTES: {
-                const actualRole = nodeUnderTest?.role ?? "";
-                const actualAttributeLabels =
-                  nodeUnderTest?.accessibleAttributeLabels ?? [];
-                const actualValue = nodeUnderTest?.accessibleValue ?? "";
-
-                if (
-                  equality === "contains" &&
-                  expected.startsWith("xml-roles:")
-                ) {
-                  const mappedExpected = expected.replace("xml-roles:", "");
-                  wrapAssert(() =>
-                    window.assert_equals(actualRole, mappedExpected)
-                  );
-                } else if (equality === "contains") {
-                  const [expectedAttribute, expectedValue] =
-                    expected.split(":");
-
-                  if (attributeIgnoreList.includes(expectedAttribute)) {
-                    console.warn(
-                      `Unsupported attribute for testing "${expectedAttribute}", skipping...`
-                    );
-
-                    continue;
-                  }
-
-                  const mappedExpectedAttribute =
-                    atkAttributeNameToWaiAriaMap?.[expectedAttribute] ??
-                    expectedAttribute;
-
-                  const mappedExpectedValue =
-                    atkAttributeValueToWaiAriaMap?.[expectedAttribute]?.[
-                      expectedValue
-                    ] ?? expectedValue;
-
-                  if (expectedAttribute === "valuetext") {
-                    actualAttributeLabels.push(`current value ${actualValue}`);
-                  }
-
-                  wrapAssert(() =>
-                    window.assert_true(
-                      actualAttributeLabels.some(
-                        (label) =>
-                          label.includes(mappedExpectedAttribute) &&
-                          label.includes(mappedExpectedValue)
-                      )
-                    )
-                  );
-                }
-
-                continue;
-              }
-              default: {
-                console.warn(`Unknown property "${name}", skipping...`);
-
-                continue;
-              }
+              accessibilityTreeCache = null;
             }
+            continue;
           }
 
-          console.warn(`Unknown matcher "${matcher}", skipping...`);
+          const { test } = step;
+          const assertions = test?.[ACCESSIBILITY_API] ?? [];
 
-          continue;
+          for (const assertion of assertions) {
+            const [matcher, rawName, equality, expected] = assertion;
+
+            if (matcher === ATK_RESULT) {
+              const reader = atkResultReaders[rawName];
+              if (!reader) {
+                console.warn(`Unknown result "${rawName}", skipping...`);
+                continue;
+              }
+
+              const nodeUnderTest = getNodeUnderTest(element);
+              const actual = String(reader(nodeUnderTest));
+
+              if (equality === "is") {
+                wrapAssert(() => window.assert_equals(actual, String(expected)));
+              } else if (equality === "isNot") {
+                wrapAssert(() =>
+                  window.assert_not_equals(actual, String(expected))
+                );
+              }
+
+              continue;
+            }
+
+            if (matcher === ATK_PROPERTY) {
+              const name =
+                rawName === "Description" ? ATK_DESCRIPTION : rawName;
+              const nodeUnderTest = getNodeUnderTest(element);
+
+              switch (name) {
+                case ATK_ACCESSIBLE: {
+                  const actual = String(Boolean(nodeUnderTest));
+
+                  if (equality === "is") {
+                    wrapAssert(() => window.assert_equals(actual, expected));
+                  } else if (equality === "isNot") {
+                    wrapAssert(() =>
+                      window.assert_not_equals(actual, expected)
+                    );
+                  }
+
+                  continue;
+                }
+                case ATK_NAME: {
+                  const actual = nodeUnderTest
+                    ? nodeUnderTest.accessibleName ??
+                      nodeUnderTest.accessibleValue
+                    : "";
+
+                  if (equality === "is") {
+                    wrapAssert(() => window.assert_equals(actual, expected));
+                  } else if (equality === "isNot") {
+                    wrapAssert(() =>
+                      window.assert_not_equals(actual, expected)
+                    );
+                  }
+
+                  continue;
+                }
+                case ATK_DESCRIPTION: {
+                  const actual = nodeUnderTest
+                    ? nodeUnderTest.accessibleDescription
+                    : "";
+
+                  if (equality === "is") {
+                    wrapAssert(() => window.assert_equals(actual, expected));
+                  } else if (equality === "isNot") {
+                    wrapAssert(() =>
+                      window.assert_not_equals(actual, expected)
+                    );
+                  }
+
+                  continue;
+                }
+                case ATK_ROLE: {
+                  const actual = nodeUnderTest ? nodeUnderTest.role : "";
+
+                  if (equality === "is" || equality === "isNot") {
+                    const mappedExpected = atkRoleToWaiAriaMap[expected];
+
+                    if (!mappedExpected) {
+                      console.warn(
+                        `Unknown expected role "${expected}", skipping...`
+                      );
+
+                      continue;
+                    }
+
+                    if (equality === "is") {
+                      if (Array.isArray(mappedExpected)) {
+                        wrapAssert(() =>
+                          window.assert_in_array(actual, mappedExpected)
+                        );
+                      } else {
+                        wrapAssert(() =>
+                          window.assert_equals(actual, mappedExpected)
+                        );
+                      }
+                    } else {
+                      if (Array.isArray(mappedExpected)) {
+                        wrapAssert(() =>
+                          window.assert_false(mappedExpected.includes(actual))
+                        );
+                      } else {
+                        wrapAssert(() =>
+                          window.assert_not_equals(actual, mappedExpected)
+                        );
+                      }
+                    }
+                  }
+
+                  continue;
+                }
+                case ATK_STATES: {
+                  const checker = atkStateCheckers[expected];
+
+                  if (!checker) {
+                    console.warn(`Unknown state "${expected}", skipping...`);
+                    continue;
+                  }
+
+                  const hasState = Boolean(nodeUnderTest && checker(nodeUnderTest));
+
+                  if (equality === "contains") {
+                    wrapAssert(() =>
+                      window.assert_true(
+                        hasState,
+                        `Expected state ${expected} to be present`
+                      )
+                    );
+                  } else if (equality === "doesNotContain") {
+                    wrapAssert(() =>
+                      window.assert_false(
+                        hasState,
+                        `Expected state ${expected} not to be present`
+                      )
+                    );
+                  }
+
+                  continue;
+                }
+                case ATK_OBJECT_ATTRIBUTES: {
+                  const actualRole = nodeUnderTest?.role ?? "";
+                  const actualSpokenRole = nodeUnderTest?.spokenRole ?? "";
+                  const actualAttributeLabels = [
+                    ...(nodeUnderTest?.accessibleAttributeLabels ?? []),
+                  ];
+                  const actualValue = nodeUnderTest?.accessibleValue ?? "";
+
+                  if (
+                    (equality === "contains" ||
+                      equality === "doesNotContain") &&
+                    expected.startsWith("xml-roles:")
+                  ) {
+                    const mappedExpected = expected.replace("xml-roles:", "");
+                    if (equality === "contains") {
+                      wrapAssert(() =>
+                        window.assert_equals(actualRole, mappedExpected)
+                      );
+                    } else {
+                      wrapAssert(() =>
+                        window.assert_not_equals(actualRole, mappedExpected)
+                      );
+                    }
+                  } else if (
+                    equality === "contains" ||
+                    equality === "doesNotContain"
+                  ) {
+                    const colonIndex = expected.indexOf(":");
+                    const expectedAttribute =
+                      colonIndex === -1
+                        ? expected
+                        : expected.slice(0, colonIndex);
+                    const expectedValue =
+                      colonIndex === -1 ? "" : expected.slice(colonIndex + 1);
+
+                    if (expectedAttribute === "roledescription") {
+                      const hasRoleDescription =
+                        Boolean(actualSpokenRole) &&
+                        actualSpokenRole !== actualRole &&
+                        actualSpokenRole === expectedValue;
+                      if (equality === "contains") {
+                        wrapAssert(() =>
+                          window.assert_true(
+                            hasRoleDescription,
+                            `Expected roledescription "${expectedValue}", got spokenRole "${actualSpokenRole}"`
+                          )
+                        );
+                      } else {
+                        wrapAssert(() =>
+                          window.assert_false(
+                            hasRoleDescription,
+                            `Expected roledescription "${expectedValue}" not to be exposed`
+                          )
+                        );
+                      }
+                      continue;
+                    }
+
+                    if (attributeIgnoreList.includes(expectedAttribute)) {
+                      console.warn(
+                        `Unsupported attribute for testing "${expectedAttribute}", skipping...`
+                      );
+
+                      continue;
+                    }
+
+                    const mappedExpectedAttribute =
+                      atkAttributeNameToWaiAriaMap?.[expectedAttribute] ??
+                      expectedAttribute;
+
+                    const mappedExpectedValue =
+                      atkAttributeValueToWaiAriaMap?.[expectedAttribute]?.[
+                        expectedValue
+                      ] ?? expectedValue;
+
+                    if (expectedAttribute === "valuetext") {
+                      actualAttributeLabels.push(
+                        `current value ${actualValue}`
+                      );
+                    }
+
+                    const matched = matchesObjectAttribute(
+                      actualAttributeLabels,
+                      mappedExpectedAttribute,
+                      mappedExpectedValue
+                    );
+
+                    if (equality === "contains") {
+                      wrapAssert(() =>
+                        window.assert_true(
+                          matched,
+                          `Expected objectAttributes to contain ${expected} (labels: ${JSON.stringify(
+                            actualAttributeLabels
+                          )})`
+                        )
+                      );
+                    } else {
+                      wrapAssert(() =>
+                        window.assert_false(
+                          matched,
+                          `Expected objectAttributes not to contain ${expected} (labels: ${JSON.stringify(
+                            actualAttributeLabels
+                          )})`
+                        )
+                      );
+                    }
+                  }
+
+                  continue;
+                }
+                default: {
+                  console.warn(`Unknown property "${rawName}", skipping...`);
+
+                  continue;
+                }
+              }
+            }
+
+            console.warn(`Unknown matcher "${matcher}", skipping...`);
+
+            continue;
+          }
         }
+      } finally {
+        window.done();
       }
-
-      window.done();
     }, title);
   }
 }

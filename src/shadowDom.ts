@@ -6,22 +6,24 @@ export function isShadowRoot(
   return !!node && node.nodeType === DOCUMENT_FRAGMENT_NODE && "host" in node;
 }
 
+export function getParentNodeAcrossShadow(node: Node): Node | null {
+  const parent = node.parentNode;
+
+  if (isShadowRoot(parent)) {
+    return parent.host;
+  }
+
+  return parent;
+}
+
 export function getComposedParentElement(node: Element): HTMLElement | null {
-  const assignedSlot = node.assignedSlot;
-
-  if (assignedSlot) {
-    return assignedSlot;
-  }
-
-  if (node.parentElement) {
-    return node.parentElement;
-  }
-
-  if (isShadowRoot(node.parentNode)) {
-    return node.parentNode.host as HTMLElement;
-  }
-
-  return null;
+  return (
+    node.assignedSlot ??
+    node.parentElement ??
+    (isShadowRoot(node.parentNode)
+      ? (node.parentNode.host as HTMLElement)
+      : null)
+  );
 }
 
 export function composedContains(root: Node, target: Node): boolean {
@@ -42,6 +44,14 @@ export function composedContains(root: Node, target: Node): boolean {
   }
 
   return false;
+}
+
+export function getSlotChildNodes(
+  slot: HTMLSlotElement,
+): NodeListOf<ChildNode> | Node[] {
+  const assignedNodes = slot.assignedNodes({ flatten: true });
+
+  return assignedNodes.length > 0 ? assignedNodes : slot.childNodes;
 }
 
 export function getDeepActiveElement(doc: Document): Element | null {

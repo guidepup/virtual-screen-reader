@@ -44,15 +44,29 @@ const ariaPropertyToVirtualLabelMap: Record<
   "aria-colindextext": string("column index"),
   "aria-colspan": integer("column span"),
   "aria-controls": idRefs("control", "controls"), // Handled by virtual.perform()
-  "aria-current": token({
-    page: "current page",
-    step: "current step",
-    location: "current location",
-    date: "current date",
-    time: "current time",
-    true: STATE.CURRENT,
-    false: `not ${STATE.CURRENT}`,
-  }),
+  "aria-current": ({ attributeValue }: MapperArgs) => {
+    if (!attributeValue) {
+      return null;
+    }
+
+    const currentMap: Record<string, string> = {
+      page: "current page",
+      step: "current step",
+      location: "current location",
+      date: "current date",
+      time: "current time",
+      true: STATE.CURRENT,
+      false: `not ${STATE.CURRENT}`,
+    };
+
+    /**
+     * Any value not included in the list of allowed values should be treated by
+     * assistive technologies as if the value true had been provided.
+     *
+     * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-current
+     */
+    return currentMap[attributeValue] ?? STATE.CURRENT;
+  },
   "aria-describedby": null, // Handled by accessible description
   "aria-description": null, // Handled by accessible description
   "aria-details": idRefs("linked details", "linked details", false),
@@ -78,12 +92,26 @@ const ariaPropertyToVirtualLabelMap: Record<
     dialog: "has popup dialog",
   }),
   "aria-hidden": null, // Excluded from accessibility tree
-  "aria-invalid": token({
-    grammar: "grammatical error detected",
-    false: `not ${STATE.INVALID}`,
-    spelling: "spelling error detected",
-    true: STATE.INVALID,
-  }),
+  "aria-invalid": ({ attributeValue }: MapperArgs) => {
+    if (!attributeValue) {
+      return null;
+    }
+
+    const invalidMap: Record<string, string> = {
+      grammar: "grammatical error detected",
+      false: `not ${STATE.INVALID}`,
+      spelling: "spelling error detected",
+      true: STATE.INVALID,
+    };
+
+    /**
+     * Any value not recognized in the list of allowed values MUST be treated by
+     * user agents as if the value true had been provided.
+     *
+     * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-invalid
+     */
+    return invalidMap[attributeValue] ?? STATE.INVALID;
+  },
   "aria-keyshortcuts": string("key shortcuts"),
   "aria-label": null, // Handled by accessible name
   "aria-labelledby": null, // Handled by accessible name

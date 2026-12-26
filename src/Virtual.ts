@@ -1,7 +1,3 @@
-import {
-  AccessibilityNode,
-  createAccessibilityTree,
-} from "./createAccessibilityTree";
 import { commands, type VirtualCommands } from "./commands/index";
 import { composedContains, getDeepActiveElement } from "./shadowDom";
 import { type DOMObserverHandle, observeDOM } from "./observeDOM";
@@ -9,6 +5,8 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
+import type { AccessibilityNode } from "./createAccessibilityTree";
+import { AccessibilityTree } from "./AccessibilityTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
@@ -240,6 +238,8 @@ export class Virtual {
   #itemTextLog: string[] = [];
   #spokenPhraseLog: string[] = [];
   #lastNonLiveSpokenPhrase: string | undefined;
+  #accessibilityTree: AccessibilityTree | null = null;
+  #pendingMutations: MutationRecord[] = [];
   #treeCache: AccessibilityNode[] | null = null;
   #treeIndexCache: AccessibilityTreeIndex | null = null;
   #modalTreeCache: {
@@ -300,17 +300,54 @@ export class Virtual {
   }
 
   #getAccessibilityTree() {
-    if (!this.#treeCache) {
-      const tree = createAccessibilityTree(this.#container, {
-        onShadowRoot: this.#domObserver?.observeShadowRoot,
-      });
-
-      this.#treeCache =
-        this.#container && tree ? flattenTree(this.#container, tree, null) : [];
-      this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
+    if (!this.#container) {
+      return [];
     }
 
-    return this.#treeCache;
+    if (!this.#accessibilityTree) {
+      this.#accessibilityTree = new AccessibilityTree(this.#container, {
+        onShadowRoot: this.#domObserver?.observeShadowRoot,
+      });
+      this.#pendingMutations = [];
+      const rootTree = this.#accessibilityTree.rootTree;
+
+      this.#treeCache = rootTree
+        ? flattenTree(
+            this.#container,
+            rootTree,
+            null,
+            this.#accessibilityTree.labelCache,
+          )
+        : [];
+      this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
+      this.#modalTreeCache = null;
+
+      return this.#treeCache;
+    }
+
+    if (this.#pendingMutations.length > 0) {
+      const mutations = this.#pendingMutations;
+      this.#pendingMutations = [];
+
+      const changed = this.#accessibilityTree.applyMutations(mutations);
+
+      if (changed) {
+        const rootTree = this.#accessibilityTree.rootTree;
+
+        this.#treeCache = rootTree
+          ? flattenTree(
+              this.#container,
+              rootTree,
+              null,
+              this.#accessibilityTree.labelCache,
+            )
+          : [];
+        this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
+        this.#modalTreeCache = null;
+      }
+    }
+
+    return this.#treeCache!;
   }
 
   #getModalAccessibilityTree() {
@@ -357,7 +394,15 @@ export class Virtual {
     return this.#modalTreeCache!.index;
   }
 
+  #enqueueMutations(mutations: MutationRecord[]) {
+    if (this.#accessibilityTree) {
+      this.#pendingMutations.push(...mutations);
+    }
+  }
+
   #invalidateTreeCache() {
+    this.#accessibilityTree = null;
+    this.#pendingMutations = [];
     this.#treeCache = null;
     this.#treeIndexCache = null;
     this.#modalTreeCache = null;
@@ -426,11 +471,8 @@ export class Virtual {
       return;
     }
 
-    const composedTarget =
-      typeof event.composedPath === "function"
-        ? (event.composedPath()[0] as Node | undefined)
-        : undefined;
-    const target = composedTarget ?? (event.target as Node);
+    const target =
+      (event.composedPath()[0] as Node | undefined) ?? (event.target as Node);
 
     this.#focusChangeCount++;
 
@@ -449,12 +491,7 @@ export class Virtual {
       return;
     }
 
-    const treeIndex = this.#getTreeIndex(tree);
-    let targetIndex = treeIndex.getIndexByNode(target);
-
-    if (targetIndex === -1 && event.target && event.target !== target) {
-      targetIndex = treeIndex.getIndexByNode(event.target as Node);
-    }
+    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target);
 
     if (targetIndex === -1) {
       return;
@@ -780,7 +817,7 @@ export class Virtual {
       root,
       container,
       (mutations: MutationRecord[]) => {
-        this.#invalidateTreeCache();
+        this.#enqueueMutations(mutations);
         this.#announceLiveRegions(mutations);
         this.#handleModalDialogChanges();
       },

@@ -3,6 +3,7 @@ import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAcc
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getLocalName } from "./getLocalName";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
+import { getSlotChildNodes } from "./shadowDom";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isFeedRole } from "./isFeedRole";
@@ -85,6 +86,24 @@ function addOwnedNodes(node: Element, ownedNodes: Set<Node>, container: Node) {
   });
 }
 
+function isElementOrAncestorHidden(element: Element, container: Node): boolean {
+  let current: Element | null = element;
+
+  while (current) {
+    if (isHiddenFromAccessibilityTree(current)) {
+      return true;
+    }
+
+    if (current === container) {
+      break;
+    }
+
+    current = current.parentElement;
+  }
+
+  return false;
+}
+
 function collectTreeRelationships(
   root: Element | ShadowRoot,
   alternateReadingOrderMap: Map<Node, Set<Node>>,
@@ -95,7 +114,10 @@ function collectTreeRelationships(
       addAlternateReadingOrderNodes(element, alternateReadingOrderMap, root);
     }
 
-    if (element.hasAttribute("aria-owns")) {
+    if (
+      element.hasAttribute("aria-owns") &&
+      !isElementOrAncestorHidden(element, root)
+    ) {
       addOwnedNodes(element, ownedNodes, root);
     }
   });
@@ -226,15 +248,7 @@ function growTree(
         );
         rawChildNodes = shadowRoot.childNodes;
       } else if (getLocalName(frame.node) === "slot") {
-        const slot = frame.node as HTMLSlotElement;
-
-        if (typeof slot.assignedNodes === "function") {
-          const assignedNodes = slot.assignedNodes({ flatten: true });
-
-          if (assignedNodes.length > 0) {
-            rawChildNodes = assignedNodes;
-          }
-        }
+        rawChildNodes = getSlotChildNodes(frame.node as HTMLSlotElement);
       }
     }
 
@@ -331,7 +345,7 @@ export function createAccessibilityTree(
     onShadowRoot?: (shadowRoot: ShadowRoot) => void;
   },
 ): AccessibilityNodeTree | null {
-  if (isHiddenFromAccessibilityTree(node)) {
+  if (!node || isHiddenFromAccessibilityTree(node)) {
     return null;
   }
 

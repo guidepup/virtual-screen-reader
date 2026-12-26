@@ -95,7 +95,7 @@ describe("Shadow DOM", () => {
       shadow.innerHTML = `
         <button aria-controls="panel" aria-flowto="target">Toggle ${label}</button>
         <div role="list" aria-owns="owned-item"></div>
-        <div id="panel" role="region" aria-label="Panel ${label}">Content ${label}</div>
+        <div id="panel" role="region" aria-label="Panel ${label}"><slot>Content ${label}</slot></div>
         <div id="owned-item" role="listitem">Owned ${label}</div>
         <p id="target">Target ${label}</p>
       `;
@@ -314,6 +314,29 @@ describe("Shadow DOM", () => {
       expect(document.body.contains(secondDialog)).toBe(true);
     });
     expect(await virtual.lastSpokenPhrase()).toBe("button, Close");
+
+    // Focusing a button inside a shadow root outside a newly added modal dialog
+    // should allow VSR to move to the new modal dialog.
+    const outsideHost = document.createElement("div");
+    const outsideShadow = outsideHost.attachShadow({ mode: "open" });
+    outsideShadow.innerHTML = '<button id="outside">Outside</button>';
+    document.body.appendChild(outsideHost);
+    (outsideShadow.getElementById("outside") as HTMLButtonElement).focus();
+
+    await waitFor(async () => {
+      expect(await virtual.lastSpokenPhrase()).toBe("button, Outside");
+    });
+
+    const thirdDialog = document.createElement("div");
+    thirdDialog.setAttribute("role", "dialog");
+    thirdDialog.setAttribute("aria-modal", "true");
+    thirdDialog.setAttribute("aria-label", "Third Modal");
+    thirdDialog.innerHTML = "<button>Third</button>";
+    document.body.appendChild(thirdDialog);
+
+    await waitFor(async () => {
+      expect(await virtual.lastSpokenPhrase()).toBe("dialog, Third Modal, modal");
+    });
   });
 
   it("should resolve ID references within each shadow root when IDs are duplicated", async () => {
@@ -452,5 +475,105 @@ describe("Shadow DOM", () => {
     expect(await virtual.lastSpokenPhrase()).toBe("document");
     await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("button, After restart");
+  });
+
+  it("should incrementally update visibility, shadow root children, and labelledby targets inside a shadow root", async () => {
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = `
+      <span id="lbl">Initial label</span>
+      <button id="btn" aria-labelledby="lbl"></button>
+      <p id="secret" hidden>Hidden text</p>
+    `;
+    document.body.appendChild(host);
+
+    await virtual.start({ container: document.body });
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Initial label");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Initial label");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("end of document");
+
+    // Toggle visibility of a direct shadow root child, update a labelledby
+    // target, and append a new child directly to the ShadowRoot.
+    shadow.getElementById("secret")!.removeAttribute("hidden");
+    shadow.getElementById("lbl")!.textContent = "Updated label";
+    const extra = document.createElement("button");
+    extra.textContent = "Appended";
+    shadow.appendChild(extra);
+    await Promise.resolve();
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("document");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Updated label");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Updated label");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("paragraph");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Hidden text");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("end of paragraph");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Appended");
+
+    // Opening a <details> that reveals a shadow host with aria-owns should fall
+    // back to a full rebuild via the subtree rebuild path.
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "More";
+    const detailsHost = document.createElement("div");
+    const detailsShadow = detailsHost.attachShadow({ mode: "open" });
+    detailsShadow.innerHTML = `
+      <div role="list" aria-owns="details-item"></div>
+      <div id="details-item" role="listitem">Details owned</div>
+    `;
+    details.appendChild(summary);
+    details.appendChild(detailsHost);
+    document.body.appendChild(details);
+    await Promise.resolve();
+
+    // Advance once so <details> is indexed in the incremental tree before opening.
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("group");
+
+    details.setAttribute("open", "");
+    await Promise.resolve();
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("More");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("list");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "listitem, level 1, position 1, set size 1",
+    );
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Details owned");
+  });
+
+  it("should fall back to a full rebuild when dynamically appending a shadow host with aria-owns", async () => {
+    await virtual.start({ container: document.body });
+
+    const ownedHost = document.createElement("div");
+    const ownedShadow = ownedHost.attachShadow({ mode: "open" });
+    ownedShadow.innerHTML = `
+      <div role="list" aria-owns="dyn-item"></div>
+      <div id="dyn-item" role="listitem">Dynamic owned</div>
+    `;
+    document.body.appendChild(ownedHost);
+    await Promise.resolve();
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("list");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "listitem, level 1, position 1, set size 1",
+    );
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Dynamic owned");
   });
 });
