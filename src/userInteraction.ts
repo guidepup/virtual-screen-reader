@@ -249,13 +249,6 @@ export async function pressKeys(
     keys.push(part);
   });
 
-  const eventModifiers = {
-    shiftKey: modifiers.some((modifier) => modifierNames[modifier] === "shiftKey"),
-    ctrlKey: modifiers.some((modifier) => modifierNames[modifier] === "ctrlKey"),
-    altKey: modifiers.some((modifier) => modifierNames[modifier] === "altKey"),
-    metaKey: modifiers.some((modifier) => modifierNames[modifier] === "metaKey"),
-  };
-
   const activeModifiers = new Set<string>();
   const getEventModifiers = () => ({
     shiftKey: activeModifiers.has("shiftKey"),
