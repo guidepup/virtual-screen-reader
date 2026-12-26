@@ -269,6 +269,9 @@ function string(propertyName: string) {
   return concat(propertyName);
 }
 
+export const hasAttributeLabelMapper = (attributeName: string) =>
+  Boolean(ariaPropertyToVirtualLabelMap[attributeName]);
+
 export const mapAttributeNameAndValueToLabel = ({
   attributeName,
   attributeValue,
