@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { screen } from "@testing-library/dom";
+import { screen, waitFor } from "@testing-library/dom";
 import { setupAriaModal } from "./ariaModal.js";
 import { virtual } from "../../src/index.js";
 
@@ -285,7 +285,7 @@ describe("Aria Modal", () => {
 
       dialog.removeAttribute("hidden");
       await screen.findByRole("dialog");
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      await waitFor(() => expect(virtual.activeNode).toBe(dialog));
       await virtual.itemText();
 
       expect(virtual.activeNode).toBe(dialog);
