@@ -1,4 +1,9 @@
-import { type StartOptions, Virtual } from "./Virtual";
+import {
+  Virtual,
+  type StartOptions,
+  type VirtualPointerAction,
+  type VirtualUserEvent,
+} from "./Virtual";
 
 /**
  * [API Reference](https://www.guidepup.dev/docs/api/class-virtual)
@@ -72,4 +77,4 @@ import { type StartOptions, Virtual } from "./Virtual";
  */
 export const virtual = new Virtual();
 
-export { type StartOptions, Virtual };
+export { type StartOptions, type VirtualPointerAction, type VirtualUserEvent, Virtual };

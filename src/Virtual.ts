@@ -7,7 +7,7 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { type UserEvent, userEvent } from "@testing-library/user-event";
+import { userEvent } from "@testing-library/user-event";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
@@ -73,6 +73,18 @@ const WindowsModifiers: Record<string, string> = {
 export interface Root {
   document?: Document;
   MutationObserver?: typeof MutationObserver;
+}
+
+export interface VirtualPointerAction {
+  target?: Element;
+  keys?: string;
+}
+
+export interface VirtualUserEvent {
+  click(element: Element): Promise<void>;
+  keyboard(text: string): Promise<void>;
+  pointer(actions: VirtualPointerAction[]): Promise<void>;
+  type(element: Element, text: string): Promise<void>;
 }
 
 export interface StartOptions {
@@ -224,7 +236,7 @@ export class Virtual {
   } | null = null;
   #disconnectDOMObserver: (() => void) | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
-  #userEvent: UserEvent | null = null;
+  #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
 
   #checkContainer() {
@@ -685,11 +697,13 @@ export class Virtual {
       },
     );
 
-    this.#userEvent = userEvent.setup({
-      ...defaultUserEventOptions,
-      document: container.ownerDocument ?? globalThis.document,
-      ...(advanceTimers ? { advanceTimers } : {}),
-    });
+    this.#userEvent =
+      customUserEvent ??
+      userEvent.setup({
+        ...defaultUserEventOptions,
+        document: container.ownerDocument ?? globalThis.document,
+        ...(advanceTimers ? { advanceTimers } : {}),
+      });
 
     const tree = this.#getAccessibilityTree();
 
