@@ -183,7 +183,7 @@ function errorMessageIdRefs(
       propertyDescriptionSuffixSingular,
       propertyDescriptionSuffixPlural,
       printCount,
-    )({ attributeValue, container });
+    )({ attributeValue, container, node });
   };
 }
 
@@ -192,12 +192,12 @@ function idRefs(
   propertyDescriptionSuffixPlural: string,
   printCount = true,
 ) {
-  return function mapper({ attributeValue, container }: MapperArgs) {
+  return function mapper({ attributeValue, container, node }: MapperArgs) {
     const idRefsCount = attributeValue
       .trim()
       .split(" ")
       .filter(
-        (idRef) => !!container && !!getNodeByIdRef({ container, idRef }),
+        (idRef) => !!container && !!getNodeByIdRef({ container, idRef, node }),
       ).length;
 
     if (idRefsCount === 0) {
@@ -213,8 +213,12 @@ function idRefs(
 }
 
 function idRef(propertyName: string) {
-  return function mapper({ attributeValue: idRef, container }: MapperArgs) {
-    const node = getNodeByIdRef({ container, idRef });
+  return function mapper({
+    attributeValue: idRef,
+    container,
+    node: sourceNode,
+  }: MapperArgs) {
+    const node = getNodeByIdRef({ container, idRef, node: sourceNode });
 
     if (!node) {
       return "";

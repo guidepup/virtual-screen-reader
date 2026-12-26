@@ -1,7 +1,9 @@
 import { getNodeByIdRef, invalidateNodeByIdRefIndex } from "./getNodeByIdRef";
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
+import { getLocalName } from "./getLocalName";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
+import { getSlotChildNodes } from "./shadowDom";
 import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isFeedRole } from "./isFeedRole";
@@ -38,6 +40,7 @@ export interface AccessibilityNodeTree extends Omit<
 interface AccessibilityContext {
   alternateReadingOrderMap: Map<Node, Set<Node>>;
   container: Node;
+  onShadowRoot?: (shadowRoot: ShadowRoot) => void;
   ownedNodes: Set<Node>;
   visitedNodes: Set<Node>;
 }
@@ -45,7 +48,7 @@ interface AccessibilityContext {
 function addAlternateReadingOrderNodes(
   node: Element,
   alternateReadingOrderMap: Map<Node, Set<Node>>,
-  container: Element,
+  container: Node,
 ) {
   const idRefs = getIdRefsByAttribute({
     attributeName: "aria-flowto",
@@ -53,7 +56,7 @@ function addAlternateReadingOrderNodes(
   });
 
   idRefs.forEach((idRef) => {
-    const childNode = getNodeByIdRef({ container, idRef });
+    const childNode = getNodeByIdRef({ container, idRef, node });
 
     if (!childNode) {
       return;
@@ -68,18 +71,14 @@ function addAlternateReadingOrderNodes(
   });
 }
 
-function addOwnedNodes(
-  node: Element,
-  ownedNodes: Set<Node>,
-  container: Element,
-) {
+function addOwnedNodes(node: Element, ownedNodes: Set<Node>, container: Node) {
   const idRefs = getIdRefsByAttribute({
     attributeName: "aria-owns",
     node,
   });
 
   idRefs.forEach((idRef) => {
-    const ownedNode = getNodeByIdRef({ container, idRef });
+    const ownedNode = getNodeByIdRef({ container, idRef, node });
 
     if (ownedNode && !ownedNodes.has(ownedNode)) {
       ownedNodes.add(ownedNode);
@@ -105,6 +104,25 @@ function isElementOrAncestorHidden(element: Element, container: Node): boolean {
   return false;
 }
 
+function collectTreeRelationships(
+  root: Element | ShadowRoot,
+  alternateReadingOrderMap: Map<Node, Set<Node>>,
+  ownedNodes: Set<Node>,
+) {
+  root.querySelectorAll("[aria-flowto], [aria-owns]").forEach((element) => {
+    if (element.hasAttribute("aria-flowto")) {
+      addAlternateReadingOrderNodes(element, alternateReadingOrderMap, root);
+    }
+
+    if (
+      element.hasAttribute("aria-owns") &&
+      !isElementOrAncestorHidden(element, root)
+    ) {
+      addOwnedNodes(element, ownedNodes, root);
+    }
+  });
+}
+
 function getTreeRelationships(node: Node) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
   const ownedNodes = new Set<Node>();
@@ -113,18 +131,7 @@ function getTreeRelationships(node: Node) {
     return { alternateReadingOrderMap, ownedNodes };
   }
 
-  node.querySelectorAll("[aria-flowto], [aria-owns]").forEach((element) => {
-    if (element.hasAttribute("aria-flowto")) {
-      addAlternateReadingOrderNodes(element, alternateReadingOrderMap, node);
-    }
-
-    if (
-      element.hasAttribute("aria-owns") &&
-      !isElementOrAncestorHidden(element, node)
-    ) {
-      addOwnedNodes(element, ownedNodes, node);
-    }
-  });
+  collectTreeRelationships(node, alternateReadingOrderMap, ownedNodes);
 
   return { alternateReadingOrderMap, ownedNodes };
 }
@@ -227,7 +234,25 @@ function growTree(
 
     const childNodes: Node[] = [];
 
-    frame.node.childNodes.forEach((childNode) => {
+    let rawChildNodes: NodeListOf<ChildNode> | Node[] = frame.node.childNodes;
+
+    if (isElement(frame.node)) {
+      if (frame.node.shadowRoot) {
+        const shadowRoot = frame.node.shadowRoot;
+
+        context.onShadowRoot?.(shadowRoot);
+        collectTreeRelationships(
+          shadowRoot,
+          context.alternateReadingOrderMap,
+          context.ownedNodes,
+        );
+        rawChildNodes = shadowRoot.childNodes;
+      } else if (getLocalName(frame.node) === "slot") {
+        rawChildNodes = getSlotChildNodes(frame.node as HTMLSlotElement);
+      }
+    }
+
+    rawChildNodes.forEach((childNode) => {
       if (
         !isHiddenFromAccessibilityTree(childNode) &&
         !context.ownedNodes.has(childNode)
@@ -291,7 +316,9 @@ function growTree(
           spokenRole,
         },
         parent: frame.tree,
-        isExplicitPresentational,
+        isExplicitPresentational:
+          isExplicitPresentational ||
+          (isElement(childNode) && getLocalName(childNode) === "slot"),
         exit: false,
       });
     });
@@ -314,6 +341,9 @@ function growTree(
 
 export function createAccessibilityTree(
   node: Node | null,
+  options?: {
+    onShadowRoot?: (shadowRoot: ShadowRoot) => void;
+  },
 ): AccessibilityNodeTree | null {
   if (!node || isHiddenFromAccessibilityTree(node)) {
     return null;
@@ -365,6 +395,7 @@ export function createAccessibilityTree(
     {
       alternateReadingOrderMap,
       container: node,
+      onShadowRoot: options?.onShadowRoot,
       ownedNodes,
       visitedNodes,
     },

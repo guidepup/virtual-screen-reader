@@ -1,5 +1,6 @@
 import { getAccessibleName } from "./getNodeAccessibilityData/getAccessibleName";
 import { getAccessibleValue } from "./getNodeAccessibilityData/getAccessibleValue";
+import { getComposedParentElement } from "./shadowDom";
 import { getElementFromNode } from "./getElementFromNode";
 import { getRole } from "./getNodeAccessibilityData/getRole";
 import { isElement } from "./isElement";
@@ -271,7 +272,7 @@ function getLiveRegionAttributes(
     };
   }
 
-  const targetAncestor = target.parentElement;
+  const targetAncestor = getComposedParentElement(target);
 
   if (target === container || targetAncestor === null) {
     return {

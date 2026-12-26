@@ -1,4 +1,6 @@
 import { commands, type VirtualCommands } from "./commands/index";
+import { composedContains, getDeepActiveElement } from "./shadowDom";
+import { type DOMObserverHandle, observeDOM } from "./observeDOM";
 import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
@@ -12,7 +14,6 @@ import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
 import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
-import { observeDOM } from "./observeDOM";
 import { tick } from "./tick";
 import { userEvent } from "@testing-library/user-event";
 import type { VirtualCommandArgs } from "./commands/types";
@@ -246,7 +247,7 @@ export class Virtual {
     tree: AccessibilityNode[];
     index: AccessibilityTreeIndex;
   } | null = null;
-  #disconnectDOMObserver: (() => void) | null = null;
+  #domObserver: DOMObserverHandle | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
   #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
@@ -304,7 +305,9 @@ export class Virtual {
     }
 
     if (!this.#accessibilityTree) {
-      this.#accessibilityTree = new AccessibilityTree(this.#container);
+      this.#accessibilityTree = new AccessibilityTree(this.#container, {
+        onShadowRoot: this.#domObserver?.observeShadowRoot,
+      });
       this.#pendingMutations = [];
       const rootTree = this.#accessibilityTree.rootTree;
 
@@ -446,12 +449,12 @@ export class Virtual {
     }
 
     const dialog = newlyDisplayedModalNode.node as HTMLElement;
-    const activeElement = dialog.ownerDocument.activeElement;
+    const activeElement = getDeepActiveElement(dialog.ownerDocument);
 
     if (
       activeElement &&
       Array.from(activeModalDialogs).some((activeDialog) =>
-        activeDialog.contains(activeElement),
+        composedContains(activeDialog, activeElement),
       )
     ) {
       return;
@@ -463,10 +466,13 @@ export class Virtual {
   /**
    * Focus events dispatched by the container always have a DOM node target.
    */
-  async #handleFocusChange({ target }: Event) {
+  async #handleFocusChange(event: Event) {
     if (this.#isInternalFocusSetting) {
       return;
     }
+
+    const target =
+      (event.composedPath()[0] as Node | undefined) ?? (event.target as Node);
 
     this.#focusChangeCount++;
 
@@ -485,7 +491,7 @@ export class Virtual {
       return;
     }
 
-    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target as Node);
+    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target);
 
     if (targetIndex === -1) {
       return;
@@ -536,7 +542,7 @@ export class Virtual {
     const focusableElement =
       focusableCandidate &&
       focusableCandidate !== article &&
-      article.contains(focusableCandidate)
+      composedContains(article, focusableCandidate)
         ? focusableCandidate
         : null;
 
@@ -807,7 +813,7 @@ export class Virtual {
       this.#createCursor(root);
     }
 
-    this.#disconnectDOMObserver = observeDOM(
+    this.#domObserver = observeDOM(
       root,
       container,
       (mutations: MutationRecord[]) => {
@@ -864,7 +870,8 @@ export class Virtual {
    * ```
    */
   async stop() {
-    this.#disconnectDOMObserver?.();
+    this.#domObserver?.disconnect();
+    this.#domObserver = null;
     this.#container?.removeEventListener(
       "focusin",
       this.#boundHandleFocusChange,

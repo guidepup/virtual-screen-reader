@@ -33,7 +33,7 @@ export function getNextIndexByIdRefsAttribute({
   });
 
   const idRef = idRefs[index];
-  const targetNode = getNodeByIdRef({ container, idRef });
+  const targetNode = getNodeByIdRef({ container, idRef, node: currentNode });
 
   if (!targetNode) {
     return;
