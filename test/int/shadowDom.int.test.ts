@@ -319,8 +319,13 @@ describe("Shadow DOM", () => {
       const host = document.createElement("div");
       const shadow = host.attachShadow({ mode: "open" });
       shadow.innerHTML = `
-        <button aria-activedescendant="active">${trigger}</button>
-        <div id="active">${active}</div>
+        <div
+          role="listbox"
+          aria-label="${trigger}"
+          aria-activedescendant="active"
+          tabindex="0"
+        ></div>
+        <div id="active" role="option">${active}</div>
       `;
       return { host, shadow };
     };
@@ -333,14 +338,14 @@ describe("Shadow DOM", () => {
 
     await virtual.start({ container: document.body });
 
-    (first.shadow.querySelector("button") as HTMLButtonElement).focus();
+    (first.shadow.querySelector('[role="listbox"]') as HTMLDivElement).focus();
     await waitFor(async () => {
       expect(await virtual.lastSpokenPhrase()).toContain(
         "active descendant First active descendant",
       );
     });
 
-    (second.shadow.querySelector("button") as HTMLButtonElement).focus();
+    (second.shadow.querySelector('[role="listbox"]') as HTMLDivElement).focus();
     await waitFor(async () => {
       expect(await virtual.lastSpokenPhrase()).toContain(
         "active descendant Second active descendant",
