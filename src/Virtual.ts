@@ -107,6 +107,13 @@ export interface StartOptions {
   window?: Root;
 
   /**
+   * An implementation of the user interactions required by the Virtual Screen Reader.
+   *
+   * Defaults to an internal implementation backed by `@testing-library/user-event`.
+   */
+  userEvent?: VirtualUserEvent;
+
+  /**
    * Display the Virtual Screen Reader cursor visually on the target element.
    *
    * Note: There is a performance overhead to visually rendering the cursor.
@@ -669,6 +676,7 @@ export class Virtual {
       displayCursor = false,
       window: root,
       advanceTimers,
+      userEvent: customUserEvent,
     }: StartOptions = {
       container: null as never,
       displayCursor: false,
