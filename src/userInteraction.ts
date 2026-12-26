@@ -321,9 +321,38 @@ export async function pressKeys(
         target.contains(range.endContainer)
       ) {
         range.deleteContents();
-        const textNode = document.createTextNode(keyValue);
-        range.insertNode(textNode);
-        range.setStartAfter(textNode);
+
+        let textNode: Text;
+        let caretOffset: number;
+
+        if (range.startContainer.nodeType === view.Node.TEXT_NODE) {
+          textNode = range.startContainer as Text;
+          caretOffset = range.startOffset;
+          textNode.insertData(caretOffset, keyValue);
+          caretOffset += keyValue.length;
+        } else {
+          const container = range.startContainer;
+          const offset = range.startOffset;
+          const previousSibling = container.childNodes[offset - 1];
+          const nextSibling = container.childNodes[offset];
+
+          if (previousSibling?.nodeType === view.Node.TEXT_NODE) {
+            textNode = previousSibling as Text;
+            caretOffset = textNode.length;
+            textNode.appendData(keyValue);
+            caretOffset += keyValue.length;
+          } else if (nextSibling?.nodeType === view.Node.TEXT_NODE) {
+            textNode = nextSibling as Text;
+            textNode.insertData(0, keyValue);
+            caretOffset = keyValue.length;
+          } else {
+            textNode = document.createTextNode(keyValue);
+            range.insertNode(textNode);
+            caretOffset = keyValue.length;
+          }
+        }
+
+        range.setStart(textNode, caretOffset);
         range.collapse(true);
         selection!.removeAllRanges();
         selection!.addRange(range);
