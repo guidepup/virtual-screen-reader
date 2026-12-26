@@ -92,7 +92,7 @@ https://w3c.github.io/aria/graphics-aam/#conformance
 
 ## GRAPHICS-ARIA 1.0
 
-https://www.w3.org/TR/graphics-aria-1.0/
+https://w3c.github.io/graphics-aria/
 
 ### Requirements
 
