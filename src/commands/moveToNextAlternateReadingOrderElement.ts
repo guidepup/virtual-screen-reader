@@ -1,8 +1,7 @@
 import { getNextIndexByIdRefsAttribute } from "./getNextIndexByIdRefsAttribute";
 import { VirtualCommandArgs } from "./types";
 
-export interface MoveToNextAlternateReadingOrderElement
-  extends VirtualCommandArgs {
+export interface MoveToNextAlternateReadingOrderElement extends VirtualCommandArgs {
   index?: number;
 }
 

@@ -3,7 +3,7 @@ import { AriaAttributes } from "./types";
 
 export function matchesRoles(
   node: AccessibilityNode,
-  roles?: Readonly<string[]>
+  roles?: Readonly<string[]>,
 ) {
   if (!roles?.length) {
     return true;
@@ -14,7 +14,7 @@ export function matchesRoles(
 
 export function matchesAccessibleAttributes(
   node: AccessibilityNode,
-  ariaAttributes?: Readonly<AriaAttributes>
+  ariaAttributes?: Readonly<AriaAttributes>,
 ) {
   if (!ariaAttributes) {
     return true;
@@ -31,7 +31,7 @@ export function matchesAccessibleAttributes(
 
 export function matchesAccessibleNameRequirement(
   node: AccessibilityNode,
-  rolesRequiringAccessibleName?: Readonly<string[]>
+  rolesRequiringAccessibleName?: Readonly<string[]>,
 ) {
   if (!rolesRequiringAccessibleName?.includes(node.role)) {
     return true;

@@ -1,7 +1,4 @@
-import {
-  getNodeByIdRef,
-  invalidateNodeByIdRefIndex,
-} from "./getNodeByIdRef";
+import { getNodeByIdRef, invalidateNodeByIdRefIndex } from "./getNodeByIdRef";
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
@@ -31,11 +28,10 @@ export interface AccessibilityNode {
   spokenRole: string;
 }
 
-export interface AccessibilityNodeTree
-  extends Omit<
-    AccessibilityNode,
-    "accessibleAttributeLabels" | "accessibleAttributeToLabelMap"
-  > {
+export interface AccessibilityNodeTree extends Omit<
+  AccessibilityNode,
+  "accessibleAttributeLabels" | "accessibleAttributeToLabelMap"
+> {
   children: AccessibilityNodeTree[];
 }
 
@@ -49,7 +45,7 @@ interface AccessibilityContext {
 function addAlternateReadingOrderNodes(
   node: Element,
   alternateReadingOrderMap: Map<Node, Set<Node>>,
-  container: Element
+  container: Element,
 ) {
   const idRefs = getIdRefsByAttribute({
     attributeName: "aria-flowto",
@@ -75,7 +71,7 @@ function addAlternateReadingOrderNodes(
 function addOwnedNodes(
   node: Element,
   ownedNodes: Set<Node>,
-  container: Element
+  container: Element,
 ) {
   const idRefs = getIdRefsByAttribute({
     attributeName: "aria-owns",
@@ -99,21 +95,15 @@ function getTreeRelationships(node: Node) {
     return { alternateReadingOrderMap, ownedNodes };
   }
 
-  node
-    .querySelectorAll("[aria-flowto], [aria-owns]")
-    .forEach((element) => {
-      if (element.hasAttribute("aria-flowto")) {
-        addAlternateReadingOrderNodes(
-          element,
-          alternateReadingOrderMap,
-          node
-        );
-      }
+  node.querySelectorAll("[aria-flowto], [aria-owns]").forEach((element) => {
+    if (element.hasAttribute("aria-flowto")) {
+      addAlternateReadingOrderNodes(element, alternateReadingOrderMap, node);
+    }
 
-      if (element.hasAttribute("aria-owns")) {
-        addOwnedNodes(element, ownedNodes, node);
-      }
-    });
+    if (element.hasAttribute("aria-owns")) {
+      addOwnedNodes(element, ownedNodes, node);
+    }
+  });
 
   return { alternateReadingOrderMap, ownedNodes };
 }
@@ -144,7 +134,7 @@ function growTree(
     AccessibilityNodeTree,
     "accessibleAttributeLabels" | "accessibleAttributeToLabelMap"
   >,
-  context: AccessibilityContext
+  context: AccessibilityContext,
 ): AccessibilityNodeTree {
   const rootTree = tree as AccessibilityNodeTree;
   const stack: PendingTreeNode[] = [
@@ -234,10 +224,11 @@ function growTree(
     const pendingChildren: PendingTreeNode[] = [];
 
     childNodes.forEach((childNode) => {
-      const alternateReadingOrderParents =
-        context.alternateReadingOrderMap.get(childNode)
-          ? Array.from(context.alternateReadingOrderMap.get(childNode)!)
-          : [];
+      const alternateReadingOrderParents = context.alternateReadingOrderMap.get(
+        childNode,
+      )
+        ? Array.from(context.alternateReadingOrderMap.get(childNode)!)
+        : [];
 
       const {
         accessibleDescription,
@@ -301,7 +292,7 @@ function growTree(
 }
 
 export function createAccessibilityTree(
-  node: Node | null
+  node: Node | null,
 ): AccessibilityNodeTree | null {
   if (isHiddenFromAccessibilityTree(node)) {
     return null;
@@ -355,7 +346,7 @@ export function createAccessibilityTree(
       container: node,
       ownedNodes,
       visitedNodes,
-    }
+    },
   );
 
   return tree;

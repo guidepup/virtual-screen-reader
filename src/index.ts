@@ -89,4 +89,9 @@ import {
  */
 export const virtual = new Virtual();
 
-export { type StartOptions, type VirtualPointerAction, type VirtualUserEvent, Virtual };
+export {
+  type StartOptions,
+  type VirtualPointerAction,
+  type VirtualUserEvent,
+  Virtual,
+};

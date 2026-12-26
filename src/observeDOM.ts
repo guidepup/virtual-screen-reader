@@ -4,7 +4,7 @@ import type { Root } from "./Virtual";
 export function observeDOM(
   root: Root | undefined,
   node: Node,
-  onChange: MutationCallback
+  onChange: MutationCallback,
 ): () => void {
   if (!isElement(node)) {
     return () => {};

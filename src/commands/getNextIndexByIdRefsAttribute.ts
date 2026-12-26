@@ -23,7 +23,7 @@ export function getNextIndexByIdRefsAttribute({
 
   // Degree of trust that this isn't called with a current index that can't
   // actually index the tree.
-   
+
   const currentAccessibilityNode = tree.at(currentIndex)!;
   const currentNode = getElementNode(currentAccessibilityNode);
 
@@ -39,14 +39,16 @@ export function getNextIndexByIdRefsAttribute({
     return;
   }
 
-  const nodeIndex = treeIndex?.getIndexByNode(targetNode) ??
+  const nodeIndex =
+    treeIndex?.getIndexByNode(targetNode) ??
     tree.findIndex(({ node }) => node === targetNode);
 
   if (nodeIndex !== -1) {
     return nodeIndex;
   }
 
-  const nodeIndexByParent = treeIndex?.getIndexByParent(targetNode) ??
+  const nodeIndexByParent =
+    treeIndex?.getIndexByParent(targetNode) ??
     tree.findIndex(({ parent }) => parent === targetNode);
 
   if (nodeIndexByParent !== -1) {

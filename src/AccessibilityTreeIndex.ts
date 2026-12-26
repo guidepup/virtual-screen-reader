@@ -47,7 +47,7 @@ export class AccessibilityTreeIndex {
           } else {
             values.set(value, [index]);
           }
-        }
+        },
       );
     });
   }
