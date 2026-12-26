@@ -222,13 +222,9 @@ export async function clickElement(
 export async function pressKeys(
   target: Element,
   key: string,
-  wait = true,
 ) {
   const view = target.ownerDocument.defaultView!;
-
-  if (wait) {
-    await waitForNextTask(view);
-  }
+  await waitForNextTask(view);
 
   const rawKeys = key.split("+");
   const modifiers: string[] = [];
@@ -396,9 +392,7 @@ export async function typeText(
     return;
   }
 
-  await waitForNextTask(target.ownerDocument.defaultView!);
-
   for (const character of text) {
-    await pressKeys(target, character, false);
+    await pressKeys(target, character);
   }
 }
