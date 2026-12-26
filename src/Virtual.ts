@@ -252,6 +252,7 @@ export class Virtual {
   #isInternalFocusSetting = false;
   #pendingFocusChanges = 0;
   #focusChangeVersion = 0;
+  #isHandlingModalDialogChanges = false;
   #activeModalDialogs = new Set<HTMLElement>();
 
   #checkContainer() {
@@ -362,46 +363,59 @@ export class Virtual {
   }
 
   async #handleModalDialogChanges() {
+    if (this.#isHandlingModalDialogChanges) {
+      return;
+    }
+
+    this.#isHandlingModalDialogChanges = true;
     const focusChangeVersion = this.#focusChangeVersion;
 
-    await tick();
+    try {
+      await tick();
 
-    const focusChangePending =
-      this.#pendingFocusChanges > 0 ||
-      this.#focusChangeVersion !== focusChangeVersion;
-    const tree = this.#getAccessibilityTree();
-    const modalNodes = tree.filter(
-      ({ node, parentDialog }) =>
-        node === parentDialog &&
-        parentDialog?.getAttribute("aria-modal") === "true",
-    );
-    const activeModalDialogs = new Set(
-      modalNodes.map(({ node }) => node as HTMLElement),
-    );
-    const newlyDisplayedModalNodes = modalNodes.filter(
-      ({ node }) => !this.#activeModalDialogs.has(node as HTMLElement),
-    );
+      if (!this.#container) {
+        return;
+      }
 
-    this.#activeModalDialogs = activeModalDialogs;
+      const focusChangePending =
+        this.#pendingFocusChanges > 0 ||
+        this.#focusChangeVersion !== focusChangeVersion;
+      const tree = this.#getAccessibilityTree();
+      const modalNodes = tree.filter(
+        ({ node, parentDialog }) =>
+          node === parentDialog &&
+          parentDialog?.getAttribute("aria-modal") === "true",
+      );
+      const activeModalDialogs = new Set(
+        modalNodes.map(({ node }) => node as HTMLElement),
+      );
+      const newlyDisplayedModalNodes = modalNodes.filter(
+        ({ node }) => !this.#activeModalDialogs.has(node as HTMLElement),
+      );
 
-    if (focusChangePending || !newlyDisplayedModalNodes.length) {
-      return;
+      this.#activeModalDialogs = activeModalDialogs;
+
+      if (focusChangePending || !newlyDisplayedModalNodes.length) {
+        return;
+      }
+
+      const [modalNode] = newlyDisplayedModalNodes;
+      const dialog = modalNode.node as HTMLElement;
+      const activeElement = dialog.ownerDocument.activeElement;
+
+      if (
+        activeElement &&
+        Array.from(activeModalDialogs).some((activeDialog) =>
+          activeDialog.contains(activeElement),
+        )
+      ) {
+        return;
+      }
+
+      this.#updateState(modalNode);
+    } finally {
+      this.#isHandlingModalDialogChanges = false;
     }
-
-    const [modalNode] = newlyDisplayedModalNodes;
-    const dialog = modalNode.node as HTMLElement;
-    const activeElement = dialog.ownerDocument.activeElement;
-
-    if (
-      activeElement &&
-      Array.from(activeModalDialogs).some((activeDialog) =>
-        activeDialog.contains(activeElement),
-      )
-    ) {
-      return;
-    }
-
-    this.#updateState(modalNode);
   }
 
   /**
