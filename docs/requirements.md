@@ -106,7 +106,7 @@ https://www.w3.org/TR/graphics-aria-1.0/#conformance
 
 https://www.w3.org/TR/graphics-aria-1.0/#graphics-document
 
-> Assistive technologies SHOULD take the semantic importance of the graphic's visual representation into consideration when supporting navigation of the graphic.
+> Assistive technologies SHOULD take this into consideration when supporting navigation of the graphic.
 >
 > Accessibility technologies that re-format or re-style a document SHOULD NOT alter the layout of a graphics-document except in ways that are consistent with the semantic roles and relationships of its content.
 
@@ -266,7 +266,7 @@ https://w3c.github.io/aria/#widget
 
 https://w3c.github.io/aria/#aria-braillelabel
 
-> Assistive technologies SHOULD use the value of aria-braillelabel when presenting the accessible name of an element in Braille, but SHOULD NOT change other functionality.
+> Assistive technologies SHOULD use the value of aria-braillelabel when presenting the accessible name of an element in Braille, but SHOULD NOT change other functionality. For example, an assistive technology that provides aural rendering SHOULD use the accessible name.
 >
 > Assistive technologies SHOULD expose the aria-braillelabel property as follows:
 >
