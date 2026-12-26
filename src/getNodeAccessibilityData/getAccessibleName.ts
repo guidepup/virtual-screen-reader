@@ -9,8 +9,8 @@ export function getAccessibleName(node: Node): string {
   }
 
   return isElement(node)
-    ? computeAccessibleName(node).trim()
+    ? computeAccessibleName(node).replace(/^[ \t\n\f\r]+|[ \t\n\f\r]+$/g, "")
     : // `node.textContent` is only `null` for `document` and `doctype`.
-       
+
       sanitizeString(node.textContent!);
 }

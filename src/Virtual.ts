@@ -1,12 +1,10 @@
-import {
-  AccessibilityNode,
-  createAccessibilityTree,
-} from "./createAccessibilityTree";
 import { commands, type VirtualCommands } from "./commands/index";
 import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
+import type { AccessibilityNode } from "./createAccessibilityTree";
+import { AccessibilityTree } from "./AccessibilityTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
@@ -239,6 +237,8 @@ export class Virtual {
   #itemTextLog: string[] = [];
   #spokenPhraseLog: string[] = [];
   #lastNonLiveSpokenPhrase: string | undefined;
+  #accessibilityTree: AccessibilityTree | null = null;
+  #pendingMutations: MutationRecord[] = [];
   #treeCache: AccessibilityNode[] | null = null;
   #treeIndexCache: AccessibilityTreeIndex | null = null;
   #modalTreeCache: {
@@ -299,15 +299,52 @@ export class Virtual {
   }
 
   #getAccessibilityTree() {
-    if (!this.#treeCache) {
-      const tree = createAccessibilityTree(this.#container);
-
-      this.#treeCache =
-        this.#container && tree ? flattenTree(this.#container, tree, null) : [];
-      this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
+    if (!this.#container) {
+      return [];
     }
 
-    return this.#treeCache;
+    if (!this.#accessibilityTree) {
+      this.#accessibilityTree = new AccessibilityTree(this.#container);
+      this.#pendingMutations = [];
+      const rootTree = this.#accessibilityTree.rootTree;
+
+      this.#treeCache = rootTree
+        ? flattenTree(
+            this.#container,
+            rootTree,
+            null,
+            this.#accessibilityTree.labelCache,
+          )
+        : [];
+      this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
+      this.#modalTreeCache = null;
+
+      return this.#treeCache;
+    }
+
+    if (this.#pendingMutations.length > 0) {
+      const mutations = this.#pendingMutations;
+      this.#pendingMutations = [];
+
+      const changed = this.#accessibilityTree.applyMutations(mutations);
+
+      if (changed) {
+        const rootTree = this.#accessibilityTree.rootTree;
+
+        this.#treeCache = rootTree
+          ? flattenTree(
+              this.#container,
+              rootTree,
+              null,
+              this.#accessibilityTree.labelCache,
+            )
+          : [];
+        this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
+        this.#modalTreeCache = null;
+      }
+    }
+
+    return this.#treeCache!;
   }
 
   #getModalAccessibilityTree() {
@@ -354,7 +391,15 @@ export class Virtual {
     return this.#modalTreeCache!.index;
   }
 
+  #enqueueMutations(mutations: MutationRecord[]) {
+    if (this.#accessibilityTree) {
+      this.#pendingMutations.push(...mutations);
+    }
+  }
+
   #invalidateTreeCache() {
+    this.#accessibilityTree = null;
+    this.#pendingMutations = [];
     this.#treeCache = null;
     this.#treeIndexCache = null;
     this.#modalTreeCache = null;
@@ -766,7 +811,7 @@ export class Virtual {
       root,
       container,
       (mutations: MutationRecord[]) => {
-        this.#invalidateTreeCache();
+        this.#enqueueMutations(mutations);
         this.#announceLiveRegions(mutations);
         this.#handleModalDialogChanges();
       },

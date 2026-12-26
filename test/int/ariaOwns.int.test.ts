@@ -294,4 +294,32 @@ describe("Aria Owns", () => {
 
     await virtual.stop();
   });
+
+  it("should ignore aria-owns when the owning element is hidden", async () => {
+    document.body.innerHTML = `
+    <div hidden aria-owns="treasure">Hidden owner</div>
+    <div aria-hidden="true" aria-owns="reflection">Aria-hidden owner</div>
+    <p id="treasure">Treasure</p>
+    <p id="reflection">Reflection</p>
+    `;
+
+    await virtual.start({ container: document.body });
+
+    while ((await virtual.lastSpokenPhrase()) !== "end of document") {
+      await virtual.next();
+    }
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "paragraph",
+      "Treasure",
+      "end of paragraph",
+      "paragraph",
+      "Reflection",
+      "end of paragraph",
+      "end of document",
+    ]);
+
+    await virtual.stop();
+  });
 });

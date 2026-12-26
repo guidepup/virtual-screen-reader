@@ -342,7 +342,9 @@ function createJSDOM(urlPrefix, testPath, expectFail) {
             resolve();
           } else {
             const unexpectedErrors = [];
+            const seenTestNames = new Set();
             for (const test of tests) {
+              seenTestNames.add(test.name);
               const data = expectFail[test.name];
               const reason = data && data[0];
 
@@ -353,6 +355,16 @@ function createJSDOM(urlPrefix, testPath, expectFail) {
                   : test.status !== test.PASS
               ) {
                 unexpectedErrors.push(formatFailedTest(test));
+              }
+            }
+
+            for (const expectedSubtestName of Object.keys(expectFail)) {
+              if (!seenTestNames.has(expectedSubtestName)) {
+                unexpectedErrors.push(
+                  `Stale expectation in to-run.yaml: subtest ${JSON.stringify(
+                    expectedSubtestName
+                  )} was not found in ${testPath}`
+                );
               }
             }
 

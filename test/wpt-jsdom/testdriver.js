@@ -32,6 +32,10 @@ function getNodeUnderTest(element) {
 
 window.test_driver = {
   get_computed_label: async function (element) {
+    // Yield a microtask so MutationObserver callbacks can invalidate treeCache
+    // after synchronous DOM mutations.
+    await Promise.resolve();
+
     const nodeUnderTest = getNodeUnderTest(element);
 
     if (!nodeUnderTest) {
@@ -41,6 +45,8 @@ window.test_driver = {
     return nodeUnderTest.accessibleName ?? nodeUnderTest.accessibleValue;
   },
   get_computed_role: async function (element) {
+    await Promise.resolve();
+
     const nodeUnderTest = getNodeUnderTest(element);
 
     if (!nodeUnderTest) {
