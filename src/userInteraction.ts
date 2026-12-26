@@ -24,7 +24,8 @@ const isTextControl = (
   const view = target.ownerDocument.defaultView!;
 
   return (
-    target instanceof view.HTMLInputElement ||
+    (target instanceof view.HTMLInputElement &&
+      ["text", "search", "url", "tel", "password"].includes(target.type)) ||
     target instanceof view.HTMLTextAreaElement
   );
 };
@@ -207,6 +208,7 @@ export async function clickElement(
     target.dispatchEvent(new view.MouseEvent("mousedown", eventOptions));
 
     if (
+      button === "left" &&
       target instanceof view.HTMLElement &&
       target.matches("button, input:not([type=hidden]), select, textarea, a[href], [tabindex]")
     ) {
@@ -215,9 +217,16 @@ export async function clickElement(
 
     target.dispatchEvent(createPointerEvent("pointerup"));
     target.dispatchEvent(new view.MouseEvent("mouseup", eventOptions));
-    target.dispatchEvent(
-      new view.MouseEvent("click", { ...eventOptions, detail: count }),
-    );
+
+    if (button === "left") {
+      target.dispatchEvent(
+        new view.MouseEvent("click", { ...eventOptions, detail: count }),
+      );
+    } else if (button === "middle") {
+      target.dispatchEvent(
+        new view.MouseEvent("auxclick", { ...eventOptions, detail: count }),
+      );
+    }
   }
 
   if (button === "right") {
@@ -233,9 +242,14 @@ export async function clickElement(
 export async function pressKeys(
   target: Element,
   key: string,
+  wait = true,
 ) {
   const view = target.ownerDocument.defaultView!;
-  await waitForNextTask(view);
+
+  if (wait) {
+    await waitForNextTask(view);
+  }
+
   const rawKeys = key.split("+");
   const modifiers: string[] = [];
   const keys: string[] = [];
@@ -299,7 +313,7 @@ export async function pressKeys(
     }
 
     if (
-      eventModifiers.ctrlKey &&
+      (eventModifiers.ctrlKey || eventModifiers.metaKey) &&
       rawKey.toLowerCase() === "a" &&
       isTextControl(target)
     ) {
@@ -317,51 +331,22 @@ export async function pressKeys(
       rawKey.length === 1
     ) {
       const document = target.ownerDocument;
-      const inserted = document.execCommand?.("insertText", false, keyValue);
+      const selection = document.getSelection();
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
 
-      if (!inserted) {
-        const selection = document.getSelection();
-        const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-
-        if (range && target.contains(range.startContainer)) {
-          range.deleteContents();
-
-          if (range.startContainer.nodeType === 3) {
-            const textNode = range.startContainer as Text;
-            const offset = range.startOffset;
-
-            textNode.insertData(offset, keyValue);
-            range.setStart(textNode, offset + keyValue.length);
-          } else {
-            const textNode = document.createTextNode(keyValue);
-            range.insertNode(textNode);
-
-            const previousSibling = textNode.previousSibling;
-
-            if (previousSibling?.nodeType === 3) {
-              const previousTextNode = previousSibling as Text;
-              const offset = previousTextNode.length;
-
-              previousTextNode.appendData(keyValue);
-              textNode.remove();
-              range.setStart(previousTextNode, offset + keyValue.length);
-            } else {
-              range.setStartAfter(textNode);
-            }
-          }
-
-          range.collapse(true);
-          selection!.removeAllRanges();
-          selection!.addRange(range);
-        } else {
-          const lastChild = target.lastChild;
-
-          if (lastChild?.nodeType === 3) {
-            (lastChild as Text).appendData(keyValue);
-          } else {
-            target.append(document.createTextNode(keyValue));
-          }
-        }
+      // Only edit an existing selection wholly inside this editing host.
+      if (
+        range &&
+        target.contains(range.startContainer) &&
+        target.contains(range.endContainer)
+      ) {
+        range.deleteContents();
+        const textNode = document.createTextNode(keyValue);
+        range.insertNode(textNode);
+        range.setStartAfter(textNode);
+        range.collapse(true);
+        selection!.removeAllRanges();
+        selection!.addRange(range);
 
         target.dispatchEvent(
           new view.InputEvent("input", {
@@ -398,6 +383,12 @@ export async function typeText(
   target: Element,
   text: string,
 ) {
+  if (!text.length) {
+    return;
+  }
+
+  await waitForNextTask(target.ownerDocument.defaultView!);
+
   for (const character of text) {
     await pressKeys(target, character, false);
   }
