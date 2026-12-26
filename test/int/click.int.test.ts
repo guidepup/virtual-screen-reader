@@ -137,14 +137,21 @@ describe("click", () => {
     await virtual.stop();
   });
 
-
   it("should expose the middle mouse button to activation handlers", async () => {
     const container = document.body;
     const button = container.querySelector("button")!;
     let mouseButton = -1;
+    let clickCount = 0;
+    let auxClickCount = 0;
 
     button.addEventListener("mousedown", (event) => {
       mouseButton = event.button;
+    });
+    button.addEventListener("click", () => {
+      clickCount++;
+    });
+    button.addEventListener("auxclick", () => {
+      auxClickCount++;
     });
 
     await virtual.start({ container });
@@ -156,8 +163,9 @@ describe("click", () => {
     await virtual.click({ button: "middle" });
 
     expect(mouseButton).toBe(1);
+    expect(clickCount).toBe(0);
+    expect(auxClickCount).toBe(1);
 
     await virtual.stop();
   });
-
 });
