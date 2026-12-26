@@ -570,13 +570,13 @@ const quickAriaRoleNavigationCommands: QuickAriaRoleNavigationCommands =
   quickAriaRoleNavigationRoles.reduce<Record<string, unknown>>(
     (accumulatedCommands, role) => {
       // The roles are defined above and all non-empty.
-       
+
       const moveToNextCommand = `moveToNext${role
         .at(0)!
         .toUpperCase()}${role.slice(1)}`;
 
       // The roles are defined above and all non-empty.
-       
+
       const moveToPreviousCommand = `moveToPrevious${role
         .at(0)!
         .toUpperCase()}${role.slice(1)}`;
@@ -589,7 +589,7 @@ const quickAriaRoleNavigationCommands: QuickAriaRoleNavigationCommands =
         }),
       };
     },
-    {}
+    {},
   ) as {
     [K in
       | `moveToNext${Capitalize<(typeof quickAriaRoleNavigationRoles)[number]>}`
@@ -863,7 +863,7 @@ const headingLevelNavigationCommands: HeadingLevelNavigationCommands =
     [K in
       | `moveToNextHeadingLevel${HeadingLevel}`
       | `moveToPreviousHeadingLevel${HeadingLevel}`]: (
-      args: VirtualCommandArgs
+      args: VirtualCommandArgs,
     ) => number | null;
   };
 

@@ -1,8 +1,7 @@
 import { getNextIndexByIdRefsAttribute } from "./getNextIndexByIdRefsAttribute";
 import { VirtualCommandArgs } from "./types";
 
-export interface JumpToErrorMessageElementCommandArgs
-  extends VirtualCommandArgs {
+export interface JumpToErrorMessageElementCommandArgs extends VirtualCommandArgs {
   index?: number;
 }
 

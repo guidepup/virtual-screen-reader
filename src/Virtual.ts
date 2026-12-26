@@ -250,10 +250,7 @@ export class Virtual {
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
   #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
-  #pendingFocusChanges = 0;
-  #focusChangeVersion = 0;
-  #isHandlingModalDialogChanges = false;
-  #hasPendingModalDialogChanges = false;
+  #focusChangeCount = 0;
   #activeModalDialogs = new Set<HTMLElement>();
 
   #checkContainer() {
@@ -363,67 +360,59 @@ export class Virtual {
     this.#modalTreeCache = null;
   }
 
+  #getModalDialogNodes(tree: AccessibilityNode[]) {
+    const modalNodes = new Map<HTMLElement, AccessibilityNode>();
+
+    for (const accessibilityNode of tree) {
+      const { node, parentDialog } = accessibilityNode;
+
+      if (
+        node === parentDialog &&
+        parentDialog?.getAttribute("aria-modal") === "true" &&
+        !modalNodes.has(parentDialog)
+      ) {
+        modalNodes.set(parentDialog, accessibilityNode);
+      }
+    }
+
+    return modalNodes;
+  }
+
   async #handleModalDialogChanges() {
-    if (this.#isHandlingModalDialogChanges) {
-      this.#hasPendingModalDialogChanges = true;
+    const focusChangeCount = this.#focusChangeCount;
+
+    await tick();
+
+    if (!this.#container) {
       return;
     }
 
-    this.#isHandlingModalDialogChanges = true;
-    const focusChangeVersion = this.#focusChangeVersion;
+    const focusChanged = this.#focusChangeCount !== focusChangeCount;
+    const modalNodes = this.#getModalDialogNodes(this.#getAccessibilityTree());
+    const activeModalDialogs = new Set(modalNodes.keys());
+    const newlyDisplayedModalNode = Array.from(modalNodes.entries()).find(
+      ([dialog]) => !this.#activeModalDialogs.has(dialog),
+    )?.[1];
 
-    try {
-      await tick();
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    this.#activeModalDialogs = activeModalDialogs;
 
-      if (!this.#container) {
-        return;
-      }
-
-      const focusChangePending =
-        this.#pendingFocusChanges > 0 ||
-        this.#focusChangeVersion !== focusChangeVersion;
-      const tree = this.#getAccessibilityTree();
-      const modalNodes = tree.filter(
-        ({ node, parentDialog }) =>
-          node === parentDialog &&
-          parentDialog?.getAttribute("aria-modal") === "true",
-      );
-      const activeModalDialogs = new Set(
-        modalNodes.map(({ node }) => node as HTMLElement),
-      );
-      const newlyDisplayedModalNodes = modalNodes.filter(
-        ({ node }) => !this.#activeModalDialogs.has(node as HTMLElement),
-      );
-
-      this.#activeModalDialogs = activeModalDialogs;
-
-      if (focusChangePending || !newlyDisplayedModalNodes.length) {
-        return;
-      }
-
-      const [modalNode] = newlyDisplayedModalNodes;
-      const dialog = modalNode.node as HTMLElement;
-      const activeElement = dialog.ownerDocument.activeElement;
-
-      if (
-        activeElement &&
-        Array.from(activeModalDialogs).some((activeDialog) =>
-          activeDialog.contains(activeElement),
-        )
-      ) {
-        return;
-      }
-
-      this.#updateState(modalNode);
-    } finally {
-      this.#isHandlingModalDialogChanges = false;
-
-      if (this.#hasPendingModalDialogChanges) {
-        this.#hasPendingModalDialogChanges = false;
-        this.#handleModalDialogChanges();
-      }
+    if (focusChanged || !newlyDisplayedModalNode) {
+      return;
     }
+
+    const dialog = newlyDisplayedModalNode.node as HTMLElement;
+    const activeElement = dialog.ownerDocument.activeElement;
+
+    if (
+      activeElement &&
+      Array.from(activeModalDialogs).some((activeDialog) =>
+        activeDialog.contains(activeElement),
+      )
+    ) {
+      return;
+    }
+
+    this.#updateState(newlyDisplayedModalNode);
   }
 
   /**
@@ -434,35 +423,30 @@ export class Virtual {
       return;
     }
 
-    this.#pendingFocusChanges++;
-    this.#focusChangeVersion++;
+    this.#focusChangeCount++;
 
-    try {
-      await tick();
+    await tick();
 
-      if (this.#isInternalFocusSetting) {
-        return;
-      }
-
-      this.#invalidateTreeCache();
-      const tree = this.#getAccessibilityTree();
-
-      if (!tree.length) {
-        return;
-      }
-
-      const targetIndex = this.#getTreeIndex(tree).getIndexByNode(
-        target as Node,
-      );
-
-      if (targetIndex === -1) {
-        return;
-      }
-
-      this.#updateState(tree[targetIndex], true);
-    } finally {
-      this.#pendingFocusChanges--;
+    if (this.#isInternalFocusSetting) {
+      return;
     }
+
+    this.#focusChangeCount++;
+
+    this.#invalidateTreeCache();
+    const tree = this.#getAccessibilityTree();
+
+    if (!tree.length) {
+      return;
+    }
+
+    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target as Node);
+
+    if (targetIndex === -1) {
+      return;
+    }
+
+    this.#updateState(tree[targetIndex], true);
   }
 
   #focusElement(element: HTMLElement) {
@@ -500,10 +484,9 @@ export class Virtual {
     }
 
     const targetElement = getElementNode(accessibilityNode);
-    const focusableCandidate =
-      targetElement.matches?.(FOCUSABLE_SELECTOR)
-        ? targetElement
-        : (targetElement.closest?.(FOCUSABLE_SELECTOR) as HTMLElement | null);
+    const focusableCandidate = targetElement.matches?.(FOCUSABLE_SELECTOR)
+      ? targetElement
+      : (targetElement.closest?.(FOCUSABLE_SELECTOR) as HTMLElement | null);
 
     const focusableElement =
       focusableCandidate &&
@@ -548,6 +531,7 @@ export class Virtual {
      */
     if (
       accessibilityNode.parentDialog !== null &&
+      accessibilityNode.node !== accessibilityNode.parentDialog &&
       accessibilityNode.parentDialog !== this.#activeNode?.parentDialog
     ) {
       // One of the few cases where you will get two logs for a single
@@ -802,15 +786,7 @@ export class Virtual {
       return;
     }
 
-    this.#activeModalDialogs = new Set(
-      tree
-        .filter(
-          ({ node, parentDialog }) =>
-            node === parentDialog &&
-            parentDialog?.getAttribute("aria-modal") === "true",
-        )
-        .map(({ node }) => node as HTMLElement),
-    );
+    this.#activeModalDialogs = new Set(this.#getModalDialogNodes(tree).keys());
 
     this.#boundHandleFocusChange = this.#handleFocusChange.bind(this);
 
@@ -863,7 +839,9 @@ export class Virtual {
     this.#boundHandleFocusChange = null;
     this.#userEvent = null;
     this.#isInternalFocusSetting = false;
+    this.#focusChangeCount = 0;
     this.#activeModalDialogs.clear();
+
     return;
   }
 
@@ -1090,7 +1068,7 @@ export class Virtual {
     });
 
     const isShiftPressed = modifiers.some(
-      (modifier) => MacOSModifiers[modifier] === "shift"
+      (modifier) => MacOSModifiers[modifier] === "shift",
     );
 
     const keyboardCommand = [

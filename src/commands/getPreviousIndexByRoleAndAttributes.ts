@@ -7,7 +7,7 @@ import type { GetNextIndexArgs } from "./getNextIndexByRoleAndAttributes";
 type GetPreviousIndexArgs = GetNextIndexArgs;
 
 export function getPreviousIndexByRoleAndAttributes(
-  filters: Readonly<GetIndexFilters>
+  filters: Readonly<GetIndexFilters>,
 ) {
   return function getPreviousIndexInner({
     currentIndex,

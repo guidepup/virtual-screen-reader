@@ -10,7 +10,7 @@ export type GetNextIndexArgs = Omit<
 > & { treeIndex: AccessibilityTreeLookup };
 
 export function getNextIndexByRoleAndAttributes(
-  filters: Readonly<GetIndexFilters>
+  filters: Readonly<GetIndexFilters>,
 ) {
   return function getNextIndexByRoleAndAttributesInner({
     currentIndex,

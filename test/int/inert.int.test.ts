@@ -56,7 +56,6 @@ describe("inert", () => {
       "visible paragraph",
       "end of paragraph",
       "dialog, visible dialog heading 5, modal",
-      "dialog, visible dialog heading 5, modal",
       "heading, visible dialog heading 5, level 1",
       "end of dialog, visible dialog heading 5, modal",
     ]);
@@ -111,7 +110,6 @@ describe("inert", () => {
       "visible paragraph",
       "end of paragraph",
       "dialog, visible dialog heading 5",
-      "dialog, visible dialog heading 5",
       "heading, visible dialog heading 5, level 1",
       "end of dialog, visible dialog heading 5",
     ]);
@@ -165,7 +163,6 @@ describe("inert", () => {
       "paragraph",
       "visible paragraph",
       "end of paragraph",
-      "alertdialog, visible dialog heading 5, modal",
       "alertdialog, visible dialog heading 5, modal",
       "heading, visible dialog heading 5, level 1",
       "end of alertdialog, visible dialog heading 5, modal",

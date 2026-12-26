@@ -23,9 +23,7 @@ function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
 
   return (
     accessibleName ===
-    (
-      node.textContent || `${(node as HTMLElementWithValue).value}`
-    ).trim()
+    (node.textContent || `${(node as HTMLElementWithValue).value}`).trim()
   );
 }
 
@@ -41,7 +39,7 @@ interface TraversalFrame {
 export function flattenTree(
   container: Node,
   tree: AccessibilityNodeTree,
-  parentAccessibilityNodeTree: AccessibilityNodeTree | null
+  parentAccessibilityNodeTree: AccessibilityNodeTree | null,
 ): AccessibilityNode[] {
   const flattenedTree: AccessibilityNode[] = [];
   const stack: TraversalFrame[] = [

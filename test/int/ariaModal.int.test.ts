@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { screen, waitFor } from "@testing-library/dom";
+import { screen } from "@testing-library/dom";
 import { setupAriaModal } from "./ariaModal.js";
 import { virtual } from "../../src/index.js";
 
@@ -258,6 +258,11 @@ describe("Aria Modal", () => {
   });
 
   describe("when a modal is displayed without moving focus", () => {
+    const flushMicrotasks = async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+
     beforeEach(async () => {
       document.body.innerHTML = `
         <h1>Page heading</h1>
@@ -272,6 +277,7 @@ describe("Aria Modal", () => {
     });
 
     afterEach(async () => {
+      jest.useRealTimers();
       await virtual.stop();
       document.body.innerHTML = "";
     });
@@ -281,12 +287,50 @@ describe("Aria Modal", () => {
       const dialog = document.getElementById("dialog")!;
 
       trigger.focus();
-      await virtual.itemText();
+      await flushMicrotasks();
 
       dialog.removeAttribute("hidden");
-      await screen.findByRole("dialog");
-      await waitFor(() => expect(virtual.activeNode).toBe(dialog));
-      await virtual.itemText();
+      await flushMicrotasks();
+
+      expect(virtual.activeNode).toBe(dialog);
+      expect(await virtual.spokenPhraseLog()).toEqual([
+        "document",
+        "button, Open dialog",
+        "dialog, Example dialog, modal",
+      ]);
+    });
+
+    it("should move the virtual cursor to a newly inserted modal when focus remains on its trigger", async () => {
+      const trigger = document.getElementById("trigger")!;
+
+      trigger.focus();
+      await flushMicrotasks();
+
+      const insertedDialog = document.createElement("div");
+      insertedDialog.setAttribute("role", "dialog");
+      insertedDialog.setAttribute("aria-modal", "true");
+      insertedDialog.setAttribute("aria-label", "Inserted dialog");
+      insertedDialog.innerHTML = "<p>Inserted content</p>";
+      document.body.appendChild(insertedDialog);
+      await flushMicrotasks();
+
+      expect(virtual.activeNode).toBe(insertedDialog);
+      expect(await virtual.lastSpokenPhrase()).toBe(
+        "dialog, Inserted dialog, modal",
+      );
+    });
+
+    it("should work with fake timers without advancing timers", async () => {
+      jest.useFakeTimers();
+
+      const trigger = document.getElementById("trigger")!;
+      const dialog = document.getElementById("dialog")!;
+
+      trigger.focus();
+      await flushMicrotasks();
+
+      dialog.removeAttribute("hidden");
+      await flushMicrotasks();
 
       expect(virtual.activeNode).toBe(dialog);
       expect(await virtual.lastSpokenPhrase()).toBe(
@@ -300,8 +344,7 @@ describe("Aria Modal", () => {
 
       dialog.removeAttribute("hidden");
       input.focus();
-      await screen.findByRole("dialog");
-      await virtual.itemText();
+      await flushMicrotasks();
 
       expect(virtual.activeNode).toBe(input);
       expect(await virtual.lastSpokenPhrase()).toBe("textbox, Dialog input");
@@ -313,8 +356,7 @@ describe("Aria Modal", () => {
 
       dialog.removeAttribute("hidden");
       outside.focus();
-      await screen.findByRole("dialog");
-      await virtual.itemText();
+      await flushMicrotasks();
 
       expect(virtual.activeNode).toBe(outside);
       expect(await virtual.lastSpokenPhrase()).toBe("button, Outside button");
@@ -323,7 +365,23 @@ describe("Aria Modal", () => {
     it("should not navigate to a modal that remains hidden", async () => {
       const trigger = document.getElementById("trigger")!;
       trigger.focus();
-      await virtual.itemText();
+      await flushMicrotasks();
+
+      expect(virtual.activeNode).toBe(trigger);
+      expect(await virtual.lastSpokenPhrase()).toBe("button, Open dialog");
+    });
+
+    it("should not navigate to a newly displayed non-modal dialog", async () => {
+      const trigger = document.getElementById("trigger")!;
+      trigger.focus();
+      await flushMicrotasks();
+
+      const nonModalDialog = document.createElement("div");
+      nonModalDialog.setAttribute("role", "dialog");
+      nonModalDialog.setAttribute("aria-modal", "false");
+      nonModalDialog.setAttribute("aria-label", "Non-modal dialog");
+      document.body.appendChild(nonModalDialog);
+      await flushMicrotasks();
 
       expect(virtual.activeNode).toBe(trigger);
       expect(await virtual.lastSpokenPhrase()).toBe("button, Open dialog");
@@ -332,20 +390,61 @@ describe("Aria Modal", () => {
     it("should not reset the virtual cursor for mutations within an open modal", async () => {
       const dialog = document.getElementById("dialog")!;
       dialog.removeAttribute("hidden");
-      await screen.findByRole("dialog");
-      await virtual.itemText();
+      await flushMicrotasks();
 
       const input = document.getElementById("dialog-input")!;
       input.focus();
-      await virtual.itemText();
+      await flushMicrotasks();
 
       const content = document.createElement("p");
       content.textContent = "Additional dialog content";
       dialog.appendChild(content);
-      await virtual.itemText();
+      await flushMicrotasks();
 
       expect(virtual.activeNode).toBe(input);
       expect(await virtual.lastSpokenPhrase()).toBe("textbox, Dialog input");
+    });
+
+    it("should navigate again when a modal is hidden and re-displayed", async () => {
+      const trigger = document.getElementById("trigger")!;
+      const dialog = document.getElementById("dialog")!;
+
+      dialog.removeAttribute("hidden");
+      await flushMicrotasks();
+      expect(virtual.activeNode).toBe(dialog);
+
+      dialog.setAttribute("hidden", "");
+      trigger.focus();
+      await flushMicrotasks();
+      expect(virtual.activeNode).toBe(trigger);
+
+      dialog.removeAttribute("hidden");
+      await flushMicrotasks();
+      expect(virtual.activeNode).toBe(dialog);
+    });
+
+    it("should navigate to the first modal when multiple modals are displayed concurrently", async () => {
+      const trigger = document.getElementById("trigger")!;
+      trigger.focus();
+      await flushMicrotasks();
+
+      const firstModal = document.createElement("div");
+      firstModal.setAttribute("role", "dialog");
+      firstModal.setAttribute("aria-modal", "true");
+      firstModal.setAttribute("aria-label", "First modal");
+
+      const secondModal = document.createElement("div");
+      secondModal.setAttribute("role", "dialog");
+      secondModal.setAttribute("aria-modal", "true");
+      secondModal.setAttribute("aria-label", "Second modal");
+
+      document.body.append(firstModal, secondModal);
+      await flushMicrotasks();
+
+      expect(virtual.activeNode).toBe(firstModal);
+      expect(await virtual.lastSpokenPhrase()).toBe(
+        "dialog, First modal, modal",
+      );
     });
   });
 });
