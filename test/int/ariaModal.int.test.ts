@@ -256,4 +256,95 @@ describe("Aria Modal", () => {
       ]);
     });
   });
+
+  describe("when a modal is displayed without moving focus", () => {
+    beforeEach(async () => {
+      document.body.innerHTML = `
+        <h1>Page heading</h1>
+        <button id="trigger" type="button">Open dialog</button>
+        <button id="outside" type="button">Outside button</button>
+        <div id="dialog" role="dialog" aria-modal="true" aria-label="Example dialog" hidden>
+          <input id="dialog-input" aria-label="Dialog input">
+        </div>
+      `;
+
+      await virtual.start({ container: document.body });
+    });
+
+    afterEach(async () => {
+      await virtual.stop();
+      document.body.innerHTML = "";
+    });
+
+    it("should move the virtual cursor to a newly displayed modal when focus remains on its trigger", async () => {
+      const trigger = document.getElementById("trigger")!;
+      const dialog = document.getElementById("dialog")!;
+
+      trigger.focus();
+      await virtual.itemText();
+
+      dialog.removeAttribute("hidden");
+      await screen.findByRole("dialog");
+      await virtual.itemText();
+
+      expect(virtual.activeNode).toBe(dialog);
+      expect(await virtual.lastSpokenPhrase()).toBe(
+        "dialog, Example dialog, modal",
+      );
+    });
+
+    it("should not override focus moved into the newly displayed modal", async () => {
+      const dialog = document.getElementById("dialog")!;
+      const input = document.getElementById("dialog-input")!;
+
+      dialog.removeAttribute("hidden");
+      input.focus();
+      await screen.findByRole("dialog");
+      await virtual.itemText();
+
+      expect(virtual.activeNode).toBe(input);
+      expect(await virtual.lastSpokenPhrase()).toBe("textbox, Dialog input");
+    });
+
+    it("should not override focus moved outside as the modal is displayed", async () => {
+      const dialog = document.getElementById("dialog")!;
+      const outside = document.getElementById("outside")!;
+
+      dialog.removeAttribute("hidden");
+      outside.focus();
+      await screen.findByRole("dialog");
+      await virtual.itemText();
+
+      expect(virtual.activeNode).toBe(outside);
+      expect(await virtual.lastSpokenPhrase()).toBe("button, Outside button");
+    });
+
+    it("should not navigate to a modal that remains hidden", async () => {
+      const trigger = document.getElementById("trigger")!;
+      trigger.focus();
+      await virtual.itemText();
+
+      expect(virtual.activeNode).toBe(trigger);
+      expect(await virtual.lastSpokenPhrase()).toBe("button, Open dialog");
+    });
+
+    it("should not reset the virtual cursor for mutations within an open modal", async () => {
+      const dialog = document.getElementById("dialog")!;
+      dialog.removeAttribute("hidden");
+      await screen.findByRole("dialog");
+      await virtual.itemText();
+
+      const input = document.getElementById("dialog-input")!;
+      input.focus();
+      await virtual.itemText();
+
+      const content = document.createElement("p");
+      content.textContent = "Additional dialog content";
+      dialog.appendChild(content);
+      await virtual.itemText();
+
+      expect(virtual.activeNode).toBe(input);
+      expect(await virtual.lastSpokenPhrase()).toBe("textbox, Dialog input");
+    });
+  });
 });
