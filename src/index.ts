@@ -1,6 +1,6 @@
 import {
-  Virtual,
   type StartOptions,
+  Virtual,
   type VirtualPointerAction,
   type VirtualUserEvent,
 } from "./Virtual";
