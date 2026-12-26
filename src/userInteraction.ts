@@ -26,6 +26,7 @@ const printableKeyCodes: Record<string, string> = {
   ...Object.fromEntries("abcdefghijklmnopqrstuvwxyz".split("").map((key) => [key, `Key${key.toUpperCase()}`])),
   ...Object.fromEntries("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((key) => [key, `Key${key}`])),
   ...Object.fromEntries("0123456789".split("").map((key) => [key, `Digit${key}`])),
+  ...Object.fromEntries("!@#$%^&*()".split("").map((key, index) => [key, `Digit${(index + 1) % 10}`])),
   " ": "Space",
   "-": "Minus",
   "_": "Minus",
