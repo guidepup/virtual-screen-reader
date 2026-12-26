@@ -373,13 +373,12 @@ describe("Shadow DOM", () => {
     await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("Assigned content");
 
+    // Reassigning the slot attribute mutates the light DOM, which should
+    // invalidate the cached composed tree without restarting virtual.
     assigned.slot = "second";
+    await Promise.resolve();
 
-    // Restart to reset the virtual cursor against the updated composed tree.
-    await virtual.stop();
-    await virtual.start({ container: document.body });
-
-    await virtual.next();
+    await virtual.previous();
     expect(await virtual.lastSpokenPhrase()).toBe("First fallback");
 
     await virtual.next();
@@ -407,13 +406,13 @@ describe("Shadow DOM", () => {
     });
   });
 
-  it("should observe shadow roots after host removal and reinsertion, and refresh after stop and restart", async () => {
+  it("should observe shadow roots after host removal and reinsertion, and after stop and restart", async () => {
     await virtual.start({ container: document.body });
 
-    const firstHost = document.createElement("div");
-    const firstShadow = firstHost.attachShadow({ mode: "open" });
-    firstShadow.innerHTML = "<button>First instance</button>";
-    document.body.appendChild(firstHost);
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = "<button>First instance</button>";
+    document.body.appendChild(host);
 
     // Allow the mutation observer to register the new shadow root before
     // advancing the cursor; waitFor must not repeat state-changing navigation.
@@ -421,28 +420,37 @@ describe("Shadow DOM", () => {
     await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("button, First instance");
 
-    firstHost.remove();
-
-    const replacementHost = document.createElement("div");
-    const replacementShadow = replacementHost.attachShadow({ mode: "open" });
-    replacementShadow.innerHTML = "<button>Reinserted instance</button>";
-    document.body.appendChild(replacementHost);
+    host.remove();
+    document.body.appendChild(host);
 
     await Promise.resolve();
-    // The previous active node was removed, so navigation restarts at the
-    // document before reaching the replacement host.
+    shadow.querySelector("button")!.textContent = "Reinserted instance";
+    await Promise.resolve();
+
+    // The active node's text changed, so navigation restarts at document before
+    // reaching the updated button inside the reinserted host's shadow root.
     await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("document");
     await virtual.next();
-    expect(await virtual.lastSpokenPhrase()).toBe("button, Reinserted instance");
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "button, Reinserted instance",
+    );
 
     await virtual.stop();
-    replacementShadow.querySelector("button")!.textContent = "After restart";
-
     await virtual.start({ container: document.body });
 
     await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "button, Reinserted instance",
+    );
+
+    // Verify shadow root observation is re-attached after stop and restart.
+    shadow.querySelector("button")!.textContent = "After restart";
+    await Promise.resolve();
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("document");
+    await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("button, After restart");
   });
-
 });
