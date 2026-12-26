@@ -2,12 +2,12 @@ import {
   AccessibilityNode,
   createAccessibilityTree,
 } from "./createAccessibilityTree";
+import { clickElement, pressKeys, typeText } from "./userInteraction";
 import { commands, type VirtualCommands } from "./commands/index";
 import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
@@ -17,58 +17,12 @@ import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { observeDOM } from "./observeDOM";
 import { tick } from "./tick";
-import type { VirtualCommandArgs } from "./commands/types";
+import { VirtualCommandArgs } from "./commands/types";
 
 /**
  * Modifiers ported from https://github.com/guidepup/guidepup to prevent ESM
  * issues by Guidepup's usage of node builtins etc.
  */
-
-const MacOSModifiers: Record<string, string> = {
-  /**
-   * The Command (alias cmd, ⌘) key.
-   */
-  Command: "command",
-  CommandLeft: "command",
-  CommandRight: "command",
-  Meta: "command",
-  /**
-   * The Control (alias ctrl, ⌃) key.
-   */
-  Control: "control",
-  ControlLeft: "control",
-  ControlRight: "control",
-  /**
-   * The Option (alias alt, ⌥) key.
-   */
-  Option: "option",
-  OptionLeft: "option",
-  OptionRight: "option",
-  Alt: "option",
-  AltLeft: "option",
-  AltRight: "option",
-  /**
-   * The Shift (alias ⇧) key.
-   */
-  Shift: "shift",
-  ShiftLeft: "shift",
-  ShiftRight: "shift",
-};
-
-const WindowsModifiers: Record<string, string> = {
-  /**
-   * Hold down the Control (alias ctrl, ⌃) key.
-   */
-  Control: "control",
-  /**
-   * Hold down the Alt (alias ⎇) key.
-   */
-  Alt: "alt",
-  /**
-   * Hold down the Shift (alias ⇧) key.
-   */
-  Shift: "shift",
-};
 
 export interface Root {
   document?: Document;
@@ -103,20 +57,7 @@ export interface StartOptions {
    */
   displayCursor?: boolean;
 
-  /**
-   * A function to be called internally to advance your fake timers (if applicable)
-   *
-   * @example jest.advanceTimersByTime
-   *
-   * @returns A promise that resolves after the specified delay, or void if not asynchronous.
-   */
-  advanceTimers?: (delay: number) => Promise<void> | void;
 }
-
-const defaultUserEventOptions = {
-  delay: 0,
-  skipHover: true,
-};
 
 /**
  * TODO: When a modal element is displayed, assistive technologies SHOULD
@@ -224,7 +165,6 @@ export class Virtual {
   } | null = null;
   #disconnectDOMObserver: (() => void) | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
-  #userEvent: UserEvent | null = null;
   #isInternalFocusSetting = false;
 
   #checkContainer() {
@@ -656,7 +596,6 @@ export class Virtual {
       container,
       displayCursor = false,
       window: root,
-      advanceTimers,
     }: StartOptions = {
       container: null as never,
       displayCursor: false,
@@ -685,11 +624,6 @@ export class Virtual {
       },
     );
 
-    this.#userEvent = userEvent.setup({
-      ...defaultUserEventOptions,
-      document: container.ownerDocument ?? globalThis.document,
-      ...(advanceTimers ? { advanceTimers } : {}),
-    });
 
     const tree = this.#getAccessibilityTree();
 
@@ -746,7 +680,6 @@ export class Virtual {
     this.#spokenPhraseLog = [];
     this.#lastNonLiveSpokenPhrase = undefined;
     this.#boundHandleFocusChange = null;
-    this.#userEvent = null;
     this.#isInternalFocusSetting = false;
     return;
   }
@@ -878,7 +811,18 @@ export class Virtual {
      *
      * REF: https://www.w3.org/TR/core-aam-1.2/#mapping_actions
      */
-    await this.#userEvent!.click(target);
+    const activeNode = this.#activeNode;
+
+    await clickElement(target, "left", 1, () => {
+      this.#invalidateTreeCache();
+      const tree = this.#getAccessibilityTree();
+      const index = this.#getTreeIndex(tree).getIndexByNode(activeNode.node);
+
+      if (index !== -1) {
+        this.#updateState(tree[index], true);
+      }
+    });
+    await tick();
 
     return;
   }
@@ -958,40 +902,21 @@ export class Virtual {
       return;
     }
 
-    const rawKeys = key.replace(/{/g, "{{").replace(/\[/g, "[[").split("+");
-    const modifiers: string[] = [];
-    const keys: string[] = [];
+    const target = getElementNode(this.#activeNode);
 
-    rawKeys.forEach((rawKey) => {
-      if (
-        typeof MacOSModifiers[rawKey] !== "undefined" ||
-        typeof WindowsModifiers[rawKey] !== "undefined"
-      ) {
-        modifiers.push(rawKey);
-      } else {
-        keys.push(rawKey);
-      }
-    });
-
-    const isShiftPressed = modifiers.some(
-      (modifier) => MacOSModifiers[modifier] === "shift"
-    );
-
-    const keyboardCommand = [
-      ...modifiers.map((modifier) => `{${modifier}>}`),
-      ...keys.map((key) => {
-        if (key.length === 1) {
-          return isShiftPressed ? key.toUpperCase() : key;
-        }
-
-        return `{${key}}`;
-      }),
-      ...modifiers.reverse().map((modifier) => `{/${modifier}}`),
-    ].join("");
+    if (!target) {
+      return;
+    }
 
     this.#focusActiveElement();
-    await this.#userEvent!.keyboard(keyboardCommand);
-    await this.#refreshState(true);
+    await pressKeys(target, key);
+    await tick();
+
+    // Let the focus handler update the virtual cursor when a key moves DOM
+    // focus; otherwise refresh the current node for ARIA state changes.
+    if (target.ownerDocument.activeElement === target) {
+      await this.#refreshState(true);
+    }
 
     return;
   }
@@ -1030,7 +955,10 @@ export class Virtual {
     }
 
     const target = getElementNode(this.#activeNode);
-    await this.#userEvent!.type(target, text);
+
+    await clickElement(target);
+    await this.#refreshState(true);
+    await typeText(target, text);
     await this.#refreshState(true);
 
     return;
@@ -1132,11 +1060,9 @@ export class Virtual {
       return;
     }
 
-    const key = `[Mouse${button[0].toUpperCase()}${button.slice(1)}]`;
-    const keys = key.repeat(clickCount);
     const target = getElementNode(this.#activeNode);
 
-    await this.#userEvent!.pointer([{ target }, { keys, target }]);
+    await clickElement(target, button, clickCount);
 
     return;
   }

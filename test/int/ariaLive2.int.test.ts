@@ -17,6 +17,16 @@ describe("Aria Live - Content Editable", () => {
 
   it("should announce changes to a live region - applied to the contenteditable element", async () => {
     await virtual.next();
+
+    const target = document.querySelector("#target")!;
+    const selection = document.getSelection()!;
+    const range = document.createRange();
+
+    range.selectNodeContents(target);
+    range.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(range);
+
     await virtual.type(" And announce!");
 
     await waitFor(

@@ -137,14 +137,14 @@ describe("click", () => {
     await virtual.stop();
   });
 
-  it("should support custom advance timers implementations", async () => {
+  it("should not focus a target when mousedown is prevented", async () => {
     const container = document.body;
+    const button = container.querySelector("button")!;
+    button.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+    });
 
-    const advanceTimers = jest.fn();
-
-    await virtual.start({ container, advanceTimers });
-
-    expect(getByText(container, "Not Clicked")).toBeInTheDocument();
+    await virtual.start({ container });
 
     while ((await virtual.itemText()) !== "Click Me") {
       await virtual.next();
@@ -152,14 +152,39 @@ describe("click", () => {
 
     await virtual.click();
 
-    expect(queryByText(container, "Not Clicked")).not.toBeInTheDocument();
-    expect(getByText(container, "Clicked 1 Time(s)")).toBeInTheDocument();
-    expect(advanceTimers).toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(button);
 
-    await virtual.previous();
-    await virtual.previous();
+    await virtual.stop();
+  });
 
-    expect(await virtual.lastSpokenPhrase()).toEqual("Clicked 1 Time(s)");
+  it("should expose the middle mouse button to activation handlers", async () => {
+    const container = document.body;
+    const button = container.querySelector("button")!;
+    let mouseButton = -1;
+    let clickCount = 0;
+    let auxClickCount = 0;
+
+    button.addEventListener("mousedown", (event) => {
+      mouseButton = event.button;
+    });
+    button.addEventListener("click", () => {
+      clickCount++;
+    });
+    button.addEventListener("auxclick", () => {
+      auxClickCount++;
+    });
+
+    await virtual.start({ container });
+
+    while ((await virtual.itemText()) !== "Click Me") {
+      await virtual.next();
+    }
+
+    await virtual.click({ button: "middle" });
+
+    expect(mouseButton).toBe(1);
+    expect(clickCount).toBe(0);
+    expect(auxClickCount).toBe(1);
 
     await virtual.stop();
   });

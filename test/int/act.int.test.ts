@@ -61,29 +61,5 @@ describe("act", () => {
     await virtual.stop();
   });
 
-  it("should support custom advanceTimers implementations", async () => {
-    const container = document.body;
 
-    const advanceTimers = jest.fn();
-    await virtual.start({ container, advanceTimers });
-
-    expect(getByText(container, "Not Clicked")).toBeInTheDocument();
-
-    while ((await virtual.itemText()) !== "Click Me") {
-      await virtual.next();
-    }
-
-    await virtual.act();
-
-    expect(queryByText(container, "Not Clicked")).not.toBeInTheDocument();
-    expect(getByText(container, "Clicked 1 Time(s)")).toBeInTheDocument();
-    expect(advanceTimers).toHaveBeenCalled();
-
-    await virtual.previous();
-    await virtual.previous();
-
-    expect(await virtual.lastSpokenPhrase()).toEqual("Clicked 1 Time(s)");
-
-    await virtual.stop();
-  });
 });
