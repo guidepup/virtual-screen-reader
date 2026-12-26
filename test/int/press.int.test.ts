@@ -34,8 +34,20 @@ describe("press", () => {
 
     expect(await virtual.itemText()).toEqual("Input Some Text");
 
+    const input = getByRole(container, "textbox") as HTMLInputElement;
+    const inputEvents: InputEvent[] = [];
+    input.addEventListener("input", (event) => {
+      inputEvents.push(event as InputEvent);
+    });
+
     await virtual.press("Shift+a+b+c");
-    expect(getByRole(container, "textbox")).toHaveValue("ABC");
+    expect(input).toHaveValue("ABC");
+    expect(inputEvents).toHaveLength(3);
+    expect(inputEvents.map(({ inputType, data }) => [inputType, data])).toEqual([
+      ["insertText", "A"],
+      ["insertText", "B"],
+      ["insertText", "C"],
+    ]);
     expect(await virtual.itemText()).toEqual("Input Some Text, ABC");
 
     await virtual.stop();
@@ -68,6 +80,36 @@ describe("press", () => {
   });
 
 
+
+  it("should report modifier state in keyboard events in the correct order", async () => {
+    const container = document.body;
+
+    await virtual.start({ container });
+    await virtual.next();
+    await virtual.next();
+
+    const input = getByRole(container, "textbox");
+    const events: Array<[string, string, boolean]> = [];
+    input.addEventListener("keydown", (event) => {
+      const keyboardEvent = event as KeyboardEvent;
+      events.push([keyboardEvent.type, keyboardEvent.key, keyboardEvent.ctrlKey]);
+    });
+    input.addEventListener("keyup", (event) => {
+      const keyboardEvent = event as KeyboardEvent;
+      events.push([keyboardEvent.type, keyboardEvent.key, keyboardEvent.ctrlKey]);
+    });
+
+    await virtual.press("Control+a");
+
+    expect(events).toEqual([
+      ["keydown", "Control", false],
+      ["keydown", "a", true],
+      ["keyup", "a", true],
+      ["keyup", "Control", true],
+    ]);
+
+    await virtual.stop();
+  });
 
   it("should capitalise single character keys when Shift is pressed", async () => {
     const container = document.body;
@@ -130,8 +172,18 @@ describe("press", () => {
 
     expect(await virtual.itemText()).toEqual("Input Some Text");
 
+    const input = getByRole(container, "textbox") as HTMLInputElement;
+    input.value = "select me";
+
     await virtual.press("Control+a");
-    expect(getByRole(container, "textbox")).toHaveValue("");
+    expect(input).toHaveValue("select me");
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(input.value.length);
+
+    input.setSelectionRange(0, 0);
+    await virtual.press("Meta+a");
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(input.value.length);
 
     await virtual.stop();
   });
@@ -213,7 +265,7 @@ describe("press", () => {
     await virtual.stop();
   });
 
-  it("should insert text at contenteditable selections and append when no selection exists", async () => {
+  it("should only insert contenteditable text at an existing selection", async () => {
     document.body.innerHTML = `
       <div id="editable" role="textbox" aria-label="Editable" contenteditable="true" tabindex="0">hello</div>
     `;
@@ -259,12 +311,11 @@ describe("press", () => {
     expect(editable.textContent).toBe("WheXlloY");
 
     selection.removeAllRanges();
-    editable.textContent = "";
+    editable.textContent = "unchanged";
 
     await virtual.press("Z");
-    expect(editable.textContent).toBe("Z");
+    expect(editable.textContent).toBe("unchanged");
 
     await virtual.stop();
   });
-
 });
