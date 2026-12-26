@@ -2,6 +2,16 @@
 
 const { clickElement, typeText } = require("../../src/userInteraction");
 
+function setCaretAtEnd(element) {
+  const selection = element.ownerDocument.getSelection();
+  const range = element.ownerDocument.createRange();
+
+  range.selectNodeContents(element);
+  range.collapse(false);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
 function setupAriaLive() {
   document.body.innerHTML = `
   <h2>aria-live=off</h2>
@@ -64,6 +74,7 @@ function setupAriaLive() {
   async function testOneB() {
     const textarea = document.querySelector("#target-1b");
     await clickElement(textarea);
+    setCaretAtEnd(textarea);
     await typeText(textarea, " updated aria-live=off");
   }
 
@@ -77,6 +88,7 @@ function setupAriaLive() {
   async function testTwoB() {
     const textarea = document.querySelector("#target-2b");
     await clickElement(textarea);
+    setCaretAtEnd(textarea);
     await typeText(textarea, " updated aria-live=polite");
   }
 
@@ -90,6 +102,7 @@ function setupAriaLive() {
   async function testThreeB() {
     const textarea = document.querySelector("#target-3b");
     await clickElement(textarea);
+    setCaretAtEnd(textarea);
     await typeText(textarea, " updated aria-live=assertive");
   }
 
