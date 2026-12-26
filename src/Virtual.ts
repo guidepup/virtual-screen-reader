@@ -361,10 +361,9 @@ export class Virtual {
   }
 
   async #handleModalDialogChanges() {
-    const focusChangePending = this.#pendingFocusChanges > 0;
-
     await tick();
 
+    const focusChangePending = this.#pendingFocusChanges > 0;
     const tree = this.#getAccessibilityTree();
     const modalNodes = tree.filter(
       ({ node, parentDialog }) =>
