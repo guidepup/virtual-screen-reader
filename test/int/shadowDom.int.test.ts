@@ -429,6 +429,10 @@ describe("Shadow DOM", () => {
     document.body.appendChild(replacementHost);
 
     await Promise.resolve();
+    // The previous active node was removed, so navigation restarts at the
+    // document before reaching the replacement host.
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("document");
     await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("button, Reinserted instance");
 
