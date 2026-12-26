@@ -285,6 +285,7 @@ describe("Aria Modal", () => {
 
       dialog.removeAttribute("hidden");
       await screen.findByRole("dialog");
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
       await virtual.itemText();
 
       expect(virtual.activeNode).toBe(dialog);
