@@ -199,8 +199,36 @@ const atkStateCheckers = {
     ),
   STATE_BUSY: (node) =>
     node?.accessibleAttributeToLabelMap?.["aria-busy"]?.label === "busy",
-  STATE_CHECKABLE: (node) =>
-    Boolean(node?.accessibleAttributeToLabelMap?.["aria-checked"]?.label),
+  STATE_CHECKABLE: (node) => {
+    if (!node?.accessibleAttributeToLabelMap?.["aria-checked"]?.label) {
+      return false;
+    }
+
+    if (
+      node?.accessibleAttributeToLabelMap?.["aria-readonly"]?.label ===
+      "read only"
+    ) {
+      return false;
+    }
+
+    if (node?.role === "radio") {
+      let ancestor = node.parentAccessibilityNodeTree;
+      while (ancestor) {
+        if (ancestor.role === "radiogroup") {
+          if (
+            ancestor.accessibleAttributeToLabelMap?.["aria-readonly"]?.label ===
+            "read only"
+          ) {
+            return false;
+          }
+          break;
+        }
+        ancestor = ancestor.parentAccessibilityNodeTree;
+      }
+    }
+
+    return true;
+  },
   STATE_CHECKED: (node) =>
     node?.accessibleAttributeToLabelMap?.["aria-checked"]?.label === "checked",
   STATE_ENABLED: (node) =>
@@ -241,7 +269,8 @@ const atkStateCheckers = {
     node?.accessibleAttributeToLabelMap?.["aria-required"]?.label ===
     "required",
   STATE_SELECTABLE: (node) =>
-    Boolean(node?.accessibleAttributeToLabelMap?.["aria-selected"]?.label),
+    Boolean(node?.accessibleAttributeToLabelMap?.["aria-selected"]?.label) ||
+    ["gridcell", "option", "tab", "treeitem"].includes(node?.role),
   STATE_SELECTED: (node) =>
     node?.accessibleAttributeToLabelMap?.["aria-selected"]?.label ===
     "selected",
@@ -551,6 +580,32 @@ class ATTAcommShim {
                           window.assert_false(
                             hasRoleDescription,
                             `Expected roledescription "${expectedValue}" not to be exposed`
+                          )
+                        );
+                      }
+                      continue;
+                    }
+
+                    if (
+                      expectedAttribute === "haspopup" &&
+                      expectedValue === "false"
+                    ) {
+                      const hasNoPopup =
+                        !nodeUnderTest?.accessibleAttributeToLabelMap?.[
+                          "aria-haspopup"
+                        ]?.label;
+                      if (equality === "contains") {
+                        wrapAssert(() =>
+                          window.assert_true(
+                            hasNoPopup,
+                            `Expected objectAttributes to contain haspopup:false`
+                          )
+                        );
+                      } else {
+                        wrapAssert(() =>
+                          window.assert_false(
+                            hasNoPopup,
+                            `Expected objectAttributes not to contain haspopup:false`
                           )
                         );
                       }

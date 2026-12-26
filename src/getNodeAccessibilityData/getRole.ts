@@ -15,6 +15,15 @@ const allowedNonAbstractRoles = new Set(ALL_ROLES);
 
 const rolesRequiringName = new Set(["form", "region"]);
 
+const tablePartRoles = new Set([
+  "cell",
+  "columnheader",
+  "gridcell",
+  "row",
+  "rowgroup",
+  "rowheader",
+]);
+
 export const globalStatesAndProperties = [
   "aria-atomic",
   "aria-braillelabel",
@@ -191,6 +200,14 @@ export function getRole({
 
   if (explicitRole) {
     return { explicitRole, implicitRole, role: explicitRole };
+  }
+
+  if (inheritedImplicitPresentational && tablePartRoles.has(implicitRole)) {
+    return {
+      explicitRole,
+      implicitRole,
+      role: "generic",
+    };
   }
 
   return {

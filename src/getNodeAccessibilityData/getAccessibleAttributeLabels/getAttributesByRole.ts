@@ -12,6 +12,12 @@ const nonSpecCompliantAttributeMap: Record<
   option: { "aria-selected": false },
 };
 
+const additionalSupportedAttributesMap: Record<string, string[]> = {
+  combobox: ["aria-orientation"],
+  menuitemcheckbox: ["aria-readonly"],
+  menuitemradio: ["aria-readonly"],
+};
+
 type RoleAttributes = [string, string | null][];
 
 const roleAttributesCache = new Map<
@@ -44,6 +50,7 @@ function getRoleAttributes(role: string) {
     new Set([
       ...Object.keys(implicitRoleAttributes),
       ...supportedAttributes,
+      ...(additionalSupportedAttributesMap[role] ?? []),
       ...globalStatesAndProperties,
     ]),
   ).filter(

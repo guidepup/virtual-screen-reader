@@ -24,10 +24,10 @@ describe("Aria Active Descendant", () => {
     expect(await virtual.spokenPhraseLog()).toEqual([
       "document",
       "State",
-      "combobox, State, has popup listbox, not expanded, autocomplete in list, 1 control",
-      "combobox, State, has popup listbox, expanded, autocomplete in list, 1 control",
-      "combobox, State, nebr, has popup listbox, expanded, autocomplete in list, 1 control",
-      "combobox, State, nebr, has popup listbox, expanded, active descendant Nebraska, autocomplete in list, 1 control",
+      "combobox, State, not expanded, has popup listbox, autocomplete in list, 1 control",
+      "combobox, State, expanded, has popup listbox, autocomplete in list, 1 control",
+      "combobox, State, nebr, expanded, has popup listbox, autocomplete in list, 1 control",
+      "combobox, State, nebr, expanded, has popup listbox, active descendant Nebraska, autocomplete in list, 1 control",
     ]);
   });
 });

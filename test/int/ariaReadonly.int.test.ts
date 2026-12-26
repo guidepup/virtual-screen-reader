@@ -229,4 +229,33 @@ describe("Read only Attribute State", () => {
 
     await virtual.stop();
   });
+
+  it("should inherit aria-readonly=true from grid onto gridcell, columnheader, and rowheader unless overridden", async () => {
+    document.body.innerHTML = `
+    <div role="grid" aria-readonly="true">
+      <div role="row">
+        <div role="columnheader">Header</div>
+      </div>
+      <div role="row">
+        <div role="rowheader">Row</div>
+        <div role="gridcell">Inherited</div>
+        <div role="gridcell" aria-readonly="false">Editable</div>
+      </div>
+    </div>
+    `;
+
+    await virtual.start({ container: document.body });
+
+    while ((await virtual.lastSpokenPhrase()) !== "end of document") {
+      await virtual.next();
+    }
+
+    const log = await virtual.spokenPhraseLog();
+    expect(log).toContain("columnheader, Header, read only");
+    expect(log).toContain("rowheader, Row, read only");
+    expect(log).toContain("gridcell, Inherited, read only");
+    expect(log).toContain("gridcell, Editable, not read only");
+
+    await virtual.stop();
+  });
 });

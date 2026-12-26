@@ -1,5 +1,19 @@
 import type { AccessibleAttributeToLabelMap } from ".//index";
+import { isFocusable } from "../../isFocusable";
 import { postProcessAriaValueNow } from "./postProcessAriaValueNow";
+
+const rangeAttributes = [
+  "aria-valuemin",
+  "aria-valuemax",
+  "aria-valuenow",
+  "aria-valuetext",
+];
+
+const midpointDefaultValueNowRoles = new Set([
+  "scrollbar",
+  "separator",
+  "slider",
+]);
 
 const priorityReplacementMap: [string, string][] = [
   ["aria-colindextext", "aria-colindex"],
@@ -15,18 +29,43 @@ const priorityReplacementMap: [string, string][] = [
 
 export const postProcessLabels = ({
   labels,
+  node,
   role,
 }: {
   labels: AccessibleAttributeToLabelMap;
+  node: HTMLElement;
   role: string;
 }) => {
+  if (role === "separator" && !isFocusable(node)) {
+    for (const attribute of rangeAttributes) {
+      delete labels[attribute];
+    }
+  } else if (
+    midpointDefaultValueNowRoles.has(role) &&
+    !labels["aria-valuenow"]
+  ) {
+    const min = parseFloat(labels["aria-valuemin"].value);
+    const max = parseFloat(labels["aria-valuemax"].value);
+    const midpoint = String((min + max) / 2);
+
+    labels["aria-valuenow"] = {
+      label: `current value ${midpoint}`,
+      value: midpoint,
+    };
+  } else if (role === "spinbutton" && !labels["aria-valuenow"]) {
+    labels["aria-valuenow"] = {
+      label: "current value 0",
+      value: "0",
+    };
+  }
+
   for (const [preferred, dropped] of priorityReplacementMap) {
     if (labels[preferred] && labels[dropped]) {
-      labels[dropped].value = "";
+      labels[dropped].label = "";
     }
   }
 
-  if (labels["aria-valuenow"]) {
+  if (labels["aria-valuenow"]?.label) {
     labels["aria-valuenow"].label = postProcessAriaValueNow({
       value: labels["aria-valuenow"].value,
       min: labels["aria-valuemin"]?.value,

@@ -3,7 +3,30 @@ import { getLevelFromDocumentStructure } from "./getLevelFromDocumentStructure";
 import { getLocalName } from "../../../getLocalName";
 import { getSetPositionAndSize } from "./getSet";
 import { hasTreegridAncestor } from "./hasTreegridAncestor";
+import { isElement } from "../../../isElement";
 import { mapAttributeNameAndValueToLabel } from "../mapAttributeNameAndValueToLabel";
+
+const gridCellRoles = new Set(["columnheader", "gridcell", "rowheader"]);
+const gridContainerRoles = new Set(["grid", "treegrid"]);
+
+const hasReadOnlyGridAncestor = (
+  tree: AccessibilityNodeTree | null
+): boolean => {
+  let current = tree;
+
+  while (current) {
+    if (gridContainerRoles.has(current.role)) {
+      return (
+        isElement(current.node) &&
+        current.node.getAttribute("aria-readonly") === "true"
+      );
+    }
+
+    current = current.parentAccessibilityNodeTree ?? null;
+  }
+
+  return false;
+};
 
 const headingLocalNameToLevelMap: Record<string, string> = {
   h1: "1",
@@ -119,6 +142,13 @@ const mapHtmlElementAriaToImplicitValue: Record<string, Mapper> = {
 
     return "";
   },
+  "aria-readonly": ({ role, tree }) => {
+    if (gridCellRoles.has(role) && hasReadOnlyGridAncestor(tree)) {
+      return "true";
+    }
+
+    return "";
+  },
   /**
    * Used in Roles:
    *
@@ -220,6 +250,13 @@ export const getLabelFromImplicitHtmlElementValue = ({
     role,
   });
 
+  if (!implicitValue) {
+    return {
+      label: "",
+      value: "",
+    };
+  }
+
   return {
     label:
       mapAttributeNameAndValueToLabel({
@@ -228,6 +265,6 @@ export const getLabelFromImplicitHtmlElementValue = ({
         container,
         node,
       }) ?? "",
-    value: implicitValue ?? "",
+    value: implicitValue,
   };
 };

@@ -71,7 +71,7 @@
     "@testing-library/dom": "^10.4.0",
     "@testing-library/user-event": "^14.6.1",
     "dom-accessibility-api": "^0.7.0",
-    "html-aria": "^0.5.1"
+    "html-aria": "^0.6.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",
