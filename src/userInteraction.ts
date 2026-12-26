@@ -40,19 +40,18 @@ const updateTextControl = (
   let inputType = "insertText";
 
   if (key === "Backspace") {
-    if (start === end && start > 0) {
-      target.setRangeText("", start - 1, end, "end");
-    } else {
-      target.setRangeText("", start, end, "end");
+    if (start === end && start === 0) {
+      return;
     }
+
+    target.setRangeText("", start === end ? start - 1 : start, end, "end");
     inputType = "deleteContentBackward";
   } else if (key === "Delete") {
-    target.setRangeText(
-      "",
-      start,
-      start === end ? Math.min(end + 1, target.value.length) : end,
-      "end",
-    );
+    if (start === end && end === target.value.length) {
+      return;
+    }
+
+    target.setRangeText("", start, start === end ? end + 1 : end, "end");
     inputType = "deleteContentForward";
   } else if (
     key === "Enter" &&
@@ -67,9 +66,9 @@ const updateTextControl = (
     let nextPosition: number;
 
     if (key === "ArrowLeft") {
-      nextPosition = Math.max(0, start - 1);
+      nextPosition = start === end ? Math.max(0, start - 1) : start;
     } else if (key === "ArrowRight") {
-      nextPosition = Math.min(target.value.length, end + 1);
+      nextPosition = start === end ? Math.min(target.value.length, end + 1) : end;
     } else if (key === "Home") {
       nextPosition = 0;
     } else if (key === "End") {
