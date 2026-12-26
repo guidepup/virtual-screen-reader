@@ -2,37 +2,37 @@
 
 ## ACCNAME 1.2
 
-https://w3c.github.io/aria/accname/
+https://www.w3.org/TR/accname-1.2/
 
 ### Requirements
 
 #### Conformance
 
-https://w3c.github.io/aria/accname/#conformance
+https://www.w3.org/TR/accname-1.2/#conformance
 
 > Normative sections provide requirements that authors, user agents and assistive technologies MUST follow for an implementation to conform to this specification.
 
 ## CORE-AAM 1.2
 
-https://w3c.github.io/aria/core-aam/
+https://www.w3.org/TR/core-aam-1.2/
 
 ### Requirements
 
 #### Conformance
 
-https://w3c.github.io/aria/core-aam/#conformance
+https://www.w3.org/TR/core-aam-1.2/#conformance
 
 > Normative sections provide requirements that user agents and assistive technologies MUST follow for an implementation to conform to this specification.
 
 #### Reverse Relations
 
-https://w3c.github.io/aria/core-aam/#mapping_additional_relations_reverse_relations
+https://www.w3.org/TR/core-aam-1.2/#mapping_additional_relations_reverse_relations
 
 > Assistive technology SHOULD provide such a method.
 
 #### ariaNotify
 
-https://w3c.github.io/aria/core-aam/#ariaNotify
+https://www.w3.org/TR/core-aam-1.2/#ariaNotify
 
 > Assistive technologies MUST determine the language of the announcement by taking the first valid BCP 47 language tag from the following sources:
 >
@@ -44,55 +44,55 @@ https://w3c.github.io/aria/core-aam/#ariaNotify
 
 ## DPUB-AAM 1.1
 
-https://w3c.github.io/aria/dpub-aam/
+https://www.w3.org/TR/dpub-aam-1.1/
 
 ### Requirements
 
 #### Conformance
 
-https://w3c.github.io/aria/dpub-aam/#conformance
+https://www.w3.org/TR/dpub-aam-1.1/#conformance
 
 > Normative sections provide requirements that user agents and assistive technologies MUST follow for an implementation to conform to this specification.
 
 ## DPUB-ARIA 1.1
 
-https://w3c.github.io/dpub-aria/
+https://www.w3.org/TR/dpub-aria-1.1/
 
 ### Requirements
 
 #### Conformance
 
-https://w3c.github.io/dpub-aria/#conformance
+https://www.w3.org/TR/dpub-aria-1.1/#conformance
 
 > Normative sections provide requirements that authors, user agents and assistive technologies MUST follow for an implementation to conform to this specification.
 
 #### doc-pagefooter (role)
 
-https://w3c.github.io/dpub-aria/#doc-pagefooter
+https://www.w3.org/TR/dpub-aria-1.1/#doc-pagefooter
 
 > Assistive technologies MAY allow the user to read the document content continuously without interruption from the page footer.
 
 #### doc-pageheader (role)
 
-https://w3c.github.io/dpub-aria/#doc-pageheader
+https://www.w3.org/TR/dpub-aria-1.1/#doc-pageheader
 
 > Assistive technologies MAY allow the user to read the document content continuously without interruption from the page header.
 
 ## GRAPHICS-AAM 1.0
 
-https://w3c.github.io/aria/graphics-aam/
+https://www.w3.org/TR/graphics-aam-1.0/
 
 ### Requirements
 
 #### Conformance
 
-https://w3c.github.io/aria/graphics-aam/#conformance
+https://www.w3.org/TR/graphics-aam-1.0/#conformance
 
 > Normative sections provide requirements that user agents and assistive technologies MUST follow for an implementation to conform to this specification.
 
 ## GRAPHICS-ARIA 1.0
 
-https://w3c.github.io/graphics-aria/
+https://www.w3.org/TR/graphics-aria-1.0/
 
 ### Requirements
 
@@ -118,19 +118,19 @@ https://www.w3.org/TR/graphics-aria-1.0/#graphics-object
 
 ## HTML-AAM 1.0
 
-https://w3c.github.io/aria/html-aam/
+https://www.w3.org/TR/html-aam-1.0/
 
 ### Requirements
 
 #### Conformance
 
-https://w3c.github.io/aria/html-aam/#conformance
+https://www.w3.org/TR/html-aam-1.0/#conformance
 
 > Normative sections provide requirements that user agents and assistive technologies MUST follow for an implementation to conform to this specification.
 
 #### sectionfooter (role)
 
-https://w3c.github.io/aria/html-aam/#el-footer
+https://www.w3.org/TR/html-aam-1.0/#el-footer
 
 > Assistive technology MAY not expose the sectionfooter role if the element:
 >
@@ -140,7 +140,7 @@ https://w3c.github.io/aria/html-aam/#el-footer
 
 #### sectionheader (role)
 
-https://w3c.github.io/aria/html-aam/#el-header
+https://www.w3.org/TR/html-aam-1.0/#el-header
 
 > Assistive technology MAY not expose the sectionheader role if the element:
 >
@@ -150,65 +150,65 @@ https://w3c.github.io/aria/html-aam/#el-header
 
 ## SVG-AAM 1.0
 
-https://w3c.github.io/aria/svg-aam/
+https://www.w3.org/TR/svg-aam-1.0/
 
 ## WAI-ARIA 1.3
 
-https://w3c.github.io/aria/
+https://www.w3.org/TR/wai-aria-1.3/
 
 ### Requirements
 
 #### Conformance
 
-https://w3c.github.io/aria/#conformance
+https://www.w3.org/TR/wai-aria-1.3/#conformance
 
 > Normative sections provide requirements that authors, user agents and assistive technologies MUST follow for an implementation to conform to this specification.
 
 #### application (role)
 
-https://w3c.github.io/aria/#application
+https://www.w3.org/TR/wai-aria-1.3/#application
 
 > When a user navigates into an element with role application, assistive technologies that intercept standard input events SHOULD switch to a mode that passes most or all standard input events through to the web application.
 
 #### article (role)
 
-https://w3c.github.io/aria/#article
+https://www.w3.org/TR/wai-aria-1.3/#article
 
 > When the user navigates to an element assigned the role of article, assistive technologies that typically intercept standard keyboard events SHOULD switch to document browsing mode, as opposed to passing keyboard events through to the web application.
 
 #### banner (role)
 
-https://w3c.github.io/aria/#banner
+https://www.w3.org/TR/wai-aria-1.3/#banner
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role banner.
 
 #### complementary (role)
 
-https://w3c.github.io/aria/#complementary
+https://www.w3.org/TR/wai-aria-1.3/#complementary
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role complementary.
 
 #### contentinfo (role)
 
-https://w3c.github.io/aria/#contentinfo
+https://www.w3.org/TR/wai-aria-1.3/#contentinfo
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role contentinfo.
 
 #### dialog (role)
 
-https://w3c.github.io/aria/#dialog
+https://www.w3.org/TR/wai-aria-1.3/#dialog
 
 > Assistive technology SHOULD give precedence to exposing author defined dialog accessible descriptions when a dialog is invoked and user focus is moved to a descendant of the dialog element.
 
 #### document (role)
 
-https://w3c.github.io/aria/#document
+https://www.w3.org/TR/wai-aria-1.3/#document
 
 > When user agent focus moves to an element assigned the role of document, assistive technologies having a reading mode for browsing static content MAY switch to that reading mode and intercept standard input events, such as Up or Down arrow keyboard events, to control the reading cursor.
 
 #### feed (role)
 
-https://w3c.github.io/aria/#feed
+https://www.w3.org/TR/wai-aria-1.3/#feed
 
 > When an assistive technology reading cursor moves from one article to another, assistive technologies SHOULD set user agent focus on the article that contains the reading cursor.
 >
@@ -216,61 +216,61 @@ https://w3c.github.io/aria/#feed
 
 #### figure (role)
 
-https://w3c.github.io/aria/#figure
+https://www.w3.org/TR/wai-aria-1.3/#figure
 
 > Assistive technologies SHOULD enable users to quickly navigate to figures.
 
 #### form (role)
 
-https://w3c.github.io/aria/#form
+https://www.w3.org/TR/wai-aria-1.3/#form
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role form.
 
 #### landmark (role)
 
-https://w3c.github.io/aria/#landmark
+https://www.w3.org/TR/wai-aria-1.3/#landmark
 
 > Assistive technologies SHOULD enable users to quickly navigate to landmark regions.
 
 #### main (role)
 
-https://w3c.github.io/aria/#main
+https://www.w3.org/TR/wai-aria-1.3/#main
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role main.
 
 #### navigation (role)
 
-https://w3c.github.io/aria/#navigation
+https://www.w3.org/TR/wai-aria-1.3/#navigation
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role navigation.
 
 #### region (role)
 
-https://w3c.github.io/aria/#region
+https://www.w3.org/TR/wai-aria-1.3/#region
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role region.
 
 #### search (role)
 
-https://w3c.github.io/aria/#search
+https://www.w3.org/TR/wai-aria-1.3/#search
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role search.
 
 #### status (role)
 
-https://w3c.github.io/aria/#status
+https://www.w3.org/TR/wai-aria-1.3/#status
 
 > Assistive technologies MAY reserve some cells of a Braille display to render the status.
 
 #### widget (role)
 
-https://w3c.github.io/aria/#widget
+https://www.w3.org/TR/wai-aria-1.3/#widget
 
 > When the user navigates an element assigned any of the non-abstract subclass roles of widget, assistive technologies that typically intercept standard keyboard events SHOULD switch to an application browsing mode, and pass keyboard events through to the web application.
 
 #### aria-braillelabel
 
-https://w3c.github.io/aria/#aria-braillelabel
+https://www.w3.org/TR/wai-aria-1.3/#aria-braillelabel
 
 > Assistive technologies SHOULD use the value of aria-braillelabel when presenting the accessible name of an element in Braille, but SHOULD NOT change other functionality. For example, an assistive technology that provides aural rendering SHOULD use the accessible name.
 >
@@ -281,7 +281,7 @@ https://w3c.github.io/aria/#aria-braillelabel
 
 #### aria-brailleroledescription
 
-https://w3c.github.io/aria/#aria-brailleroledescription
+https://www.w3.org/TR/wai-aria-1.3/#aria-brailleroledescription
 
 > Assistive technologies SHOULD use the value of aria-brailleroledescription when presenting the role of an element in Braille, but SHOULD NOT change other functionality based on the role of an element that has a value for aria-brailleroledescription.
 >
@@ -292,7 +292,7 @@ https://w3c.github.io/aria/#aria-brailleroledescription
 
 #### aria-flowto
 
-https://w3c.github.io/aria/#aria-flowto
+https://www.w3.org/TR/wai-aria-1.3/#aria-flowto
 
 > When aria-flowto has a single ID reference, it allows assistive technologies to, at the user's request, forego normal document reading order and go to the targeted object. However, when aria-flowto is provided with multiple ID references, assistive technologies SHOULD present the referenced elements as path choices.
 >
@@ -300,13 +300,13 @@ https://w3c.github.io/aria/#aria-flowto
 
 #### aria-haspopup
 
-https://w3c.github.io/aria/#aria-haspopup
+https://www.w3.org/TR/wai-aria-1.3/#aria-haspopup
 
 > Assistive technologies SHOULD NOT expose the aria-haspopup property if it has a value of false.
 
 #### aria-live
 
-https://w3c.github.io/aria/#aria-live
+https://www.w3.org/TR/wai-aria-1.3/#aria-live
 
 > When live regions are marked as polite, assistive technologies SHOULD announce updates at the next graceful opportunity, such as at the end of speaking the current sentence or when the user pauses typing.
 >
@@ -314,7 +314,7 @@ https://w3c.github.io/aria/#aria-live
 
 #### aria-modal
 
-https://w3c.github.io/aria/#aria-modal
+https://www.w3.org/TR/wai-aria-1.3/#aria-modal
 
 > When a modal element is displayed, assistive technologies SHOULD navigate to the element unless focus has explicitly been set elsewhere.
 >
@@ -322,13 +322,13 @@ https://w3c.github.io/aria/#aria-modal
 
 #### aria-roledescription
 
-https://w3c.github.io/aria/#aria-roledescription
+https://www.w3.org/TR/wai-aria-1.3/#aria-roledescription
 
 > Assistive technologies SHOULD use the value of aria-roledescription when presenting the role of an element, but SHOULD NOT change other functionality based on the role of an element that has a value for aria-roledescription. For example, an assistive technology that provides functions for navigating to the next region or button SHOULD allow those functions to navigate to regions and buttons that have an aria-roledescription.
 
 #### aria-valuenow
 
-https://w3c.github.io/aria/#aria-valuenow
+https://www.w3.org/TR/wai-aria-1.3/#aria-valuenow
 
 > For progressbar elements and scrollbar elements, assistive technologies SHOULD render the value to users as a percent, calculated as a position on the range from aria-valuemin to aria-valuemax if both are defined, otherwise the actual value with a percent indicator.
 >
@@ -336,6 +336,6 @@ https://w3c.github.io/aria/#aria-valuenow
 
 #### aria-valuetext
 
-https://w3c.github.io/aria/#aria-valuetext
+https://www.w3.org/TR/wai-aria-1.3/#aria-valuetext
 
 > If aria-valuetext is specified, assistive technologies SHOULD render that value instead of the value of aria-valuenow.
