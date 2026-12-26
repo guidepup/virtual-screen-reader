@@ -380,10 +380,7 @@ export class Virtual {
 
     this.#activeModalDialogs = activeModalDialogs;
 
-    if (
-      focusChangePending ||
-      newlyDisplayedModalNodes.length !== 1
-    ) {
+    if (focusChangePending || !newlyDisplayedModalNodes.length) {
       return;
     }
 
