@@ -253,6 +253,7 @@ export class Virtual {
   #pendingFocusChanges = 0;
   #focusChangeVersion = 0;
   #isHandlingModalDialogChanges = false;
+  #hasPendingModalDialogChanges = false;
   #activeModalDialogs = new Set<HTMLElement>();
 
   #checkContainer() {
@@ -364,6 +365,7 @@ export class Virtual {
 
   async #handleModalDialogChanges() {
     if (this.#isHandlingModalDialogChanges) {
+      this.#hasPendingModalDialogChanges = true;
       return;
     }
 
@@ -416,6 +418,11 @@ export class Virtual {
       this.#updateState(modalNode);
     } finally {
       this.#isHandlingModalDialogChanges = false;
+
+      if (this.#hasPendingModalDialogChanges) {
+        this.#hasPendingModalDialogChanges = false;
+        this.#handleModalDialogChanges();
+      }
     }
   }
 
@@ -795,12 +802,21 @@ export class Virtual {
       return;
     }
 
+    this.#activeModalDialogs = new Set(
+      tree
+        .filter(
+          ({ node, parentDialog }) =>
+            node === parentDialog &&
+            parentDialog?.getAttribute("aria-modal") === "true",
+        )
+        .map(({ node }) => node as HTMLElement),
+    );
+
     this.#boundHandleFocusChange = this.#handleFocusChange.bind(this);
 
     this.#container.addEventListener("focusin", this.#boundHandleFocusChange);
 
     this.#updateState(tree[0]);
-    this.#handleModalDialogChanges();
 
     return;
   }
