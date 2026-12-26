@@ -251,6 +251,7 @@ export class Virtual {
   #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
   #pendingFocusChanges = 0;
+  #focusChangeVersion = 0;
   #activeModalDialogs = new Set<HTMLElement>();
 
   #checkContainer() {
@@ -361,9 +362,13 @@ export class Virtual {
   }
 
   async #handleModalDialogChanges() {
+    const focusChangeVersion = this.#focusChangeVersion;
+
     await tick();
 
-    const focusChangePending = this.#pendingFocusChanges > 0;
+    const focusChangePending =
+      this.#pendingFocusChanges > 0 ||
+      this.#focusChangeVersion !== focusChangeVersion;
     const tree = this.#getAccessibilityTree();
     const modalNodes = tree.filter(
       ({ node, parentDialog }) =>
@@ -408,6 +413,7 @@ export class Virtual {
     }
 
     this.#pendingFocusChanges++;
+    this.#focusChangeVersion++;
 
     try {
       await tick();
