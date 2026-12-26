@@ -1,46 +1,50 @@
 DIR: accname
 
-aria-owns.html: [fail, upstream issue with dom-accessibility-api package]
+aria-owns.html:
+  "Computed name of parent heading excludes content relocated by aria-owns":
+    [fail, upstream issue with dom-accessibility-api package]
+  "Ignore aria-owns when it targets an element with an ancestor that is hidden from all users":
+    [fail, upstream issue with dom-accessibility-api package]
 manual/description_from_content_of_describedby_element-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_file-label-inline-block-elements-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_file-label-inline-block-styles-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_552-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_553-manual.html:
-  [timeout, upstream issue w  ith dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_659-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_660-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_661-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_662-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_663a-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_753-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_754-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_755-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_756-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_757-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_758-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_759-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_760-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_761-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 manual/name_test_case_762-manual.html:
-  [timeout, upstream issue with dom-accessibility-api package]
+  [fail, upstream issue with dom-accessibility-api package]
 
 name/comp_embedded_control.html:
   "checkbox label with embedded combobox (span)":
@@ -52,16 +56,6 @@ name/comp_hidden_not_referenced.html:
     [fail, upstream issue with dom-accessibility-api package]
 name/comp_label.html:
   "label valid on math element": [fail, upstream issue with jsdom package]
-  "aria-label undefined on img w/ alt":
-    [fail, upstream issue with dom-accessibility-api package]
-  "aria-label undefined on img w/o alt":
-    [fail, upstream issue with dom-accessibility-api package]
-  "aria-label undefined on img w/ empty alt":
-    [fail, upstream issue with dom-accessibility-api package]
-  "aria-label undefined on img w/o alt but w/ title":
-    [fail, upstream issue with dom-accessibility-api package]
-  "aria-label undefined on img w/ empty alt but w/ title":
-    [fail, upstream issue with dom-accessibility-api package]
   "button's hidden referenced name (display:none) supercedes aria-label":
     [fail, upstream issue with dom-accessibility-api package]
   "button's hidden referenced name (visibility:hidden) supercedes aria-label":
@@ -142,10 +136,6 @@ name/comp_name_from_content.html:
     [fail, upstream issue with dom-accessibility-api package]
   "link name from fallback content mixing attr() and strings with ::before and ::after":
     [fail, upstream issue with dom-accessibility-api package]
-  "heading with link referencing image using aria-labelledby, that in turn references text element via aria-labelledby":
-    [fail, upstream issue with dom-accessibility-api package]
-  "heading with link referencing image using aria-labelledby, that in turn references itself and another element via aria-labelledby":
-    [fail, upstream issue with dom-accessibility-api package]
   "button name from content for each child (no space, inline)":
     [fail, upstream issue with dom-accessibility-api package]
   "heading name from content for each child (no space, inline)":
@@ -156,6 +146,13 @@ name/comp_name_from_content_alt_counter_invalidation.html:
   [fail, upstream issue with dom-accessibility-api package]
 name/comp_name_from_content_alt_counter_multi_instance.html:
   [fail, upstream issue with dom-accessibility-api package]
+name/comp_name_from_content_display_contents.html:
+  "name from content of a display: contents shadow host, with a node assigned to a slot":
+    [fail, upstream issue with dom-accessibility-api package]
+  "name from content of a display: contents shadow host, with the fallback content of a slot":
+    [fail, upstream issue with dom-accessibility-api package]
+  "name from content of a display: contents shadow host, with a child that is not assigned to a slot":
+    [fail, upstream issue with dom-accessibility-api package]
 name/comp_text_node.html:
   "span[role=button] with text/element/text nodes, no space":
     [fail, upstream issue with dom-accessibility-api package]
@@ -210,216 +207,231 @@ arianotify/*:
 manual/aria-braillelabel-manual.html: [skip, not supported]
 manual/aria-brailleroledescription-manual.html: [skip, not supported]
 manual/aria-busy_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-checked_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-current_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/aria-current_with_unrecognized_value-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-disabled_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-dropeffect_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-expanded_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-grabbed_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-hidden_true_when_element_is_focused_or_fires_event-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-invalid_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/aria-placeholder-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings do not reflect WAI-ARIA and screen readers,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-pressed_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
+manual/aria-readonly_is_unspecified_on_gridcell-manual.html:
+  [fail, implicit readonly inheritance from grid not implemented]
+manual/aria-readonly_true_on_checkbox-manual.html:
+  [fail, ATK removes STATE_CHECKABLE when readonly]
+manual/aria-readonly_true_on_radiogroup-manual.html:
+  [fail, ATK removes STATE_CHECKABLE when readonly]
 manual/aria-readonly_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-required_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-setsize_-1-manual.html:
   [
     skip,
     targets accessibility APIs whose mappings do not reflect WAI-ARIA and screen readers,
   ]
 manual/aria-valuenow_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-valuetext_value_changes-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/combobox-value-calculation-manual.html:
-  [skip, value taken from text content not implemented]
-manual/exclude_element_hidden_with_*:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/generic_roledescription_prohibited-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/grid-level-not-supported-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/heading-no-level-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/include_element_*:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/math_role_children_are_not_presentational-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/none_used_on_*:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/presentation_used_on_*:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/progressbar-no-min-or-max-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
-manual/tablist-level-not-supported-manual.html:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+  [skip, tests OS accessibility events not applicable to virtual-screen-reader]
+manual/none_used_on_table_element_with_td_children-manual.html:
+  [fail, presentational table td with aria-label retains implicit cell role]
+manual/presentation_used_on_table_element_with_td_children-manual.html:
+  [fail, presentational table td with aria-label retains implicit cell role]
 
 ---
 DIR: dpub-aam
-
-manual/*:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
 
 # ---
 # these are currently DOM query tests
 # DIR: dpub-aria
 
-# ---
-# targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-# DIR: graphics-aam
-
+---
+DIR: graphics-aam
 ---
 DIR: graphics-aria
 ---
 DIR: html-aam
 
 accname-computation-by-element/area.html:
-  [fail, upstream issue with dom-accessibility-api package]
+  "area expecting name from empty alt":
+    [fail, upstream issue with dom-accessibility-api package]
+  "area expecting name from title":
+    [fail, upstream issue with dom-accessibility-api package]
+  "area expecting name to be empty":
+    [fail, upstream issue with dom-accessibility-api package]
 accname-computation-by-element/img.html:
-  [fail, upstream issue with dom-accessibility-api package]
+  "img expecting name from ancestor figure figcaption":
+    [fail, upstream issue with dom-accessibility-api package]
 accname-computation-by-element/input-button-submit-reset.html:
-  [fail, upstream issue with dom-accessibility-api package]
+  'input[type="button"] expecting name from 2 labels':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="button"] expecting name from 1 label':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="button"] expecting name from encapsulating label':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="submit"] expecting name from 2 labels':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="submit"] expecting name from 1 label':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="submit"] expecting name from encapsulating label':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="reset"] expecting name from 2 labels':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="reset"] expecting name from 1 label':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="reset"] expecting name from encapsulating label':
+    [fail, upstream issue with dom-accessibility-api package]
 accname-computation-by-element/input-image.html:
-  [fail, upstream issue with dom-accessibility-api package]
+  'input[type="image"] expecting name from empty alt':
+    [fail, upstream issue with dom-accessibility-api package]
 accname-computation-by-element/inputs-with-placeholders.html:
-  [fail, upstream issue with dom-accessibility-api package]
+  'input[type="email"] expecting name from placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="email"] expecting name from aria-placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="number"] expecting name from placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="number"] expecting name from aria-placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="password"] expecting name from placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="password"] expecting name from aria-placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="search"] expecting name from placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="search"] expecting name from aria-placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="tel"] expecting name from placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="tel"] expecting name from aria-placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="text"] expecting name from placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="text"] expecting name from aria-placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="url"] expecting name from placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  'input[type="url"] expecting name from aria-placeholder':
+    [fail, upstream issue with dom-accessibility-api package]
+  "textarea expecting name from placeholder":
+    [fail, upstream issue with dom-accessibility-api package]
+  "textarea expecting name from aria-placeholder":
+    [fail, upstream issue with dom-accessibility-api package]
 accname-computation-by-element/phrasing-elements.html:
-  [fail, upstream issue with dom-accessibility-api package]
+  "rp expecting name from 2 aria-labelledby refs":
+    [fail, upstream issue with dom-accessibility-api package]
+  "rp expecting name from 1 aria-labelledby ref":
+    [fail, upstream issue with dom-accessibility-api package]
+  "rp expecting name from aria-label":
+    [fail, upstream issue with dom-accessibility-api package]
+  "rp expecting name from title":
+    [fail, upstream issue with dom-accessibility-api package]
 accname-computation-by-element/section-and-grouping-elements.html:
-  [fail, upstream issue with dom-accessibility-api package]
-hidden-names.html: [fail, upstream issue with dom-accessibility-api package]
+  "dialog expecting name from 2 aria-labelledby refs":
+    [fail, upstream issue with dom-accessibility-api package]
+  "dialog expecting name from 1 aria-labelledby ref":
+    [fail, upstream issue with dom-accessibility-api package]
+  "dialog expecting name from aria-label":
+    [fail, upstream issue with dom-accessibility-api package]
+  "dialog expecting name from title":
+    [fail, upstream issue with dom-accessibility-api package]
+hidden-names.html:
+  "Table with two captions, the first hidden":
+    [fail, upstream issue with dom-accessibility-api package]
+  "Fieldset with two legends, the first hidden":
+    [fail, upstream issue with dom-accessibility-api package]
+roles-dynamic-switch.window.html:
+  [fail, upstream issue with html-aria package] # https://github.com/drwpow/html-aria/issues/70
 roles.html:
-  "el-aside-in-section-aria-labelledby-empty":
-    [fail, upstream issue with html-aria package]
-  "el-aside-in-section-aria-labelledby-whitespace":
-    [fail, upstream issue with html-aria package]
-  "el-aside-in-section-title-whitespace":
-    [fail, upstream issue with html-aria package]
-  "el-img-empty-alt-aria-labelledby-non-existing":
-    [fail, upstream issue with html-aria package]
-  "el-img-empty-alt-aria-labelledby-empty":
-    [fail, upstream issue with html-aria package]
-  "el-img-empty-alt-aria-labelledby-whitespace":
-    [fail, upstream issue with html-aria package]
   "el-input-checkbox-switch": [fail] # https://github.com/drwpow/html-aria/issues/70
-  "el-section-aria-labelledby-non-existing":
-    [fail, upstream issue with html-aria package]
-  "el-section-aria-labelledby-empty":
-    [fail, upstream issue with html-aria package]
-  "el-section-aria-labelledby-whitespace":
-    [fail, upstream issue with html-aria package]
-  "el-section-title-whitespace": [fail, upstream issue with html-aria package]
 
 ---
 DIR: svg-aam
 
 name/comp_host_language_label.html:
-  [fail, upstream issue with dom-accessibility-api package]
+  "circle > title":
+    [fail, upstream issue with dom-accessibility-api package]
+  "rect > title":
+    [fail, upstream issue with dom-accessibility-api package]
+  "polygon > title":
+    [fail, upstream issue with dom-accessibility-api package]
+  "g > title":
+    [fail, upstream issue with dom-accessibility-api package]
+  "[xlink:title][href] > circle":
+    [fail, upstream issue with dom-accessibility-api package]
+  "[xlink:title][href] > rect":
+    [fail, upstream issue with dom-accessibility-api package]
+  "[xlink:title][href] > polygon":
+    [fail, upstream issue with dom-accessibility-api package]
+  "[xlink:title][href] > g":
+    [fail, upstream issue with dom-accessibility-api package]
+  "[xlink:title][xlink:href] > circle":
+    [fail, upstream issue with dom-accessibility-api package]
+  "[xlink:title][xlink:href] > rect":
+    [fail, upstream issue with dom-accessibility-api package]
+  "[xlink:title][xlink:href] > polygon":
+    [fail, upstream issue with dom-accessibility-api package]
+  "[xlink:title][xlink:href] > g":
+    [fail, upstream issue with dom-accessibility-api package]
 name/comp_labelledby.html:
-  [fail, upstream issue with dom-accessibility-api package]
+  '[aria-labelledby="{[aria-label]} {[xlink:title]} {* > [title]}"] > g':
+    [fail, upstream issue with dom-accessibility-api package]
 
 ---
 DIR: wai-aria
 
 idlharness.window.html: [skip, out of scope]
-manual/*:
-  [
-    skip,
-    targets accessibility APIs whose mappings have not been implemented in this test suite yet,
-  ]
+manual/button_haspopup_emptystring-manual.html:
+  [fail, aria-haspopup false/empty not exposed per WAI-ARIA]
+manual/button_haspopup_foo-manual.html:
+  [fail, aria-haspopup unrecognized value not exposed as false]
+manual/checkbox_readonly_true-manual.html:
+  [fail, ATK removes STATE_CHECKABLE when readonly]
+manual/columnheader_selected_true_not_automatically_propagated-manual.html:
+  [fail, implicit selectable state on gridcell not implemented]
+manual/combobox_orientation_horizontal-manual.html:
+  [fail, aria-orientation not supported on combobox in html-aria]
+manual/combobox_orientation_vertical-manual.html:
+  [fail, aria-orientation not supported on combobox in html-aria]
+manual/grid_aria-readonly_true_automatically_propagated-manual.html:
+  [fail, implicit readonly inheritance from grid not implemented]
+manual/menuitemcheckbox_readonly_true-manual.html:
+  [fail, aria-readonly not supported on menuitemcheckbox in html-aria]
+manual/menuitemradio_readonly_true-manual.html:
+  [fail, ATK removes STATE_CHECKABLE when readonly]
+manual/rowheader_selected_true_not_automatically_propagated-manual.html:
+  [fail, implicit selectable state on gridcell not implemented]
+manual/scrollbar_all_values_unspecified-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/scrollbar_only_valuenow_unspecified-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/separator_focusable_all_values_unspecified-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/separator_focusable_only_valuenow_unspecified-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/separator_focusable_valuetext-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/separator_unfocusable_valuetext-manual.html:
+  [fail, non-focusable separator exposes aria-valuetext]
+manual/slider_all_values_unspecified-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/slider_only_valuenow_unspecified-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/spinbutton_all_values_unspecified-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/spinbutton_only_aria-valuenow_unspecified-manual.html:
+  [fail, implicit default aria-valuenow not implemented]
+manual/treeitem_selected_undefined-manual.html:
+  [fail, implicit selectable state on treeitem not implemented]

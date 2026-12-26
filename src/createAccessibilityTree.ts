@@ -87,6 +87,24 @@ function addOwnedNodes(
   });
 }
 
+function isElementOrAncestorHidden(element: Element, container: Node): boolean {
+  let current: Element | null = element;
+
+  while (current) {
+    if (isHiddenFromAccessibilityTree(current)) {
+      return true;
+    }
+
+    if (current === container) {
+      break;
+    }
+
+    current = current.parentElement;
+  }
+
+  return false;
+}
+
 function getTreeRelationships(node: Node) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
   const ownedNodes = new Set<Node>();
@@ -100,7 +118,10 @@ function getTreeRelationships(node: Node) {
       addAlternateReadingOrderNodes(element, alternateReadingOrderMap, node);
     }
 
-    if (element.hasAttribute("aria-owns")) {
+    if (
+      element.hasAttribute("aria-owns") &&
+      !isElementOrAncestorHidden(element, node)
+    ) {
       addOwnedNodes(element, ownedNodes, node);
     }
   });
@@ -294,7 +315,7 @@ function growTree(
 export function createAccessibilityTree(
   node: Node | null,
 ): AccessibilityNodeTree | null {
-  if (isHiddenFromAccessibilityTree(node)) {
+  if (!node || isHiddenFromAccessibilityTree(node)) {
     return null;
   }
 

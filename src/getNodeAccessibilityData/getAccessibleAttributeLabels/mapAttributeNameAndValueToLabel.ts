@@ -44,15 +44,29 @@ const ariaPropertyToVirtualLabelMap: Record<
   "aria-colindextext": string("column index"),
   "aria-colspan": integer("column span"),
   "aria-controls": idRefs("control", "controls"), // Handled by virtual.perform()
-  "aria-current": token({
-    page: "current page",
-    step: "current step",
-    location: "current location",
-    date: "current date",
-    time: "current time",
-    true: STATE.CURRENT,
-    false: `not ${STATE.CURRENT}`,
-  }),
+  "aria-current": ({ attributeValue }: MapperArgs) => {
+    if (!attributeValue) {
+      return null;
+    }
+
+    const currentMap: Record<string, string> = {
+      page: "current page",
+      step: "current step",
+      location: "current location",
+      date: "current date",
+      time: "current time",
+      true: STATE.CURRENT,
+      false: `not ${STATE.CURRENT}`,
+    };
+
+    /**
+     * Any value not included in the list of allowed values should be treated by
+     * assistive technologies as if the value true had been provided.
+     *
+     * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-current
+     */
+    return currentMap[attributeValue] ?? STATE.CURRENT;
+  },
   "aria-describedby": null, // Handled by accessible description
   "aria-description": null, // Handled by accessible description
   "aria-details": idRefs("linked details", "linked details", false),
@@ -78,12 +92,26 @@ const ariaPropertyToVirtualLabelMap: Record<
     dialog: "has popup dialog",
   }),
   "aria-hidden": null, // Excluded from accessibility tree
-  "aria-invalid": token({
-    grammar: "grammatical error detected",
-    false: `not ${STATE.INVALID}`,
-    spelling: "spelling error detected",
-    true: STATE.INVALID,
-  }),
+  "aria-invalid": ({ attributeValue }: MapperArgs) => {
+    if (!attributeValue) {
+      return null;
+    }
+
+    const invalidMap: Record<string, string> = {
+      grammar: "grammatical error detected",
+      false: `not ${STATE.INVALID}`,
+      spelling: "spelling error detected",
+      true: STATE.INVALID,
+    };
+
+    /**
+     * Any value not recognized in the list of allowed values MUST be treated by
+     * user agents as if the value true had been provided.
+     *
+     * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-invalid
+     */
+    return invalidMap[attributeValue] ?? STATE.INVALID;
+  },
   "aria-keyshortcuts": string("key shortcuts"),
   "aria-label": null, // Handled by accessible name
   "aria-labelledby": null, // Handled by accessible name
@@ -141,7 +169,7 @@ function state(stateValue: ValueOf<typeof STATE>) {
 function errorMessageIdRefs(
   propertyDescriptionSuffixSingular: string,
   propertyDescriptionSuffixPlural: string,
-  printCount = true
+  printCount = true,
 ) {
   return function mapper({ attributeValue, container, node }: MapperArgs) {
     // TODO: use implicit values for aria-invalid:
@@ -154,7 +182,7 @@ function errorMessageIdRefs(
     return idRefs(
       propertyDescriptionSuffixSingular,
       propertyDescriptionSuffixPlural,
-      printCount
+      printCount,
     )({ attributeValue, container });
   };
 }
@@ -162,14 +190,14 @@ function errorMessageIdRefs(
 function idRefs(
   propertyDescriptionSuffixSingular: string,
   propertyDescriptionSuffixPlural: string,
-  printCount = true
+  printCount = true,
 ) {
   return function mapper({ attributeValue, container }: MapperArgs) {
     const idRefsCount = attributeValue
       .trim()
       .split(" ")
       .filter(
-        (idRef) => !!container && !!getNodeByIdRef({ container, idRef })
+        (idRef) => !!container && !!getNodeByIdRef({ container, idRef }),
       ).length;
 
     if (idRefsCount === 0) {
@@ -202,7 +230,7 @@ function idRef(propertyName: string) {
 
 function tristate(
   stateValue: ValueOf<typeof STATE>,
-  mixedValue: ValueOf<typeof STATE>
+  mixedValue: ValueOf<typeof STATE>,
 ) {
   return function stateMapper({ attributeValue }: MapperArgs) {
     if (attributeValue === "mixed") {

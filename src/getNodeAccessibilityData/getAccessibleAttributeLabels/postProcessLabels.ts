@@ -45,5 +45,15 @@ export const postProcessLabels = ({
     labels["aria-setsize"].label = "set size unknown";
   }
 
+  if (role === "switch" && labels["aria-checked"]?.value === "mixed") {
+    /**
+     * The switch role does not support the value mixed for aria-checked; user
+     * agents MUST treat mixed as false.
+     *
+     * REF: https://www.w3.org/TR/wai-aria-1.2/#switch
+     */
+    labels["aria-checked"] = { label: "not checked", value: "false" };
+  }
+
   return labels;
 };

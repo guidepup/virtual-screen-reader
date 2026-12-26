@@ -31,7 +31,7 @@ function isInClosedDetailsContent(node: Node) {
   return node !== summaryForParentDetails;
 }
 
-export function isHiddenFromAccessibilityTree(node: Node | null): node is null {
+export function isHiddenFromAccessibilityTree(node: Node | null): boolean {
   if (!node) {
     return true;
   }

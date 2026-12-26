@@ -2,6 +2,7 @@ import type {
   AccessibilityNode,
   AccessibilityNodeTree,
 } from "./createAccessibilityTree";
+import type { CachedAttributeLabels } from "./AccessibilityTree";
 import { getAccessibleAttributeLabels } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
 import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
 
@@ -40,6 +41,7 @@ export function flattenTree(
   container: Node,
   tree: AccessibilityNodeTree,
   parentAccessibilityNodeTree: AccessibilityNodeTree | null,
+  labelCache?: WeakMap<AccessibilityNodeTree, CachedAttributeLabels>,
 ): AccessibilityNode[] {
   const flattenedTree: AccessibilityNode[] = [];
   const stack: TraversalFrame[] = [
@@ -72,11 +74,18 @@ export function flattenTree(
     const { children, ...treeNode } = frame.tree;
     treeNode.parentAccessibilityNodeTree = frame.parent;
 
-    const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
-      getAccessibleAttributeLabels({
+    let cachedLabels = labelCache?.get(frame.tree);
+
+    if (!cachedLabels) {
+      cachedLabels = getAccessibleAttributeLabels({
         ...treeNode,
         container,
       });
+      labelCache?.set(frame.tree, cachedLabels);
+    }
+
+    const { accessibleAttributeLabels, accessibleAttributeToLabelMap } =
+      cachedLabels;
 
     const node: AccessibilityNode = {
       ...treeNode,
