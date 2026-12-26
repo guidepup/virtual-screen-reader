@@ -236,6 +236,16 @@ describe("press", () => {
     await virtual.press("ArrowRight");
     expect(input.selectionStart).toBe(3);
 
+    input.setSelectionRange(1, 3);
+    await virtual.press("ArrowLeft");
+    expect(input.selectionStart).toBe(1);
+    expect(input.selectionEnd).toBe(1);
+
+    input.setSelectionRange(1, 3);
+    await virtual.press("ArrowRight");
+    expect(input.selectionStart).toBe(3);
+    expect(input.selectionEnd).toBe(3);
+
     await virtual.press("Alt+ArrowLeft");
     await virtual.press("Meta+ArrowRight");
     expect(input).toHaveValue("ell");
