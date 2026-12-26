@@ -25,6 +25,48 @@ describe("custom user event", () => {
     expect(document.activeElement).toBe(document.querySelector("button"));
   });
 
+  it("should accept the raw user-event export", async () => {
+    const container = document.body;
+    const button = document.querySelector("button")!;
+
+    await virtual.start({ container, userEvent });
+
+    while ((await virtual.itemText()) !== "Click me") {
+      await virtual.next();
+    }
+
+    await virtual.act();
+
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("should not retain a custom implementation when restarted without one", async () => {
+    const container = document.body;
+    const customClick = jest.fn<Promise<void>, [Element]>().mockResolvedValue(undefined);
+    const interactions = {
+      click: customClick,
+      keyboard: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
+      pointer: jest
+        .fn<Promise<void>, [{ target?: Element; keys?: string }[]]>()
+        .mockResolvedValue(undefined),
+      type: jest.fn<Promise<void>, [Element, string]>().mockResolvedValue(undefined),
+    };
+
+    await virtual.start({ container, userEvent: interactions });
+    await virtual.stop();
+
+    await virtual.start({ container });
+
+    while ((await virtual.itemText()) !== "Click me") {
+      await virtual.next();
+    }
+
+    await virtual.act();
+
+    expect(document.activeElement).toBe(document.querySelector("button"));
+    expect(customClick).not.toHaveBeenCalled();
+  });
+
   it("should use a custom implementation for each required interaction", async () => {
     const container = document.body;
     const target = document.querySelector("button")!;
