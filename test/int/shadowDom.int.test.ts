@@ -333,15 +333,15 @@ describe("Shadow DOM", () => {
 
     await waitFor(async () => {
       await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toContain("First label");
+      expect(await virtual.lastSpokenPhrase()).toContain("First description");
     });
-    expect(await virtual.lastSpokenPhrase()).toContain("First description");
+    expect(await virtual.lastSpokenPhrase()).toContain("First label");
 
     await waitFor(async () => {
       await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toContain("Second label");
+      expect(await virtual.lastSpokenPhrase()).toContain("Second description");
     });
-    expect(await virtual.lastSpokenPhrase()).toContain("Second description");
+    expect(await virtual.lastSpokenPhrase()).toContain("Second label");
   });
 
   it("should update the composed tree when a node is reassigned between slots", async () => {
