@@ -231,10 +231,12 @@ describe("Shadow DOM", () => {
     `;
     document.body.appendChild(host);
 
-    await waitFor(async () => {
-      await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toBe("button, Initial");
-    });
+    // Let the mutation observer register the newly inserted shadow root before
+    // advancing the virtual cursor. Keep navigation outside waitFor so retries
+    // cannot advance the cursor multiple times.
+    await Promise.resolve();
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Initial");
 
     shadow.getElementById("live")!.textContent = "Loaded";
     shadow.getElementById("btn")!.textContent = "Updated";
@@ -413,10 +415,11 @@ describe("Shadow DOM", () => {
     firstShadow.innerHTML = "<button>First instance</button>";
     document.body.appendChild(firstHost);
 
-    await waitFor(async () => {
-      await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toBe("button, First instance");
-    });
+    // Allow the mutation observer to register the new shadow root before
+    // advancing the cursor; waitFor must not repeat state-changing navigation.
+    await Promise.resolve();
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("button, First instance");
 
     firstHost.remove();
 
@@ -425,20 +428,17 @@ describe("Shadow DOM", () => {
     replacementShadow.innerHTML = "<button>Reinserted instance</button>";
     document.body.appendChild(replacementHost);
 
-    await waitFor(async () => {
-      await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toBe("button, Reinserted instance");
-    });
+    await Promise.resolve();
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Reinserted instance");
 
     await virtual.stop();
     replacementShadow.querySelector("button")!.textContent = "After restart";
 
     await virtual.start({ container: document.body });
 
-    await waitFor(async () => {
-      await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toBe("button, After restart");
-    });
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("button, After restart");
   });
 
 });
