@@ -124,7 +124,7 @@ describe("Placeholder Attribute Property", () => {
     await virtual.next();
 
     expect(await virtual.lastSpokenPhrase()).toBe(
-      "combobox, second, has popup listbox, not expanded"
+      "combobox, second, not expanded, has popup listbox"
     );
 
     await virtual.stop();
@@ -163,7 +163,7 @@ describe("Placeholder Attribute Property", () => {
     await virtual.next();
 
     expect(await virtual.lastSpokenPhrase()).toBe(
-      "combobox, has popup listbox, not expanded"
+      "combobox, not expanded, has popup listbox"
     );
 
     await virtual.stop();
@@ -231,7 +231,7 @@ describe("Placeholder Attribute Property", () => {
     await virtual.next();
 
     expect(await virtual.lastSpokenPhrase()).toBe(
-      "combobox, Choose a fruit, Apple, has popup listbox, not expanded"
+      "combobox, Choose a fruit, Apple, not expanded, has popup listbox"
     );
 
     await virtual.stop();
@@ -282,7 +282,7 @@ describe("Placeholder Attribute Property", () => {
     await virtual.next();
 
     expect(await virtual.lastSpokenPhrase()).toBe(
-      "meter, Disk usage:, 0.5, min value 0, max value 1, 0.5"
+      "meter, Disk usage:, 0.5, max value 1, min value 0, 0.5"
     );
 
     await virtual.stop();
@@ -367,7 +367,7 @@ describe("Placeholder Attribute Property", () => {
     await virtual.next();
 
     expect(await virtual.lastSpokenPhrase()).toBe(
-      "meter, Disk usage:, 0, min value 0, max value 1"
+      "meter, Disk usage:, 0, max value 1, min value 0"
     );
 
     await virtual.stop();
@@ -384,7 +384,7 @@ describe("Placeholder Attribute Property", () => {
     await virtual.next();
 
     expect(await virtual.lastSpokenPhrase()).toBe(
-      "meter, Disk usage:, 5, min value 5, max value 5, 5"
+      "meter, Disk usage:, 5, max value 5, min value 5, 5"
     );
 
     await virtual.stop();
@@ -401,7 +401,7 @@ describe("Placeholder Attribute Property", () => {
     await virtual.next();
 
     expect(await virtual.lastSpokenPhrase()).toBe(
-      "meter, Disk usage:, 4, min value 0, max value 10, 4"
+      "meter, Disk usage:, 4, max value 10, min value 0, 4"
     );
 
     await virtual.stop();

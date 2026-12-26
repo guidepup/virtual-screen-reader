@@ -145,6 +145,25 @@ function createJSDOM(urlPrefix, testPath, expectFail) {
     globalThis.Element = window.Element;
     globalThis.document = window.document;
 
+    if (
+      window.HTMLInputElement &&
+      !("switch" in window.HTMLInputElement.prototype)
+    ) {
+      Object.defineProperty(window.HTMLInputElement.prototype, "switch", {
+        get() {
+          return this.hasAttribute("switch");
+        },
+        set(value) {
+          if (value) {
+            this.setAttribute("switch", "");
+          } else {
+            this.removeAttribute("switch");
+          }
+        },
+        configurable: true,
+      });
+    }
+
     return new Promise((resolve, reject) => {
       const errors = [];
 

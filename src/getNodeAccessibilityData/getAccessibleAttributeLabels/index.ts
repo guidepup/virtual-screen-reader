@@ -123,7 +123,11 @@ export const getAccessibleAttributeLabels = ({
     }
   });
 
-  const accessibleAttributeToLabelMap = postProcessLabels({ labels, role });
+  const accessibleAttributeToLabelMap = postProcessLabels({
+    labels,
+    node,
+    role,
+  });
   const accessibleAttributeLabels = Object.values(accessibleAttributeToLabelMap)
     .map(({ label }) => label)
     .filter(Boolean);

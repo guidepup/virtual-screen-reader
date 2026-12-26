@@ -226,12 +226,6 @@ manual/aria-invalid_value_changes-manual.html:
   [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-pressed_value_changes-manual.html:
   [skip, tests OS accessibility events not applicable to virtual-screen-reader]
-manual/aria-readonly_is_unspecified_on_gridcell-manual.html:
-  [fail, implicit readonly inheritance from grid not implemented]
-manual/aria-readonly_true_on_checkbox-manual.html:
-  [fail, ATK removes STATE_CHECKABLE when readonly]
-manual/aria-readonly_true_on_radiogroup-manual.html:
-  [fail, ATK removes STATE_CHECKABLE when readonly]
 manual/aria-readonly_value_changes-manual.html:
   [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-required_value_changes-manual.html:
@@ -245,10 +239,6 @@ manual/aria-valuenow_value_changes-manual.html:
   [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 manual/aria-valuetext_value_changes-manual.html:
   [skip, tests OS accessibility events not applicable to virtual-screen-reader]
-manual/none_used_on_table_element_with_td_children-manual.html:
-  [fail, presentational table td with aria-label retains implicit cell role]
-manual/presentation_used_on_table_element_with_td_children-manual.html:
-  [fail, presentational table td with aria-label retains implicit cell role]
 
 ---
 DIR: dpub-aam
@@ -352,10 +342,6 @@ hidden-names.html:
     [fail, upstream issue with dom-accessibility-api package]
   "Fieldset with two legends, the first hidden":
     [fail, upstream issue with dom-accessibility-api package]
-roles-dynamic-switch.window.html:
-  [fail, upstream issue with html-aria package] # https://github.com/drwpow/html-aria/issues/70
-roles.html:
-  "el-input-checkbox-switch": [fail] # https://github.com/drwpow/html-aria/issues/70
 
 ---
 DIR: svg-aam
@@ -393,45 +379,3 @@ name/comp_labelledby.html:
 DIR: wai-aria
 
 idlharness.window.html: [skip, out of scope]
-manual/button_haspopup_emptystring-manual.html:
-  [fail, aria-haspopup false/empty not exposed per WAI-ARIA]
-manual/button_haspopup_foo-manual.html:
-  [fail, aria-haspopup unrecognized value not exposed as false]
-manual/checkbox_readonly_true-manual.html:
-  [fail, ATK removes STATE_CHECKABLE when readonly]
-manual/columnheader_selected_true_not_automatically_propagated-manual.html:
-  [fail, implicit selectable state on gridcell not implemented]
-manual/combobox_orientation_horizontal-manual.html:
-  [fail, aria-orientation not supported on combobox in html-aria]
-manual/combobox_orientation_vertical-manual.html:
-  [fail, aria-orientation not supported on combobox in html-aria]
-manual/grid_aria-readonly_true_automatically_propagated-manual.html:
-  [fail, implicit readonly inheritance from grid not implemented]
-manual/menuitemcheckbox_readonly_true-manual.html:
-  [fail, aria-readonly not supported on menuitemcheckbox in html-aria]
-manual/menuitemradio_readonly_true-manual.html:
-  [fail, ATK removes STATE_CHECKABLE when readonly]
-manual/rowheader_selected_true_not_automatically_propagated-manual.html:
-  [fail, implicit selectable state on gridcell not implemented]
-manual/scrollbar_all_values_unspecified-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/scrollbar_only_valuenow_unspecified-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/separator_focusable_all_values_unspecified-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/separator_focusable_only_valuenow_unspecified-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/separator_focusable_valuetext-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/separator_unfocusable_valuetext-manual.html:
-  [fail, non-focusable separator exposes aria-valuetext]
-manual/slider_all_values_unspecified-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/slider_only_valuenow_unspecified-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/spinbutton_all_values_unspecified-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/spinbutton_only_aria-valuenow_unspecified-manual.html:
-  [fail, implicit default aria-valuenow not implemented]
-manual/treeitem_selected_undefined-manual.html:
-  [fail, implicit selectable state on treeitem not implemented]

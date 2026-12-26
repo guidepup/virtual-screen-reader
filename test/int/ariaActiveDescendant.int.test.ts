@@ -25,7 +25,7 @@ describe("Aria Active Descendant", () => {
 
     expect(await virtual.spokenPhraseLog()).toEqual([
       "document",
-      "combobox, has popup listbox, not expanded, active descendant California, autocomplete in list, read only",
+      "combobox, not expanded, has popup listbox, active descendant California, autocomplete in list, read only",
     ]);
 
     await virtual.stop();
@@ -50,7 +50,7 @@ describe("Aria Active Descendant", () => {
 
     expect(await virtual.spokenPhraseLog()).toEqual([
       "document",
-      "combobox, has popup listbox, not expanded, autocomplete in list, read only",
+      "combobox, not expanded, has popup listbox, autocomplete in list, read only",
     ]);
 
     await virtual.stop();

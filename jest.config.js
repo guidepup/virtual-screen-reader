@@ -17,6 +17,7 @@ module.exports = {
   setupFilesAfterEnv: ["<rootDir>/test/jest.setup.ts"],
   testPathIgnorePatterns: ["<rootDir>/test/wpt/", "<rootDir>/test/wpt-jsdom/"],
   transform: {
-    "^.+\\.tsx?$": ["ts-jest", { tsconfig: "./tsconfig.test.json" }],
+    "^.+\\.m?[tj]sx?$": ["ts-jest", { tsconfig: "./tsconfig.test.json" }],
   },
+  transformIgnorePatterns: ["/node_modules/(?!html-aria/)"],
 };
