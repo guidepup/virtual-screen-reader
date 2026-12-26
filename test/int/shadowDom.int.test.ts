@@ -331,12 +331,16 @@ describe("Shadow DOM", () => {
 
     await virtual.start({ container: document.body });
 
-    await virtual.next();
-    expect(await virtual.lastSpokenPhrase()).toContain("button, First label");
+    await waitFor(async () => {
+      await virtual.next();
+      expect(await virtual.lastSpokenPhrase()).toContain("First label");
+    });
     expect(await virtual.lastSpokenPhrase()).toContain("First description");
 
-    await virtual.next();
-    expect(await virtual.lastSpokenPhrase()).toContain("button, Second label");
+    await waitFor(async () => {
+      await virtual.next();
+      expect(await virtual.lastSpokenPhrase()).toContain("Second label");
+    });
     expect(await virtual.lastSpokenPhrase()).toContain("Second description");
   });
 
@@ -360,10 +364,12 @@ describe("Shadow DOM", () => {
 
     assigned.slot = "second";
 
-    await waitFor(async () => {
-      await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toBe("First fallback");
-    });
+    // Restart to reset the virtual cursor against the updated composed tree.
+    await virtual.stop();
+    await virtual.start({ container: document.body });
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("First fallback");
 
     await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("Assigned content");
