@@ -16,6 +16,7 @@ import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isFeedRole } from "./isFeedRole";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
+import { TreeBuildContext } from "./treeBuildContext";
 
 export type CachedAttributeLabels = {
   accessibleAttributeLabels: string[];
@@ -157,17 +158,13 @@ export class AccessibilityTree {
     this.#hasAriaOwns = false;
     this.#hasAriaFlowto = false;
 
-    if (isElement(this.#container)) {
-      this.#hasAriaOwns =
-        this.#container.hasAttribute("aria-owns") ||
-        this.#container.querySelector("[aria-owns]") !== null;
-
-      this.#hasAriaFlowto =
-        this.#container.hasAttribute("aria-flowto") ||
-        this.#container.querySelector("[aria-flowto]") !== null;
-    }
-
-    if (this.#hasAriaOwns || this.#hasAriaFlowto) {
+    if (
+      isElement(this.#container) &&
+      (this.#container.hasAttribute("aria-owns") ||
+        this.#container.hasAttribute("aria-flowto"))
+    ) {
+      this.#hasAriaOwns = this.#container.hasAttribute("aria-owns");
+      this.#hasAriaFlowto = this.#container.hasAttribute("aria-flowto");
       this.#rootTree = createAccessibilityTree(this.#container, {
         onShadowRoot: this.#onShadowRoot,
       });
@@ -175,52 +172,64 @@ export class AccessibilityTree {
       return;
     }
 
-    if (isHiddenFromAccessibilityTree(this.#container)) {
-      this.#rootTree = null;
+    const buildContext = new TreeBuildContext(this.#container);
+    let fallbackToCreateTree = false;
 
-      return;
-    }
+    const rootTree = buildContext.run<AccessibilityNodeTree | null>(() => {
+      if (isHiddenFromAccessibilityTree(this.#container, buildContext)) {
+        return null;
+      }
 
-    invalidateNodeByIdRefIndex(this.#container);
+      invalidateNodeByIdRefIndex(this.#container);
 
-    const {
-      accessibleDescription,
-      accessibleName,
-      accessibleValue,
-      allowedAccessibilityChildRoles,
-      busy,
-      childrenPresentational,
-      isInert,
-      role,
-      spokenRole,
-    } = getNodeAccessibilityData({
-      allowedAccessibilityRoles: [],
-      node: this.#container,
-      inheritedImplicitPresentational: false,
-      inheritedImplicitInert: false,
+      const {
+        accessibleDescription,
+        accessibleName,
+        accessibleValue,
+        allowedAccessibilityChildRoles,
+        busy,
+        childrenPresentational,
+        isInert,
+        role,
+        spokenRole,
+      } = getNodeAccessibilityData({
+        allowedAccessibilityRoles: [],
+        context: buildContext,
+        node: this.#container,
+        inheritedImplicitPresentational: false,
+        inheritedImplicitInert: false,
+      });
+
+      const tree: AccessibilityNodeTree = {
+        accessibleDescription,
+        accessibleName,
+        accessibleValue,
+        allowedAccessibilityChildRoles,
+        alternateReadingOrderParents: [],
+        busy,
+        children: [],
+        childrenPresentational,
+        isInert,
+        node: this.#container,
+        parentAccessibilityNodeTree: null,
+        parent: null,
+        parentArticle: null,
+        parentDialog: null,
+        parentFeed: null,
+        role,
+        spokenRole,
+      };
+
+      if (this.#growSubtree(this.#container, tree, null, false, buildContext)) {
+        fallbackToCreateTree = true;
+
+        return null;
+      }
+
+      return tree;
     });
 
-    const rootTree: AccessibilityNodeTree = {
-      accessibleDescription,
-      accessibleName,
-      accessibleValue,
-      allowedAccessibilityChildRoles,
-      alternateReadingOrderParents: [],
-      busy,
-      children: [],
-      childrenPresentational,
-      isInert,
-      node: this.#container,
-      parentAccessibilityNodeTree: null,
-      parent: null,
-      parentArticle: null,
-      parentDialog: null,
-      parentFeed: null,
-      role,
-      spokenRole,
-    };
-
-    if (this.#growSubtree(this.#container, rootTree, null, false)) {
+    if (fallbackToCreateTree) {
       this.#hasAriaOwns = true;
       this.#nodeToTree.clear();
       this.#presentationalNodes.clear();
@@ -236,12 +245,18 @@ export class AccessibilityTree {
     this.#rootTree = rootTree;
   }
 
-  #registerElementRefs(element: Element) {
+  #registerElementRefs(element: Element): boolean {
     const attrs = element.attributes;
     let refs: Set<string> | undefined;
+    let hasOwnsOrFlowto = false;
 
     for (let i = 0; i < attrs.length; i++) {
       const attr = attrs[i];
+
+      if (attr.name === "aria-owns" || attr.name === "aria-flowto") {
+        hasOwnsOrFlowto = true;
+        continue;
+      }
 
       if (!IDREF_ATTRIBUTES.has(attr.name)) {
         continue;
@@ -275,6 +290,8 @@ export class AccessibilityTree {
     if (refs) {
       this.#elementIdRefs.set(element, refs);
     }
+
+    return hasOwnsOrFlowto;
   }
 
   #unregisterElementRefs(element: Element) {
@@ -302,6 +319,7 @@ export class AccessibilityTree {
     startTree: AccessibilityNodeTree,
     startParent: AccessibilityNodeTree | null,
     startIsExplicitPresentational: boolean,
+    buildContext?: TreeBuildContext,
   ): boolean {
     const stack: BuildFrame[] = [
       {
@@ -340,8 +358,8 @@ export class AccessibilityTree {
         this.#nodeToTree.set(frame.node, frame.tree);
       }
 
-      if (isElement(frame.node)) {
-        this.#registerElementRefs(frame.node);
+      if (isElement(frame.node) && this.#registerElementRefs(frame.node)) {
+        return true;
       }
 
       const { parentArticle, parentDialog, parentFeed } =
@@ -370,6 +388,7 @@ export class AccessibilityTree {
             return true;
           }
 
+          buildContext?.addShadowRoot(shadowRoot);
           domChildren = shadowRoot.childNodes;
         } else if (getLocalName(frame.node) === "slot") {
           domChildren = getSlotChildNodes(frame.node as HTMLSlotElement);
@@ -379,7 +398,7 @@ export class AccessibilityTree {
       for (let i = 0; i < domChildren.length; i++) {
         const childNode = domChildren[i];
 
-        if (isHiddenFromAccessibilityTree(childNode)) {
+        if (isHiddenFromAccessibilityTree(childNode, buildContext)) {
           continue;
         }
 
@@ -396,6 +415,7 @@ export class AccessibilityTree {
           spokenRole,
         } = getNodeAccessibilityData({
           allowedAccessibilityRoles: frame.tree.allowedAccessibilityChildRoles,
+          context: buildContext,
           inheritedImplicitInert: frame.tree.isInert,
           inheritedImplicitPresentational: frame.tree.childrenPresentational,
           node: childNode,

@@ -6,6 +6,7 @@ import { getAccessibleValue } from "./getAccessibleValue";
 import { getLocalName } from "../getLocalName";
 import { isDialogRole } from "../isDialogRole";
 import { isElement } from "../isElement";
+import type { TreeBuildContext } from "../treeBuildContext";
 
 const childrenPresentationalRoles = new Set(
   Object.entries(roles)
@@ -90,17 +91,19 @@ const getIsInert = ({
 
 export function getNodeAccessibilityData({
   allowedAccessibilityRoles,
+  context,
   inheritedImplicitInert,
   inheritedImplicitPresentational,
   node,
 }: {
   allowedAccessibilityRoles: string[];
+  context?: TreeBuildContext;
   inheritedImplicitInert: boolean;
   inheritedImplicitPresentational: boolean;
   node: Node;
 }) {
-  const accessibleDescription = getAccessibleDescription(node);
-  const accessibleName = getAccessibleName(node);
+  const accessibleDescription = getAccessibleDescription(node, context);
+  const accessibleName = getAccessibleName(node, context);
   const busy = isElement(node) && node.getAttribute("aria-busy") === "true";
 
   const { explicitRole, implicitRole, role } = getRole({

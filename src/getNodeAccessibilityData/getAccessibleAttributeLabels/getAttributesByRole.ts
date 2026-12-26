@@ -1,5 +1,6 @@
 import { ARIAAttribute, ARIARole, roles } from "html-aria";
 import { globalStatesAndProperties } from "../getRole";
+import { hasAttributeLabelMapper } from "./mapAttributeNameAndValueToLabel";
 
 const ignoreAttributesWithAccessibleValue = new Set(["aria-placeholder"]);
 
@@ -21,7 +22,10 @@ type RoleAttributes = [string, string | null][];
 
 const roleAttributesCache = new Map<
   string,
-  { withAccessibleValue: RoleAttributes; withoutAccessibleValue: RoleAttributes }
+  {
+    withAccessibleValue: RoleAttributes;
+    withoutAccessibleValue: RoleAttributes;
+  }
 >();
 
 function getRoleAttributes(role: string) {
@@ -48,9 +52,11 @@ function getRoleAttributes(role: string) {
       ...supportedAttributes,
       ...(additionalSupportedAttributesMap[role] ?? []),
       ...globalStatesAndProperties,
-    ])
+    ]),
   ).filter(
-    (attribute) => !prohibitedAttributes.includes(attribute as ARIAAttribute)
+    (attribute) =>
+      hasAttributeLabelMapper(attribute) &&
+      !prohibitedAttributes.includes(attribute as ARIAAttribute),
   );
 
   const attributes = uniqueAttributes.map((attribute) => [
@@ -62,7 +68,7 @@ function getRoleAttributes(role: string) {
   ]) as RoleAttributes;
 
   const withAccessibleValue = attributes.filter(
-    ([attribute]) => !ignoreAttributesWithAccessibleValue.has(attribute)
+    ([attribute]) => !ignoreAttributesWithAccessibleValue.has(attribute),
   );
 
   const result = {

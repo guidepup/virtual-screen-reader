@@ -39,48 +39,53 @@ export const getAccessibleAttributeLabels = ({
 
   const labels: AccessibleAttributeToLabelMap = {};
   const attributes = getAttributesByRole({ accessibleValue, role });
+  const hasAnyElementAttributes = node.attributes.length > 0;
 
-  attributes.forEach(([attributeName, implicitAttributeValue]) => {
-    const {
-      label: labelFromHtmlEquivalentAttribute,
-      value: valueFromHtmlEquivalentAttribute,
-    } = getLabelFromHtmlEquivalentAttribute({
-      attributeName,
-      container,
-      node,
-    });
+  for (let i = 0; i < attributes.length; i++) {
+    const [attributeName, implicitAttributeValue] = attributes[i];
 
-    if (labelFromHtmlEquivalentAttribute) {
-      labels[attributeName] = {
+    if (hasAnyElementAttributes) {
+      const {
         label: labelFromHtmlEquivalentAttribute,
         value: valueFromHtmlEquivalentAttribute,
-      };
+      } = getLabelFromHtmlEquivalentAttribute({
+        attributeName,
+        container,
+        node,
+      });
 
-      return;
-    }
-
-    if (node.hasAttribute(attributeName)) {
-      const { label: labelFromAriaAttribute, value: valueFromAriaAttribute } =
-        getLabelFromAriaAttribute({
-          attributeName,
-          container,
-          node,
-        });
-
-      if (labelFromAriaAttribute) {
+      if (labelFromHtmlEquivalentAttribute) {
         labels[attributeName] = {
-          label: labelFromAriaAttribute,
-          value: valueFromAriaAttribute,
+          label: labelFromHtmlEquivalentAttribute,
+          value: valueFromHtmlEquivalentAttribute,
         };
 
-        return;
+        continue;
       }
 
-      if (
-        attributeName === "aria-haspopup" &&
-        valueFromAriaAttribute === "false"
-      ) {
-        return;
+      if (node.hasAttribute(attributeName)) {
+        const { label: labelFromAriaAttribute, value: valueFromAriaAttribute } =
+          getLabelFromAriaAttribute({
+            attributeName,
+            container,
+            node,
+          });
+
+        if (labelFromAriaAttribute) {
+          labels[attributeName] = {
+            label: labelFromAriaAttribute,
+            value: valueFromAriaAttribute,
+          };
+
+          continue;
+        }
+
+        if (
+          attributeName === "aria-haspopup" &&
+          valueFromAriaAttribute === "false"
+        ) {
+          continue;
+        }
       }
     }
 
@@ -101,27 +106,26 @@ export const getAccessibleAttributeLabels = ({
         value: valueFromImplicitHtmlElementValue,
       };
 
-      return;
+      continue;
     }
 
-    const labelFromImplicitAriaAttributeValue = mapAttributeNameAndValueToLabel(
-      {
-        attributeName,
-        attributeValue: implicitAttributeValue,
-        container,
-        node,
-      },
-    );
+    if (implicitAttributeValue !== null) {
+      const labelFromImplicitAriaAttributeValue =
+        mapAttributeNameAndValueToLabel({
+          attributeName,
+          attributeValue: implicitAttributeValue,
+          container,
+          node,
+        });
 
-    if (labelFromImplicitAriaAttributeValue) {
-      labels[attributeName] = {
-        label: labelFromImplicitAriaAttributeValue,
-        value: implicitAttributeValue ?? "",
-      };
-
-      return;
+      if (labelFromImplicitAriaAttributeValue) {
+        labels[attributeName] = {
+          label: labelFromImplicitAriaAttributeValue,
+          value: implicitAttributeValue,
+        };
+      }
     }
-  });
+  }
 
   const accessibleAttributeToLabelMap = postProcessLabels({
     labels,
