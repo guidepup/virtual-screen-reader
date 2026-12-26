@@ -362,8 +362,11 @@ describe("Shadow DOM", () => {
 
     await waitFor(async () => {
       await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toBe("Second fallback");
+      expect(await virtual.lastSpokenPhrase()).toBe("First fallback");
     });
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Assigned content");
   });
 
   it("should follow focus through nested shadow roots to the deepest active element", async () => {
