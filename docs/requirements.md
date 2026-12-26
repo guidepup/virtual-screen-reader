@@ -28,13 +28,17 @@ https://www.w3.org/TR/core-aam-1.2/#conformance
 
 https://www.w3.org/TR/core-aam-1.2/#mapping_additional_relations_reverse_relations
 
-> Assistive technology SHOULD provide such a method.
+> Note that `aria-describedby` may reference structured or interactive information where users would want to be able to navigate to different sections of content. User agents MAY provide a way for the user to navigate to structured information referenced by `aria-describedby` and assistive technology SHOULD provide such a method.
 
 #### ariaNotify
 
 https://www.w3.org/TR/core-aam-1.2/#ariaNotify
 
-> Assistive technologies MUST determine the language of the announcement by taking the first valid BCP 47 language tag from the following sources:
+> To `aria notify` given `node`, `announcement`, and `priority`:
+>
+> **Preconditions:** If `node` is excluded from the accessibility tree, then abort these steps.
+>
+> **Language:** User agents and assistive technologies MUST determine the language of the announcement by taking the first valid BCP 47 language tag from the following sources:
 >
 > 1. The node's nearest ancestor element's `lang` attribute (including node itself).
 > 2. The document element's `lang` attribute (including when called on the document).
@@ -106,15 +110,15 @@ https://www.w3.org/TR/graphics-aria-1.0/#conformance
 
 https://www.w3.org/TR/graphics-aria-1.0/#graphics-document
 
-> Assistive technologies SHOULD take this into consideration when supporting navigation of the graphic.
+> The `graphics-document` may be distinguished from similar roles as follows:
 >
-> Accessibility technologies that re-format or re-style a document SHOULD NOT alter the layout of a graphics-document except in ways that are consistent with the semantic roles and relationships of its content.
+> - Relative to other documents, a `graphics-document` is distinguished by the semantic importance of its visual (usually two-dimensional) representation. User agents and assistive technologies SHOULD take this into consideration when supporting navigation of the graphic.
 
 #### graphics-object (role)
 
 https://www.w3.org/TR/graphics-aria-1.0/#graphics-object
 
-> Assistive technologies SHOULD provide a way for users, particularly non-visual users, to navigate the nested structure of objects in a hierarchical manner, similar to nested lists.
+> Unlike a `graphics-document`, a `graphics-object` need not be self-contained, and it does not establish a new context for navigation. However, user agents and assistive technologies SHOULD provide a way for users, particularly non-visual users, to navigate the nested structure of objects in a hierarchical manner, similar to nested lists.
 
 ## HTML-AAM 1.0
 
@@ -132,7 +136,7 @@ https://www.w3.org/TR/html-aam-1.0/#conformance
 
 https://www.w3.org/TR/html-aam-1.0/#el-footer
 
-> Assistive technology MAY not expose the sectionfooter role if the element:
+> User agents and assistive technology MAY not expose the `sectionfooter` role if the element:
 >
 > - has no accessible name
 > - is not keyboard focusable
@@ -142,7 +146,7 @@ https://www.w3.org/TR/html-aam-1.0/#el-footer
 
 https://www.w3.org/TR/html-aam-1.0/#el-header
 
-> Assistive technology MAY not expose the sectionheader role if the element:
+> User agents and assistive technology MAY not expose the `sectionheader` role if the element:
 >
 > - has no accessible name
 > - is not keyboard focusable
@@ -268,6 +272,26 @@ https://www.w3.org/TR/wai-aria-1.3/#widget
 
 > When the user navigates an element assigned any of the non-abstract subclass roles of widget, assistive technologies that typically intercept standard keyboard events SHOULD switch to an application browsing mode, and pass keyboard events through to the web application.
 
+#### aria-atomic
+
+https://www.w3.org/TR/wai-aria-1.3/#aria-atomic
+
+> Both accessibility APIs and the Document Object Model provide events to allow the assistive technologies to determine changed areas of the document. When the content of a live region changes, user agents SHOULD examine the changed element and traverse the ancestors to find the first element with `aria-atomic` set, and apply the appropriate behavior for the cases below:
+>
+> 1. If none of the ancestors have explicitly set `aria-atomic`, the default is `false`, and assistive technologies will only present the changed node to the user.
+> 2. If `aria-atomic` is explicitly set to `false`, assistive technologies will stop searching up the ancestor chain and present only the changed node to the user.
+> 3. If `aria-atomic` is explicitly set to `true`, assistive technologies will present the entire contents of the element, including the author-defined live region label if one exists.
+>
+> When `aria-atomic` is `true`, assistive technologies can choose to combine several changes and present the entire changed region at once.
+
+#### aria-busy
+
+https://www.w3.org/TR/wai-aria-1.3/#aria-busy
+
+> The default value of `aria-busy` is `false` for all elements. When `aria-busy` is `true` for an element, assistive technologies can ignore changes to content that is an accessibility descendant of that element and then process all changes made during the busy period as a single, atomic update when `aria-busy` becomes `false`.
+>
+> If an element with role `feed` is marked busy, assistive technologies might defer rendering changes that occur inside the `feed` with the exception of user-initiated changes that occur inside the `article` that the user is reading during the busy period.
+
 #### aria-braillelabel
 
 https://www.w3.org/TR/wai-aria-1.3/#aria-braillelabel
@@ -296,7 +320,7 @@ https://www.w3.org/TR/wai-aria-1.3/#aria-flowto
 
 > When aria-flowto has a single ID reference, it allows assistive technologies to, at the user's request, forego normal document reading order and go to the targeted object. However, when aria-flowto is provided with multiple ID references, assistive technologies SHOULD present the referenced elements as path choices.
 >
-> Assistive technologies SHOULD give the user the option of navigating to any of the targeted elements.
+> In the case of one or more ID references, user agents or assistive technologies SHOULD give the user the option of navigating to any of the targeted elements. The name of the path can be determined by the name of the target element of the `aria-flowto` attribute. Accessibility APIs can provide named path relationships.
 
 #### aria-haspopup
 
@@ -308,17 +332,19 @@ https://www.w3.org/TR/wai-aria-1.3/#aria-haspopup
 
 https://www.w3.org/TR/wai-aria-1.3/#aria-live
 
-> When live regions are marked as polite, assistive technologies SHOULD announce updates at the next graceful opportunity, such as at the end of speaking the current sentence or when the user pauses typing.
+> The `aria-live` property indicates that an element will be updated or modified, and defines the priority of updates the user agents, assistive technologies, and user can expect from the live region. The value can be overridden by user agents, assistive technologies, or the user.
 >
-> When live regions are marked as assertive, assistive technologies SHOULD immediately notify the user of modifications to the live region.
+> User agents or assistive technologies can choose to clear queued changes when an assertive change occurs (e.g. changes in an assertive region can remove all currently queued changes).
+>
+> When live regions are marked as polite, assistive technologies SHOULD announce updates at the next graceful opportunity, such as at the end of speaking the current sentence or when the user pauses typing. When live regions are marked as assertive, assistive technologies SHOULD immediately notify the user of modifications to the live region.
 
 #### aria-modal
 
 https://www.w3.org/TR/wai-aria-1.3/#aria-modal
 
-> When a modal element is displayed, assistive technologies SHOULD navigate to the element unless focus has explicitly been set elsewhere.
+> The `aria-modal` attribute is used to indicate that the presence of a modal element precludes usage of other content on the page. For example, when a modal dialog is displayed, it is expected that the user's interaction is limited to the contents of the dialog, until the modal dialog loses focus or is no longer displayed.
 >
-> If focus moves to an element outside the modal element, assistive technologies SHOULD NOT limit navigation to the modal element.
+> When a modal element is displayed, assistive technologies SHOULD navigate to the element unless focus has explicitly been set elsewhere. Some assistive technologies limit navigation to the modal element's contents. If focus moves to an element outside the modal element, assistive technologies SHOULD NOT limit navigation to the modal element.
 
 #### aria-roledescription
 
