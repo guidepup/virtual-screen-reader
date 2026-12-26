@@ -55,6 +55,7 @@ export default defineConfig((options) => {
       format: ["cjs"],
       outExtension: () => ({ js: ".cjs" }),
       dts: true,
+      noExternal: ["html-aria"],
       outDir: "./lib/cjs/",
     },
     // CJS old extension
@@ -62,6 +63,7 @@ export default defineConfig((options) => {
       ...commonOptions,
       format: ["cjs"],
       outExtension: () => ({ js: ".js" }),
+      noExternal: ["html-aria"],
       outDir: "./lib/cjs/",
     },
   ] as Options[];
