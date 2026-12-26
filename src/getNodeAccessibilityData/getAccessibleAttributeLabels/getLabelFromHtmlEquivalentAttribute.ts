@@ -30,6 +30,12 @@ const ariaToHTMLAttributeMapping: Record<
     name: string;
     negative?: boolean;
     properties?: { key: string; value: string }[];
+    /**
+     * Read the DOM property rather than the content attribute, for attributes
+     * where the user agent corrects the authored value, e.g. limiting it to the
+     * element's range.
+     */
+    useProperty?: boolean;
     value?: string;
   }>
 > = {
@@ -98,13 +104,16 @@ const ariaToHTMLAttributeMapping: Record<
   ],
   "aria-valuemax": [
     { elements: ["input"], name: "max" },
-    { elements: ["meter", "progress"], name: "max" },
+    { elements: ["meter", "progress"], name: "max", useProperty: true },
   ],
   "aria-valuemin": [
     { elements: ["input"], name: "min" },
-    { elements: ["meter", "progress"], name: "min" },
+    { elements: ["meter"], name: "min", useProperty: true },
+    { elements: ["progress"], name: "min" },
   ],
-  "aria-valuenow": [{ elements: ["meter", "progress"], name: "value" }],
+  "aria-valuenow": [
+    { elements: ["meter", "progress"], name: "value", useProperty: true },
+  ],
   "aria-readonly": [
     { elements: ["input", "textarea"], name: "readonly" },
     { name: "contenteditable", negative: true },
@@ -137,6 +146,7 @@ export const getLabelFromHtmlEquivalentAttribute = ({
     name,
     negative = false,
     properties = [],
+    useProperty = false,
     value,
   } of htmlAttribute) {
     if (isNotMatchingElement({ elements, node })) {
@@ -148,7 +158,10 @@ export const getLabelFromHtmlEquivalentAttribute = ({
     }
 
     const attributeValue = node.hasAttribute(name)
-      ? value ?? node.getAttribute(name)!
+      ? value ??
+        (useProperty
+          ? `${node[name as keyof HTMLElement]}`
+          : node.getAttribute(name)!)
       : node.hasAttribute(attributeName)
       ? null
       : implicitMissingValue ?? null;
