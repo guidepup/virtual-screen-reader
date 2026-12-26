@@ -181,15 +181,29 @@ export async function clickElement(
 
   await waitForNextTask(view);
 
+  const createPointerEvent = (type: string) => {
+    const options = {
+      ...eventOptions,
+      pointerId: 1,
+      pointerType: "mouse",
+      isPrimary: true,
+    };
+
+    if (typeof view.PointerEvent === "function") {
+      return new view.PointerEvent(type, options);
+    }
+
+    const event = new view.MouseEvent(type, options);
+    Object.defineProperties(event, {
+      pointerId: { value: options.pointerId },
+      pointerType: { value: options.pointerType },
+      isPrimary: { value: options.isPrimary },
+    });
+    return event;
+  };
+
   for (let count = 1; count <= clickCount; count++) {
-    target.dispatchEvent(
-      new view.MouseEvent("pointerdown", {
-        ...eventOptions,
-        pointerId: 1,
-        pointerType: "mouse",
-        isPrimary: true,
-      }),
-    );
+    target.dispatchEvent(createPointerEvent("pointerdown"));
     target.dispatchEvent(new view.MouseEvent("mousedown", eventOptions));
 
     if (
@@ -199,15 +213,8 @@ export async function clickElement(
       target.focus();
     }
 
+    target.dispatchEvent(createPointerEvent("pointerup"));
     target.dispatchEvent(new view.MouseEvent("mouseup", eventOptions));
-    target.dispatchEvent(
-      new view.MouseEvent("pointerup", {
-        ...eventOptions,
-        pointerId: 1,
-        pointerType: "mouse",
-        isPrimary: true,
-      }),
-    );
     target.dispatchEvent(
       new view.MouseEvent("click", { ...eventOptions, detail: count }),
     );
@@ -249,20 +256,31 @@ export async function pressKeys(
     metaKey: modifiers.some((modifier) => modifierNames[modifier] === "metaKey"),
   };
 
+  const activeModifiers = new Set<string>();
+  const getEventModifiers = () => ({
+    shiftKey: activeModifiers.has("shiftKey"),
+    ctrlKey: activeModifiers.has("ctrlKey"),
+    altKey: activeModifiers.has("altKey"),
+    metaKey: activeModifiers.has("metaKey"),
+  });
+
   for (const modifier of modifiers) {
+    const modifierState = modifierNames[modifier];
     const modifierKey = getModifierKey(modifier);
 
     target.dispatchEvent(
       new view.KeyboardEvent("keydown", {
         bubbles: true,
         cancelable: true,
-        ...eventModifiers,
+        ...getEventModifiers(),
         key: modifierKey,
         code: getModifierCode(modifierKey),
       }),
     );
+    activeModifiers.add(modifierState);
   }
 
+  const eventModifiers = getEventModifiers();
   for (const rawKey of keys) {
     const keyValue =
       rawKey.length === 1 && eventModifiers.shiftKey
@@ -374,11 +392,12 @@ export async function pressKeys(
       new view.KeyboardEvent("keyup", {
         bubbles: true,
         cancelable: false,
-        ...eventModifiers,
+        ...getEventModifiers(),
         key: modifierKey,
         code: getModifierCode(modifierKey),
       }),
     );
+    activeModifiers.delete(modifierNames[modifier]);
   }
 }
 
@@ -387,6 +406,6 @@ export async function typeText(
   text: string,
 ) {
   for (const character of text) {
-    await pressKeys(target, character);
+    await pressKeys(target, character, false);
   }
 }
