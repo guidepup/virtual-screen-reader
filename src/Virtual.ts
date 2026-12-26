@@ -372,6 +372,7 @@ export class Virtual {
 
     try {
       await tick();
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
       if (!this.#container) {
         return;
