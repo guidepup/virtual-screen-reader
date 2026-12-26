@@ -7,7 +7,6 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { userEvent } from "@testing-library/user-event";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
@@ -17,6 +16,7 @@ import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { observeDOM } from "./observeDOM";
 import { tick } from "./tick";
+import { userEvent } from "@testing-library/user-event";
 import type { VirtualCommandArgs } from "./commands/types";
 
 /**
