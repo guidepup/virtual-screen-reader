@@ -42,7 +42,9 @@ describe("custom user event", () => {
 
   it("should not retain a custom implementation when restarted without one", async () => {
     const container = document.body;
-    const customClick = jest.fn<Promise<void>, [Element]>().mockResolvedValue(undefined);
+    const customClick = jest
+      .fn<Promise<void>, [Element]>()
+      .mockResolvedValue(undefined);
     const interactions = {
       click: customClick,
       keyboard: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
