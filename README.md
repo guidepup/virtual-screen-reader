@@ -153,6 +153,20 @@ describe("Screen Reader Tests", () => {
 });
 ```
 
+### Traversing a component
+
+When testing an individual component, pass its root element as the `container`. The traversal loop above is specific to `document.body`: a component container does not produce an `end of document` phrase. Instead, use the active node to detect when navigation has returned to the component root:
+
+```ts
+await virtual.start({ container });
+
+await virtual.next();
+
+while (virtual.activeNode !== container && virtual.activeNode !== null) {
+  await virtual.next();
+}
+```
+
 ### Browser
 
 Virtual Screen Reader also supports ESM environments such as browsers.
