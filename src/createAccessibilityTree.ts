@@ -8,6 +8,7 @@ import { isDialogRole } from "./isDialogRole";
 import { isElement } from "./isElement";
 import { isFeedRole } from "./isFeedRole";
 import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
+import { TreeBuildContext } from "./treeBuildContext";
 
 export interface AccessibilityNode {
   accessibleAttributeLabels: string[];
@@ -39,6 +40,7 @@ export interface AccessibilityNodeTree extends Omit<
 
 interface AccessibilityContext {
   alternateReadingOrderMap: Map<Node, Set<Node>>;
+  buildContext: TreeBuildContext;
   container: Node;
   onShadowRoot?: (shadowRoot: ShadowRoot) => void;
   ownedNodes: Set<Node>;
@@ -86,11 +88,15 @@ function addOwnedNodes(node: Element, ownedNodes: Set<Node>, container: Node) {
   });
 }
 
-function isElementOrAncestorHidden(element: Element, container: Node): boolean {
+function isElementOrAncestorHidden(
+  element: Element,
+  container: Node,
+  buildContext: TreeBuildContext,
+): boolean {
   let current: Element | null = element;
 
   while (current) {
-    if (isHiddenFromAccessibilityTree(current)) {
+    if (isHiddenFromAccessibilityTree(current, buildContext)) {
       return true;
     }
 
@@ -108,6 +114,7 @@ function collectTreeRelationships(
   root: Element | ShadowRoot,
   alternateReadingOrderMap: Map<Node, Set<Node>>,
   ownedNodes: Set<Node>,
+  buildContext: TreeBuildContext,
 ) {
   root.querySelectorAll("[aria-flowto], [aria-owns]").forEach((element) => {
     if (element.hasAttribute("aria-flowto")) {
@@ -116,14 +123,14 @@ function collectTreeRelationships(
 
     if (
       element.hasAttribute("aria-owns") &&
-      !isElementOrAncestorHidden(element, root)
+      !isElementOrAncestorHidden(element, root, buildContext)
     ) {
       addOwnedNodes(element, ownedNodes, root);
     }
   });
 }
 
-function getTreeRelationships(node: Node) {
+function getTreeRelationships(node: Node, buildContext: TreeBuildContext) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
   const ownedNodes = new Set<Node>();
 
@@ -131,7 +138,12 @@ function getTreeRelationships(node: Node) {
     return { alternateReadingOrderMap, ownedNodes };
   }
 
-  collectTreeRelationships(node, alternateReadingOrderMap, ownedNodes);
+  collectTreeRelationships(
+    node,
+    alternateReadingOrderMap,
+    ownedNodes,
+    buildContext,
+  );
 
   return { alternateReadingOrderMap, ownedNodes };
 }
@@ -241,10 +253,12 @@ function growTree(
         const shadowRoot = frame.node.shadowRoot;
 
         context.onShadowRoot?.(shadowRoot);
+        context.buildContext.addShadowRoot(shadowRoot);
         collectTreeRelationships(
           shadowRoot,
           context.alternateReadingOrderMap,
           context.ownedNodes,
+          context.buildContext,
         );
         rawChildNodes = shadowRoot.childNodes;
       } else if (getLocalName(frame.node) === "slot") {
@@ -254,7 +268,7 @@ function growTree(
 
     rawChildNodes.forEach((childNode) => {
       if (
-        !isHiddenFromAccessibilityTree(childNode) &&
+        !isHiddenFromAccessibilityTree(childNode, context.buildContext) &&
         !context.ownedNodes.has(childNode)
       ) {
         childNodes.push(childNode);
@@ -262,7 +276,7 @@ function growTree(
     });
 
     getOwnedNodes(frame.node, context.container).forEach((childNode) => {
-      if (!isHiddenFromAccessibilityTree(childNode)) {
+      if (!isHiddenFromAccessibilityTree(childNode, context.buildContext)) {
         childNodes.push(childNode);
       }
     });
@@ -289,6 +303,7 @@ function growTree(
         spokenRole,
       } = getNodeAccessibilityData({
         allowedAccessibilityRoles: frame.tree.allowedAccessibilityChildRoles,
+        context: context.buildContext,
         inheritedImplicitInert: frame.tree.isInert,
         inheritedImplicitPresentational: frame.tree.childrenPresentational,
         node: childNode,
@@ -345,61 +360,72 @@ export function createAccessibilityTree(
     onShadowRoot?: (shadowRoot: ShadowRoot) => void;
   },
 ): AccessibilityNodeTree | null {
-  if (!node || isHiddenFromAccessibilityTree(node)) {
+  if (!node) {
     return null;
   }
 
-  invalidateNodeByIdRefIndex(node);
+  const buildContext = new TreeBuildContext(node);
 
-  const { alternateReadingOrderMap, ownedNodes } = getTreeRelationships(node);
-  const visitedNodes = new Set<Node>();
+  return buildContext.run(() => {
+    if (isHiddenFromAccessibilityTree(node, buildContext)) {
+      return null;
+    }
 
-  const {
-    accessibleDescription,
-    accessibleName,
-    accessibleValue,
-    allowedAccessibilityChildRoles,
-    busy,
-    childrenPresentational,
-    isInert,
-    role,
-    spokenRole,
-  } = getNodeAccessibilityData({
-    allowedAccessibilityRoles: [],
-    node,
-    inheritedImplicitPresentational: false,
-    inheritedImplicitInert: false,
-  });
+    invalidateNodeByIdRefIndex(node);
 
-  const tree = growTree(
-    node,
-    {
+    const { alternateReadingOrderMap, ownedNodes } = getTreeRelationships(
+      node,
+      buildContext,
+    );
+    const visitedNodes = new Set<Node>();
+
+    const {
       accessibleDescription,
       accessibleName,
       accessibleValue,
       allowedAccessibilityChildRoles,
-      alternateReadingOrderParents: [],
       busy,
-      children: [],
       childrenPresentational,
       isInert,
-      node,
-      parentAccessibilityNodeTree: null,
-      parent: null,
-      parentArticle: null,
-      parentDialog: null,
-      parentFeed: null,
       role,
       spokenRole,
-    },
-    {
-      alternateReadingOrderMap,
-      container: node,
-      onShadowRoot: options?.onShadowRoot,
-      ownedNodes,
-      visitedNodes,
-    },
-  );
+    } = getNodeAccessibilityData({
+      allowedAccessibilityRoles: [],
+      context: buildContext,
+      node,
+      inheritedImplicitPresentational: false,
+      inheritedImplicitInert: false,
+    });
 
-  return tree;
+    return growTree(
+      node,
+      {
+        accessibleDescription,
+        accessibleName,
+        accessibleValue,
+        allowedAccessibilityChildRoles,
+        alternateReadingOrderParents: [],
+        busy,
+        children: [],
+        childrenPresentational,
+        isInert,
+        node,
+        parentAccessibilityNodeTree: null,
+        parent: null,
+        parentArticle: null,
+        parentDialog: null,
+        parentFeed: null,
+        role,
+        spokenRole,
+      },
+      {
+        alternateReadingOrderMap,
+        buildContext,
+        container: node,
+        onShadowRoot: options?.onShadowRoot,
+        ownedNodes,
+        visitedNodes,
+      },
+    );
+  });
 }

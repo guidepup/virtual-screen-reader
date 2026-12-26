@@ -1,5 +1,6 @@
 import { getLocalName } from "./getLocalName";
 import { isElement } from "./isElement";
+import type { TreeBuildContext } from "./treeBuildContext";
 
 const TEXT_NODE = 3;
 
@@ -31,7 +32,10 @@ function isInClosedDetailsContent(node: Node) {
   return node !== summaryForParentDetails;
 }
 
-export function isHiddenFromAccessibilityTree(node: Node | null): boolean {
+export function isHiddenFromAccessibilityTree(
+  node: Node | null,
+  context?: TreeBuildContext,
+): boolean {
   if (!node) {
     return true;
   }
@@ -57,6 +61,10 @@ export function isHiddenFromAccessibilityTree(node: Node | null): boolean {
 
     if (node.getAttribute("aria-hidden") === "true") {
       return true;
+    }
+
+    if (context) {
+      return context.isHiddenByStyle(node);
     }
 
     const getComputedStyle = node.ownerDocument.defaultView?.getComputedStyle;
