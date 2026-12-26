@@ -314,34 +314,38 @@ describe("Shadow DOM", () => {
     expect(await virtual.lastSpokenPhrase()).toBe("button, Close");
   });
 
-  it("should resolve aria-labelledby and aria-describedby references within each shadow root", async () => {
-    const makeWidget = (label: string, description: string) => {
+  it("should resolve ID references within each shadow root when IDs are duplicated", async () => {
+    const makeWidget = (trigger: string, active: string) => {
       const host = document.createElement("div");
       const shadow = host.attachShadow({ mode: "open" });
       shadow.innerHTML = `
-        <span id="label">${label}</span>
-        <span id="description">${description}</span>
-        <button aria-labelledby="label" aria-describedby="description">Fallback</button>
+        <button aria-activedescendant="active">${trigger}</button>
+        <div id="active">${active}</div>
       `;
-      return host;
+      return { host, shadow };
     };
 
-    document.body.appendChild(makeWidget("First label", "First description"));
-    document.body.appendChild(makeWidget("Second label", "Second description"));
+    const first = makeWidget("First trigger", "First active descendant");
+    const second = makeWidget("Second trigger", "Second active descendant");
+
+    document.body.appendChild(first.host);
+    document.body.appendChild(second.host);
 
     await virtual.start({ container: document.body });
 
+    (first.shadow.querySelector("button") as HTMLButtonElement).focus();
     await waitFor(async () => {
-      await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toContain("First description");
+      expect(await virtual.lastSpokenPhrase()).toContain(
+        "active descendant First active descendant",
+      );
     });
-    expect(await virtual.lastSpokenPhrase()).toContain("First label");
 
+    (second.shadow.querySelector("button") as HTMLButtonElement).focus();
     await waitFor(async () => {
-      await virtual.next();
-      expect(await virtual.lastSpokenPhrase()).toContain("Second description");
+      expect(await virtual.lastSpokenPhrase()).toContain(
+        "active descendant Second active descendant",
+      );
     });
-    expect(await virtual.lastSpokenPhrase()).toContain("Second label");
   });
 
   it("should update the composed tree when a node is reassigned between slots", async () => {
