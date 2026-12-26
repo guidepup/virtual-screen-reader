@@ -1,0 +1,316 @@
+import { virtual } from "../../src/index.js";
+import { waitFor } from "@testing-library/dom";
+
+describe("Shadow DOM", () => {
+  afterEach(async () => {
+    await virtual.stop();
+    document.body.innerHTML = "";
+  });
+
+  it("should traverse open and nested shadow roots and ignore closed shadow roots", async () => {
+    const outerHost = document.createElement("div");
+    const outerShadow = outerHost.attachShadow({ mode: "open" });
+    outerShadow.innerHTML = `
+      <nav aria-label="Main">
+        <div id="inner-host"></div>
+        <a href="/about">About</a>
+      </nav>
+    `;
+
+    const innerHost = outerShadow.getElementById("inner-host")!;
+    const innerShadow = innerHost.attachShadow({ mode: "open" });
+    innerShadow.innerHTML = "<button>Menu</button>";
+
+    const closedHost = document.createElement("div");
+    const closedShadow = closedHost.attachShadow({ mode: "closed" });
+    closedShadow.innerHTML = "<button>Secret</button>";
+
+    document.body.appendChild(outerHost);
+    document.body.appendChild(closedHost);
+
+    await virtual.start({ container: document.body });
+
+    while ((await virtual.lastSpokenPhrase()) !== "end of document") {
+      await virtual.next();
+    }
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "navigation, Main",
+      "button, Menu",
+      "link, About",
+      "end of navigation, Main",
+      "end of document",
+    ]);
+  });
+
+  it("should resolve default slots, named slots, fallback content, and exclude unslotted light DOM", async () => {
+    const card = document.createElement("div");
+    card.innerHTML = `
+      <h2 slot="title">Card Title</h2>
+      <span>Slotted Body</span>
+      <p slot="unused">Hidden Unslotted Content</p>
+    `;
+    const cardShadow = card.attachShadow({ mode: "open" });
+    cardShadow.innerHTML = `
+      <article>
+        <slot name="title"></slot>
+        <slot></slot>
+        <slot name="footer"><p>Fallback Footer</p></slot>
+      </article>
+    `;
+
+    const buttonHost = document.createElement("div");
+    buttonHost.textContent = "Click me";
+    const buttonShadow = buttonHost.attachShadow({ mode: "open" });
+    buttonShadow.innerHTML = "<button><slot></slot></button>";
+
+    document.body.appendChild(card);
+    document.body.appendChild(buttonHost);
+
+    await virtual.start({ container: document.body });
+
+    while ((await virtual.lastSpokenPhrase()) !== "end of document") {
+      await virtual.next();
+    }
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "article",
+      "heading, Card Title, level 2",
+      "Slotted Body",
+      "paragraph",
+      "Fallback Footer",
+      "end of paragraph",
+      "end of article",
+      "button, Click me",
+      "end of document",
+    ]);
+  });
+
+  it("should scope aria-owns, aria-flowto, and aria-controls IDREFs per shadow root without collisions", async () => {
+    const makeWidget = (label: string) => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      shadow.innerHTML = `
+        <button aria-controls="panel" aria-flowto="target">Toggle ${label}</button>
+        <div role="list" aria-owns="owned-item"></div>
+        <div id="panel" role="region" aria-label="Panel ${label}">Content ${label}</div>
+        <div id="owned-item" role="listitem">Owned ${label}</div>
+        <p id="target">Target ${label}</p>
+      `;
+      return host;
+    };
+
+    const widgetA = makeWidget("A");
+    const widgetB = makeWidget("B");
+    document.body.appendChild(widgetA);
+    document.body.appendChild(widgetB);
+
+    await virtual.start({ container: document.body });
+
+    // First button ("Toggle A") controls "Panel A"
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toContain("button, Toggle A");
+
+    await virtual.perform(virtual.commands.jumpToControlledElement);
+    expect(await virtual.lastSpokenPhrase()).toBe("region, Panel A");
+
+    // Focus second button ("Toggle B") and verify it jumps to "Panel B", not "Panel A"
+    widgetB.shadowRoot!.querySelector("button")!.focus();
+    expect(await virtual.lastSpokenPhrase()).toContain("button, Toggle B");
+
+    await virtual.perform(virtual.commands.jumpToControlledElement);
+    expect(await virtual.lastSpokenPhrase()).toBe("region, Panel B");
+
+    // Verify aria-flowto on Toggle B jumps to Target B
+    const buttonB = widgetB.shadowRoot!.querySelector(
+      "button",
+    ) as HTMLButtonElement;
+    buttonB.blur();
+    buttonB.focus();
+    await virtual.perform(
+      virtual.commands.moveToNextAlternateReadingOrderElement,
+    );
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "paragraph, 1 previous alternate reading order",
+    );
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Target B");
+
+    // Verify aria-owns placed Owned B directly under widget B's list
+    buttonB.blur();
+    buttonB.focus();
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("list");
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "listitem, level 1, position 1, set size 1",
+    );
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Owned B");
+  });
+
+  it("should update active node when focus moves into a shadow root", async () => {
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = `
+      <button id="first">First</button>
+      <button id="second">Second</button>
+    `;
+    document.body.appendChild(host);
+
+    await virtual.start({ container: document.body });
+
+    const secondButton = shadow.getElementById("second") as HTMLButtonElement;
+    secondButton.focus();
+
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Second");
+    expect(virtual.activeNode).toBe(secondButton);
+  });
+
+  it("should announce live region updates on a host rendering into its own shadow root and inside a shadow root", async () => {
+    document.body.innerHTML = `
+      <button id="trigger-host">Trigger host live region</button>
+      <div id="host-live" aria-live="assertive" aria-atomic="false"></div>
+
+      <button id="trigger-inner">Trigger inner live region</button>
+      <div id="inner-live-host"></div>
+    `;
+
+    const hostLive = document.getElementById("host-live")!;
+    const hostLiveShadow = hostLive.attachShadow({ mode: "open" });
+
+    const innerLiveHost = document.getElementById("inner-live-host")!;
+    const innerLiveShadow = innerLiveHost.attachShadow({ mode: "open" });
+    innerLiveShadow.innerHTML = '<div id="status" aria-live="polite"></div>';
+
+    document.getElementById("trigger-host")!.addEventListener("click", () => {
+      hostLiveShadow.innerHTML = "<span>Please enter a valid IBAN.</span>";
+    });
+
+    document.getElementById("trigger-inner")!.addEventListener("click", () => {
+      innerLiveShadow.getElementById("status")!.textContent = "Saved.";
+    });
+
+    await virtual.start({ container: document.body });
+
+    (document.getElementById("trigger-host") as HTMLButtonElement).focus();
+    await virtual.act();
+
+    await waitFor(() => {
+      expect(hostLiveShadow.textContent).toBe("Please enter a valid IBAN.");
+    });
+
+    (document.getElementById("trigger-inner") as HTMLButtonElement).focus();
+    await virtual.act();
+
+    await waitFor(() => {
+      expect(innerLiveShadow.getElementById("status")!.textContent).toBe(
+        "Saved.",
+      );
+    });
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "button, Trigger host live region",
+      "assertive: Please enter a valid IBAN.",
+      "button, Trigger inner live region",
+      "polite: Saved.",
+    ]);
+  });
+
+  it("should observe shadow roots on dynamically inserted elements and refresh the tree on shadow mutations", async () => {
+    await virtual.start({ container: document.body });
+
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = `
+      <div id="live" aria-live="polite"></div>
+      <button id="btn">Initial</button>
+    `;
+    document.body.appendChild(host);
+
+    await waitFor(async () => {
+      await virtual.next();
+      expect(await virtual.lastSpokenPhrase()).toBe("button, Initial");
+    });
+
+    shadow.getElementById("live")!.textContent = "Loaded";
+    shadow.getElementById("btn")!.textContent = "Updated";
+
+    await waitFor(async () => {
+      expect(await virtual.spokenPhraseLog()).toContain("polite: Loaded");
+    });
+
+    await virtual.next();
+    await virtual.next();
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Updated");
+  });
+
+  it("should announce live region updates for slotted light-DOM content inside a shadow live region", async () => {
+    const host = document.createElement("div");
+    const slotContent = document.createElement("span");
+    host.appendChild(slotContent);
+
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = '<div aria-live="polite"><slot></slot></div>';
+
+    document.body.appendChild(host);
+
+    await virtual.start({ container: document.body });
+
+    slotContent.textContent = "Slotted status update";
+
+    await waitFor(async () => {
+      expect(await virtual.spokenPhraseLog()).toContain(
+        "polite: Slotted status update",
+      );
+    });
+  });
+
+  it("should handle direct text nodes in a shadow root and focus inside a modal dialog with shadow DOM", async () => {
+    const textHost = document.createElement("div");
+    const textShadow = textHost.attachShadow({ mode: "open" });
+    textShadow.appendChild(document.createTextNode("Direct shadow text"));
+    document.body.appendChild(textHost);
+
+    await virtual.start({ container: document.body });
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Direct shadow text");
+    await virtual.click();
+
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-label", "Shadow Modal");
+    const dialogShadow = dialog.attachShadow({ mode: "open" });
+    dialogShadow.innerHTML = '<button id="close">Close</button>';
+    document.body.appendChild(dialog);
+
+    const closeButton = dialogShadow.getElementById(
+      "close",
+    ) as HTMLButtonElement;
+    closeButton.focus();
+
+    await waitFor(async () => {
+      expect(await virtual.lastSpokenPhrase()).toBe("button, Close");
+    });
+
+    // Adding a second modal dialog while focus is already inside the first
+    // shadow-DOM modal should not steal the virtual cursor away from it.
+    const secondDialog = document.createElement("div");
+    secondDialog.setAttribute("role", "dialog");
+    secondDialog.setAttribute("aria-modal", "true");
+    secondDialog.setAttribute("aria-label", "Second Modal");
+    secondDialog.innerHTML = "<button>Other</button>";
+    document.body.appendChild(secondDialog);
+
+    await waitFor(() => {
+      expect(document.body.contains(secondDialog)).toBe(true);
+    });
+    expect(await virtual.lastSpokenPhrase()).toBe("button, Close");
+  });
+});

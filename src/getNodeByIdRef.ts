@@ -1,4 +1,5 @@
 import { isElement } from "./isElement";
+import { isShadowRoot } from "./shadowDom";
 
 const nodeByIdRefIndex = new WeakMap<Element, Map<string, Element>>();
 
@@ -31,11 +32,23 @@ export function invalidateNodeByIdRefIndex(container: Node) {
 export function getNodeByIdRef({
   container,
   idRef,
+  node,
 }: {
   container: Node;
   idRef: string;
+  node?: Node;
 }) {
-  if (!isElement(container) || !idRef) {
+  if (!idRef) {
+    return null;
+  }
+
+  const root = node?.getRootNode?.();
+
+  if (isShadowRoot(root)) {
+    return root.getElementById(idRef);
+  }
+
+  if (!isElement(container)) {
     return null;
   }
 

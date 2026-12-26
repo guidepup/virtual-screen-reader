@@ -141,7 +141,7 @@ function state(stateValue: ValueOf<typeof STATE>) {
 function errorMessageIdRefs(
   propertyDescriptionSuffixSingular: string,
   propertyDescriptionSuffixPlural: string,
-  printCount = true
+  printCount = true,
 ) {
   return function mapper({ attributeValue, container, node }: MapperArgs) {
     // TODO: use implicit values for aria-invalid:
@@ -154,22 +154,22 @@ function errorMessageIdRefs(
     return idRefs(
       propertyDescriptionSuffixSingular,
       propertyDescriptionSuffixPlural,
-      printCount
-    )({ attributeValue, container });
+      printCount,
+    )({ attributeValue, container, node });
   };
 }
 
 function idRefs(
   propertyDescriptionSuffixSingular: string,
   propertyDescriptionSuffixPlural: string,
-  printCount = true
+  printCount = true,
 ) {
-  return function mapper({ attributeValue, container }: MapperArgs) {
+  return function mapper({ attributeValue, container, node }: MapperArgs) {
     const idRefsCount = attributeValue
       .trim()
       .split(" ")
       .filter(
-        (idRef) => !!container && !!getNodeByIdRef({ container, idRef })
+        (idRef) => !!container && !!getNodeByIdRef({ container, idRef, node }),
       ).length;
 
     if (idRefsCount === 0) {
@@ -185,8 +185,12 @@ function idRefs(
 }
 
 function idRef(propertyName: string) {
-  return function mapper({ attributeValue: idRef, container }: MapperArgs) {
-    const node = getNodeByIdRef({ container, idRef });
+  return function mapper({
+    attributeValue: idRef,
+    container,
+    node: sourceNode,
+  }: MapperArgs) {
+    const node = getNodeByIdRef({ container, idRef, node: sourceNode });
 
     if (!node) {
       return "";
@@ -202,7 +206,7 @@ function idRef(propertyName: string) {
 
 function tristate(
   stateValue: ValueOf<typeof STATE>,
-  mixedValue: ValueOf<typeof STATE>
+  mixedValue: ValueOf<typeof STATE>,
 ) {
   return function stateMapper({ attributeValue }: MapperArgs) {
     if (attributeValue === "mixed") {
