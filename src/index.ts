@@ -74,6 +74,18 @@ import {
  *   });
  * });
  * ```
+ *
+ * When testing an individual component, pass its root element as the `container`. The traversal loop above is specific to `document.body`: a component container does not produce an `end of document` phrase. Instead, use the active node to detect when navigation has returned to the component root:
+ *
+ * ```ts
+ * await virtual.start({ container });
+ *
+ * await virtual.next();
+ *
+ * while (virtual.activeNode !== container && virtual.activeNode !== null) {
+ *   await virtual.next();
+ * }
+ * ```
  */
 export const virtual = new Virtual();
 
