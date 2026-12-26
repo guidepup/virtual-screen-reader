@@ -194,6 +194,12 @@ https://w3c.github.io/aria/#contentinfo
 
 > Assistive technologies SHOULD enable users to quickly navigate to elements with role contentinfo.
 
+#### dialog (role)
+
+https://w3c.github.io/aria/#dialog
+
+> Assistive technology SHOULD give precedence to exposing author defined dialog accessible descriptions when a dialog is invoked and user focus is moved to a descendant of the dialog element.
+
 #### document (role)
 
 https://w3c.github.io/aria/#document
