@@ -138,13 +138,6 @@ const defaultUserEventOptions = {
 };
 
 /**
- * TODO: When a modal element is displayed, assistive technologies SHOULD
- * navigate to the element unless focus has explicitly been set elsewhere.
- *
- * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-modal
- */
-
-/**
  * When an assistive technology reading cursor moves from one article to
  * another, assistive technologies SHOULD set user agent focus on the article
  * that contains the reading cursor. If the reading cursor lands on a focusable
@@ -226,18 +219,6 @@ const defaultUserEventOptions = {
  *   });
  * });
  * ```
- *
- * When testing an individual component, pass its root element as the `container`. The traversal loop above is specific to `document.body`: a component container does not produce an `end of document` phrase. Instead, use the active node to detect when navigation has returned to the component root:
- *
- * ```ts
- * await virtual.start({ container });
- *
- * await virtual.next();
- *
- * while (virtual.activeNode !== container && virtual.activeNode !== null) {
- *   await virtual.next();
- * }
- * ```
  */
 export class Virtual {
   #activeNode: AccessibilityNode | null = null;
@@ -257,6 +238,8 @@ export class Virtual {
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
   #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
+  #pendingFocusChanges = 0;
+  #activeModalDialogs = new Set<HTMLElement>();
 
   #checkContainer() {
     if (!this.#container) {
@@ -365,6 +348,49 @@ export class Virtual {
     this.#modalTreeCache = null;
   }
 
+  async #handleModalDialogChanges() {
+    const focusChangePending = this.#pendingFocusChanges > 0;
+
+    await tick();
+
+    const tree = this.#getAccessibilityTree();
+    const modalNodes = tree.filter(
+      ({ node, parentDialog }) =>
+        node === parentDialog &&
+        parentDialog?.getAttribute("aria-modal") === "true",
+    );
+    const activeModalDialogs = new Set(
+      modalNodes.map(({ node }) => node as HTMLElement),
+    );
+    const newlyDisplayedModalNodes = modalNodes.filter(
+      ({ node }) => !this.#activeModalDialogs.has(node as HTMLElement),
+    );
+
+    this.#activeModalDialogs = activeModalDialogs;
+
+    if (
+      focusChangePending ||
+      newlyDisplayedModalNodes.length !== 1
+    ) {
+      return;
+    }
+
+    const [modalNode] = newlyDisplayedModalNodes;
+    const dialog = modalNode.node as HTMLElement;
+    const activeElement = dialog.ownerDocument.activeElement;
+
+    if (
+      activeElement &&
+      Array.from(activeModalDialogs).some((activeDialog) =>
+        activeDialog.contains(activeElement),
+      )
+    ) {
+      return;
+    }
+
+    this.#updateState(modalNode);
+  }
+
   /**
    * Focus events dispatched by the container always have a DOM node target.
    */
@@ -373,26 +399,34 @@ export class Virtual {
       return;
     }
 
-    await tick();
+    this.#pendingFocusChanges++;
 
-    if (this.#isInternalFocusSetting) {
-      return;
+    try {
+      await tick();
+
+      if (this.#isInternalFocusSetting) {
+        return;
+      }
+
+      this.#invalidateTreeCache();
+      const tree = this.#getAccessibilityTree();
+
+      if (!tree.length) {
+        return;
+      }
+
+      const targetIndex = this.#getTreeIndex(tree).getIndexByNode(
+        target as Node,
+      );
+
+      if (targetIndex === -1) {
+        return;
+      }
+
+      this.#updateState(tree[targetIndex], true);
+    } finally {
+      this.#pendingFocusChanges--;
     }
-
-    this.#invalidateTreeCache();
-    const tree = this.#getAccessibilityTree();
-
-    if (!tree.length) {
-      return;
-    }
-
-    const targetIndex = this.#getTreeIndex(tree).getIndexByNode(target as Node);
-
-    if (targetIndex === -1) {
-      return;
-    }
-
-    this.#updateState(tree[targetIndex], true);
   }
 
   #focusElement(element: HTMLElement) {
@@ -714,6 +748,7 @@ export class Virtual {
       (mutations: MutationRecord[]) => {
         this.#invalidateTreeCache();
         this.#announceLiveRegions(mutations);
+        this.#handleModalDialogChanges();
       },
     );
 
@@ -736,6 +771,7 @@ export class Virtual {
     this.#container.addEventListener("focusin", this.#boundHandleFocusChange);
 
     this.#updateState(tree[0]);
+    this.#handleModalDialogChanges();
 
     return;
   }
@@ -782,6 +818,7 @@ export class Virtual {
     this.#boundHandleFocusChange = null;
     this.#userEvent = null;
     this.#isInternalFocusSetting = false;
+    this.#activeModalDialogs.clear();
     return;
   }
 
