@@ -313,4 +313,114 @@ describe("Shadow DOM", () => {
     });
     expect(await virtual.lastSpokenPhrase()).toBe("button, Close");
   });
+
+  it("should resolve aria-labelledby and aria-describedby references within each shadow root", async () => {
+    const makeWidget = (label: string, description: string) => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      shadow.innerHTML = `
+        <span id="label">${label}</span>
+        <span id="description">${description}</span>
+        <button aria-labelledby="label" aria-describedby="description">Fallback</button>
+      `;
+      return host;
+    };
+
+    document.body.appendChild(makeWidget("First label", "First description"));
+    document.body.appendChild(makeWidget("Second label", "Second description"));
+
+    await virtual.start({ container: document.body });
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toContain("button, First label");
+    expect(await virtual.lastSpokenPhrase()).toContain("First description");
+
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toContain("button, Second label");
+    expect(await virtual.lastSpokenPhrase()).toContain("Second description");
+  });
+
+  it("should update the composed tree when a node is reassigned between slots", async () => {
+    const host = document.createElement("div");
+    const assigned = document.createElement("span");
+    assigned.textContent = "Assigned content";
+    assigned.slot = "first";
+    host.appendChild(assigned);
+
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = `
+      <slot name="first"><span>First fallback</span></slot>
+      <slot name="second"><span>Second fallback</span></slot>
+    `;
+    document.body.appendChild(host);
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    expect(await virtual.lastSpokenPhrase()).toBe("Assigned content");
+
+    assigned.slot = "second";
+
+    await waitFor(async () => {
+      await virtual.next();
+      expect(await virtual.lastSpokenPhrase()).toBe("Second fallback");
+    });
+  });
+
+  it("should follow focus through nested shadow roots to the deepest active element", async () => {
+    const outerHost = document.createElement("div");
+    const outerShadow = outerHost.attachShadow({ mode: "open" });
+    outerShadow.innerHTML = '<div id="inner-host"></div>';
+
+    const innerHost = outerShadow.getElementById("inner-host")!;
+    const innerShadow = innerHost.attachShadow({ mode: "open" });
+    innerShadow.innerHTML = '<button id="deep">Deep focus</button>';
+
+    document.body.appendChild(outerHost);
+    await virtual.start({ container: document.body });
+
+    const deepButton = innerShadow.getElementById("deep") as HTMLButtonElement;
+    deepButton.focus();
+
+    await waitFor(async () => {
+      expect(await virtual.lastSpokenPhrase()).toBe("button, Deep focus");
+      expect(virtual.activeNode).toBe(deepButton);
+    });
+  });
+
+  it("should observe shadow roots after host removal and reinsertion, and refresh after stop and restart", async () => {
+    await virtual.start({ container: document.body });
+
+    const firstHost = document.createElement("div");
+    const firstShadow = firstHost.attachShadow({ mode: "open" });
+    firstShadow.innerHTML = "<button>First instance</button>";
+    document.body.appendChild(firstHost);
+
+    await waitFor(async () => {
+      await virtual.next();
+      expect(await virtual.lastSpokenPhrase()).toBe("button, First instance");
+    });
+
+    firstHost.remove();
+
+    const replacementHost = document.createElement("div");
+    const replacementShadow = replacementHost.attachShadow({ mode: "open" });
+    replacementShadow.innerHTML = "<button>Reinserted instance</button>";
+    document.body.appendChild(replacementHost);
+
+    await waitFor(async () => {
+      await virtual.next();
+      expect(await virtual.lastSpokenPhrase()).toBe("button, Reinserted instance");
+    });
+
+    await virtual.stop();
+    replacementShadow.querySelector("button")!.textContent = "After restart";
+
+    await virtual.start({ container: document.body });
+
+    await waitFor(async () => {
+      await virtual.next();
+      expect(await virtual.lastSpokenPhrase()).toBe("button, After restart");
+    });
+  });
+
 });
