@@ -216,7 +216,13 @@ describe("press", () => {
     await virtual.next();
 
     const input = getByRole(container, "textbox") as HTMLInputElement;
+    input.setSelectionRange(0, 0);
+    await virtual.press("Backspace");
+    expect(input).toHaveValue("hello");
+
     input.setSelectionRange(5, 5);
+    await virtual.press("Delete");
+    expect(input).toHaveValue("hello");
 
     await virtual.press("Backspace");
     expect(input).toHaveValue("hell");
