@@ -236,4 +236,174 @@ describe("Placeholder Attribute Property", () => {
 
     await virtual.stop();
   });
+
+  it("should use the default maximum of 1 for a progress element without a max", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Loading:</label>
+    <progress id="element1" value="0.5"></progress>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "progressbar, Loading:, 0.5, max value 1, min value 0, current value 50%"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should limit the value of a progress element to its maximum", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Loading:</label>
+    <progress id="element1" max="10" value="20"></progress>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "progressbar, Loading:, 10, max value 10, min value 0, current value 100%"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should use the default maximum of 1 for a meter element without a max", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Disk usage:</label>
+    <meter id="element1" value="0.5"></meter>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "meter, Disk usage:, 0.5, min value 0, max value 1, 0.5"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should use an explicit aria-valuemax over the default maximum of 1 for a progress element", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Loading:</label>
+    <progress id="element1" value="0.5" aria-valuemax="2"></progress>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "progressbar, Loading:, 0.5, max value 2, min value 0, current value 25%"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should use the role's default range for an indeterminate progress element", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Loading:</label>
+    <progress id="element1"></progress>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "progressbar, Loading:, 0, max value 100, min value 0"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should use the default maximum of 1 for a progress element with a negative max", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Loading:</label>
+    <progress id="element1" max="-5" value="5"></progress>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "progressbar, Loading:, 1, max value 1, min value 0, current value 100%"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should use the default maximum of 1 for a progress element with a max of 0", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Loading:</label>
+    <progress id="element1" max="0" value="5"></progress>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "progressbar, Loading:, 1, max value 1, min value 0, current value 100%"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should use the default range and value for a meter element without a value", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Disk usage:</label>
+    <meter id="element1"></meter>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "meter, Disk usage:, 0, min value 0, max value 1"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should raise the maximum of a meter element to its minimum", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Disk usage:</label>
+    <meter id="element1" min="5" max="3" value="4"></meter>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "meter, Disk usage:, 5, min value 5, max value 5, 5"
+    );
+
+    await virtual.stop();
+  });
+
+  it("should use the default minimum of 0 for a meter element with an invalid min", async () => {
+    document.body.innerHTML = `
+    <label for="element1">Disk usage:</label>
+    <meter id="element1" min="low" max="10" value="4"></meter>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "meter, Disk usage:, 4, min value 0, max value 10, 4"
+    );
+
+    await virtual.stop();
+  });
 });
