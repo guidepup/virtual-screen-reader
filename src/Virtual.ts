@@ -7,7 +7,6 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
@@ -17,6 +16,7 @@ import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { observeDOM } from "./observeDOM";
 import { tick } from "./tick";
+import { userEvent } from "@testing-library/user-event";
 import type { VirtualCommandArgs } from "./commands/types";
 
 /**
@@ -75,6 +75,18 @@ export interface Root {
   MutationObserver?: typeof MutationObserver;
 }
 
+export interface VirtualPointerAction {
+  target?: Element;
+  keys?: string;
+}
+
+export interface VirtualUserEvent {
+  click(element: Element): Promise<void>;
+  keyboard(text: string): Promise<void>;
+  pointer(actions: VirtualPointerAction[]): Promise<void>;
+  type(element: Element, text: string): Promise<void>;
+}
+
 export interface StartOptions {
   /**
    * The bounding HTML element to use the Virtual Screen Reader in.
@@ -93,6 +105,13 @@ export interface StartOptions {
    * Defaults to using the global `window` instance.
    */
   window?: Root;
+
+  /**
+   * An implementation of the user interactions required by the Virtual Screen Reader.
+   *
+   * Defaults to an internal implementation backed by `@testing-library/user-event`.
+   */
+  userEvent?: VirtualUserEvent;
 
   /**
    * Display the Virtual Screen Reader cursor visually on the target element.
@@ -224,7 +243,7 @@ export class Virtual {
   } | null = null;
   #disconnectDOMObserver: (() => void) | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
-  #userEvent: UserEvent | null = null;
+  #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
 
   #checkContainer() {
@@ -657,6 +676,7 @@ export class Virtual {
       displayCursor = false,
       window: root,
       advanceTimers,
+      userEvent: customUserEvent,
     }: StartOptions = {
       container: null as never,
       displayCursor: false,
@@ -685,11 +705,13 @@ export class Virtual {
       },
     );
 
-    this.#userEvent = userEvent.setup({
-      ...defaultUserEventOptions,
-      document: container.ownerDocument ?? globalThis.document,
-      ...(advanceTimers ? { advanceTimers } : {}),
-    });
+    this.#userEvent =
+      customUserEvent ??
+      userEvent.setup({
+        ...defaultUserEventOptions,
+        document: container.ownerDocument ?? globalThis.document,
+        ...(advanceTimers ? { advanceTimers } : {}),
+      });
 
     const tree = this.#getAccessibilityTree();
 
