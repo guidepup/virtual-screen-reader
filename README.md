@@ -48,6 +48,7 @@ Internal modules responsible for constructing the Virtual Screen Reader accessib
 - [accname](https://github.com/web-platform-tests/wpt/tree/master/accname)
 - [core-aam](https://github.com/web-platform-tests/wpt/tree/master/core-aam)
 - [dpub-aam](https://github.com/web-platform-tests/wpt/tree/master/dpub-aam)
+- [graphics-aam](https://github.com/web-platform-tests/wpt/tree/master/graphics-aam)
 - [graphics-aria](https://github.com/web-platform-tests/wpt/tree/master/graphics-aria)
 - [html-aam](https://github.com/web-platform-tests/wpt/tree/master/html-aam)
 - [svg-aam](https://github.com/web-platform-tests/wpt/tree/master/svg-aam)
@@ -57,7 +58,7 @@ The current status of the WPT coverage is:
 
 | Passing Test Suites | Failing Tests | Skipped Tests |
 | :-----------------: | :-----------: | :-----------: |
-|         333         |      99       |      347      |
+|         660         |      176      |      28       |
 
 The included tests, skipped tests, and expected failures can be found in the [WPT configuration file](./test/wpt-jsdom/to-run.yaml) with reasons as to skips and expected failures. "Tentative" tests are excluded as their behaviour is often not yet confirmed.
 

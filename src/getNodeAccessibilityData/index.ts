@@ -10,7 +10,7 @@ import { isElement } from "../isElement";
 const childrenPresentationalRoles = new Set(
   Object.entries(roles)
     .filter(([, { childrenPresentational }]) => childrenPresentational)
-    .map(([key]) => key) as string[]
+    .map(([key]) => key) as string[],
 );
 
 const getSpokenRole = ({
@@ -101,7 +101,6 @@ export function getNodeAccessibilityData({
 }) {
   const accessibleDescription = getAccessibleDescription(node);
   const accessibleName = getAccessibleName(node);
-  const accessibleValue = getAccessibleValue(node);
   const busy = isElement(node) && node.getAttribute("aria-busy") === "true";
 
   const { explicitRole, implicitRole, role } = getRole({
@@ -110,6 +109,8 @@ export function getNodeAccessibilityData({
     inheritedImplicitPresentational,
     node,
   });
+
+  const accessibleValue = getAccessibleValue(node, role);
 
   const amendedAccessibleDescription =
     accessibleDescription === accessibleName ? "" : accessibleDescription;

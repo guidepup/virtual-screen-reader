@@ -220,6 +220,23 @@ describe("Placeholder Attribute Property", () => {
     await virtual.stop();
   });
 
+  it("should announce text content as value for a non-native combobox element", async () => {
+    document.body.innerHTML = `
+    <div id="combo-label">Choose a fruit</div>
+    <div role="combobox" aria-labelledby="combo-label" aria-expanded="false">Apple</div>
+    `;
+
+    await virtual.start({ container: document.body });
+    await virtual.next();
+    await virtual.next();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      "combobox, Choose a fruit, Apple, has popup listbox, not expanded"
+    );
+
+    await virtual.stop();
+  });
+
   it("should use the default maximum of 1 for a progress element without a max", async () => {
     document.body.innerHTML = `
     <label for="element1">Loading:</label>

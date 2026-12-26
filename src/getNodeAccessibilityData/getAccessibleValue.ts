@@ -1,5 +1,6 @@
 import { getLocalName } from "../getLocalName";
 import { isElement } from "../isElement";
+import { sanitizeString } from "../sanitizeString";
 
 export type HTMLElementWithValue =
   | HTMLButtonElement
@@ -25,7 +26,7 @@ const allowedLocalNames = new Set([
 
 function getSelectValue(node: HTMLSelectElement) {
   const selectedOptions = [...node.options].filter(
-    (optionElement) => optionElement.selected
+    (optionElement) => optionElement.selected,
   );
 
   if (node.multiple) {
@@ -49,15 +50,8 @@ function getInputValue(node: HTMLInputElement) {
   return getValue(node);
 }
 
-function getValue(node: HTMLElementWithValue) {
+function getValue(node: HTMLElementWithValue, role?: string) {
   const localName = getLocalName(node);
-
-  // TODO: handle use of explicit roles where a value taken from content is
-  // expected, e.g. combobox.
-  // See core-aam/combobox-value-calculation-manual.html
-  if (!allowedLocalNames.has(localName)) {
-    return "";
-  }
 
   if (
     node.getAttribute("aria-valuetext") ||
@@ -66,10 +60,18 @@ function getValue(node: HTMLElementWithValue) {
     return "";
   }
 
+  if (!allowedLocalNames.has(localName)) {
+    if (role === "combobox") {
+      return sanitizeString(node.textContent ?? "");
+    }
+
+    return "";
+  }
+
   return typeof node.value === "number" ? `${node.value}` : node.value;
 }
 
-export function getAccessibleValue(node: Node) {
+export function getAccessibleValue(node: Node, role?: string) {
   if (!isElement(node)) {
     return "";
   }
@@ -83,5 +85,5 @@ export function getAccessibleValue(node: Node) {
     }
   }
 
-  return getValue(node as HTMLElementWithValue);
+  return getValue(node as HTMLElementWithValue, role);
 }
