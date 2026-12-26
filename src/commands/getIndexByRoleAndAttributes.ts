@@ -1,4 +1,7 @@
-import type { AccessibilityTreeIndexFilters, AccessibilityTreeLookup } from "./types";
+import type {
+  AccessibilityTreeIndexFilters,
+  AccessibilityTreeLookup,
+} from "./types";
 import {
   matchesAccessibleAttributes,
   matchesAccessibleNameRequirement,
@@ -62,7 +65,7 @@ export function getIndexByRoleAndAttributes({
       matchesAccessibleAttributes(node, filters.ariaAttributes) &&
       matchesAccessibleNameRequirement(
         node,
-        filters.rolesRequiringAccessibleName
+        filters.rolesRequiringAccessibleName,
       )
     ) {
       return index;

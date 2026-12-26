@@ -7,7 +7,6 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
-import { type UserEvent, userEvent } from "@testing-library/user-event";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
@@ -17,6 +16,7 @@ import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { observeDOM } from "./observeDOM";
 import { tick } from "./tick";
+import { userEvent } from "@testing-library/user-event";
 import type { VirtualCommandArgs } from "./commands/types";
 
 /**
@@ -75,6 +75,18 @@ export interface Root {
   MutationObserver?: typeof MutationObserver;
 }
 
+export interface VirtualPointerAction {
+  target?: Element;
+  keys?: string;
+}
+
+export interface VirtualUserEvent {
+  click(element: Element): Promise<void>;
+  keyboard(text: string): Promise<void>;
+  pointer(actions: VirtualPointerAction[]): Promise<void>;
+  type(element: Element, text: string): Promise<void>;
+}
+
 export interface StartOptions {
   /**
    * The bounding HTML element to use the Virtual Screen Reader in.
@@ -93,6 +105,13 @@ export interface StartOptions {
    * Defaults to using the global `window` instance.
    */
   window?: Root;
+
+  /**
+   * An implementation of the user interactions required by the Virtual Screen Reader.
+   *
+   * Defaults to an internal implementation backed by `@testing-library/user-event`.
+   */
+  userEvent?: VirtualUserEvent;
 
   /**
    * Display the Virtual Screen Reader cursor visually on the target element.
@@ -117,13 +136,6 @@ const defaultUserEventOptions = {
   delay: 0,
   skipHover: true,
 };
-
-/**
- * TODO: When a modal element is displayed, assistive technologies SHOULD
- * navigate to the element unless focus has explicitly been set elsewhere.
- *
- * REF: https://www.w3.org/TR/wai-aria-1.2/#aria-modal
- */
 
 /**
  * When an assistive technology reading cursor moves from one article to
@@ -207,6 +219,18 @@ const defaultUserEventOptions = {
  *   });
  * });
  * ```
+ *
+ * When testing an individual component, pass its root element as the `container`. The traversal loop above is specific to `document.body`: a component container does not produce an `end of document` phrase. Instead, use the active node to detect when navigation has returned to the component root:
+ *
+ * ```ts
+ * await virtual.start({ container });
+ *
+ * await virtual.next();
+ *
+ * while (virtual.activeNode !== container && virtual.activeNode !== null) {
+ *   await virtual.next();
+ * }
+ * ```
  */
 export class Virtual {
   #activeNode: AccessibilityNode | null = null;
@@ -224,8 +248,10 @@ export class Virtual {
   } | null = null;
   #disconnectDOMObserver: (() => void) | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
-  #userEvent: UserEvent | null = null;
+  #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
+  #focusChangeCount = 0;
+  #activeModalDialogs = new Set<HTMLElement>();
 
   #checkContainer() {
     if (!this.#container) {
@@ -334,6 +360,61 @@ export class Virtual {
     this.#modalTreeCache = null;
   }
 
+  #getModalDialogNodes(tree: AccessibilityNode[]) {
+    const modalNodes = new Map<HTMLElement, AccessibilityNode>();
+
+    for (const accessibilityNode of tree) {
+      const { node, parentDialog } = accessibilityNode;
+
+      if (
+        node === parentDialog &&
+        parentDialog?.getAttribute("aria-modal") === "true" &&
+        !modalNodes.has(parentDialog)
+      ) {
+        modalNodes.set(parentDialog, accessibilityNode);
+      }
+    }
+
+    return modalNodes;
+  }
+
+  async #handleModalDialogChanges() {
+    const focusChangeCount = this.#focusChangeCount;
+
+    await tick();
+
+    if (!this.#container) {
+      return;
+    }
+
+    const focusChanged = this.#focusChangeCount !== focusChangeCount;
+    const modalNodes = this.#getModalDialogNodes(this.#getAccessibilityTree());
+    const activeModalDialogs = new Set(modalNodes.keys());
+    const newlyDisplayedModalNode = Array.from(modalNodes.entries()).find(
+      ([dialog]) => !this.#activeModalDialogs.has(dialog),
+    )?.[1];
+
+    this.#activeModalDialogs = activeModalDialogs;
+
+    if (focusChanged || !newlyDisplayedModalNode) {
+      return;
+    }
+
+    const dialog = newlyDisplayedModalNode.node as HTMLElement;
+    const activeElement = dialog.ownerDocument.activeElement;
+
+    if (
+      activeElement &&
+      Array.from(activeModalDialogs).some((activeDialog) =>
+        activeDialog.contains(activeElement),
+      )
+    ) {
+      return;
+    }
+
+    this.#updateState(newlyDisplayedModalNode);
+  }
+
   /**
    * Focus events dispatched by the container always have a DOM node target.
    */
@@ -342,11 +423,15 @@ export class Virtual {
       return;
     }
 
+    this.#focusChangeCount++;
+
     await tick();
 
     if (this.#isInternalFocusSetting) {
       return;
     }
+
+    this.#focusChangeCount++;
 
     this.#invalidateTreeCache();
     const tree = this.#getAccessibilityTree();
@@ -399,10 +484,9 @@ export class Virtual {
     }
 
     const targetElement = getElementNode(accessibilityNode);
-    const focusableCandidate =
-      targetElement.matches?.(FOCUSABLE_SELECTOR)
-        ? targetElement
-        : (targetElement.closest?.(FOCUSABLE_SELECTOR) as HTMLElement | null);
+    const focusableCandidate = targetElement.matches?.(FOCUSABLE_SELECTOR)
+      ? targetElement
+      : (targetElement.closest?.(FOCUSABLE_SELECTOR) as HTMLElement | null);
 
     const focusableElement =
       focusableCandidate &&
@@ -447,6 +531,7 @@ export class Virtual {
      */
     if (
       accessibilityNode.parentDialog !== null &&
+      accessibilityNode.node !== accessibilityNode.parentDialog &&
       accessibilityNode.parentDialog !== this.#activeNode?.parentDialog
     ) {
       // One of the few cases where you will get two logs for a single
@@ -657,6 +742,7 @@ export class Virtual {
       displayCursor = false,
       window: root,
       advanceTimers,
+      userEvent: customUserEvent,
     }: StartOptions = {
       container: null as never,
       displayCursor: false,
@@ -682,20 +768,25 @@ export class Virtual {
       (mutations: MutationRecord[]) => {
         this.#invalidateTreeCache();
         this.#announceLiveRegions(mutations);
+        this.#handleModalDialogChanges();
       },
     );
 
-    this.#userEvent = userEvent.setup({
-      ...defaultUserEventOptions,
-      document: container.ownerDocument ?? globalThis.document,
-      ...(advanceTimers ? { advanceTimers } : {}),
-    });
+    this.#userEvent =
+      customUserEvent ??
+      userEvent.setup({
+        ...defaultUserEventOptions,
+        document: container.ownerDocument ?? globalThis.document,
+        ...(advanceTimers ? { advanceTimers } : {}),
+      });
 
     const tree = this.#getAccessibilityTree();
 
     if (!tree.length) {
       return;
     }
+
+    this.#activeModalDialogs = new Set(this.#getModalDialogNodes(tree).keys());
 
     this.#boundHandleFocusChange = this.#handleFocusChange.bind(this);
 
@@ -748,6 +839,9 @@ export class Virtual {
     this.#boundHandleFocusChange = null;
     this.#userEvent = null;
     this.#isInternalFocusSetting = false;
+    this.#focusChangeCount = 0;
+    this.#activeModalDialogs.clear();
+
     return;
   }
 
@@ -974,7 +1068,7 @@ export class Virtual {
     });
 
     const isShiftPressed = modifiers.some(
-      (modifier) => MacOSModifiers[modifier] === "shift"
+      (modifier) => MacOSModifiers[modifier] === "shift",
     );
 
     const keyboardCommand = [

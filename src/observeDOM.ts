@@ -11,7 +11,7 @@ const MUTATION_OBSERVER_OPTIONS: MutationObserverInit = {
 export function observeDOM(
   root: Root | undefined,
   node: Node,
-  onChange: MutationCallback
+  onChange: MutationCallback,
 ): () => void {
   if (!isElement(node)) {
     return () => {};

@@ -4,7 +4,7 @@ export const getItemText = (
   accessibilityNode: Pick<
     AccessibilityNode,
     "accessibleName" | "accessibleValue"
-  >
+  >,
 ) => {
   const { accessibleName, accessibleValue } = accessibilityNode;
   const announcedValue =

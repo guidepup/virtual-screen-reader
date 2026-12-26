@@ -116,7 +116,7 @@ function getAdditionsSpokenPhrase({ addedNodes }: { addedNodes: NodeList }) {
 
 function getRemovalsSpokenPhrase({ removedNodes }: { removedNodes: NodeList }) {
   return Array.from(removedNodes).map(
-    (removedNode) => `removal: ${getSpokenPhraseForNode(removedNode)}`
+    (removedNode) => `removal: ${getSpokenPhraseForNode(removedNode)}`,
   );
 }
 
@@ -213,7 +213,7 @@ function getLiveRegionAttributes(
     live?: ValueOf<typeof LIVE>;
     liveTarget?: Element;
     relevant?: ValueOf<typeof RELEVANT>[];
-  } = {}
+  } = {},
 ): {
   atomic: boolean;
   busy: boolean;
@@ -265,7 +265,7 @@ function getLiveRegionAttributes(
       .getAttribute("aria-relevant")!
       .split(" ")
       .filter(
-        (token) => !!RELEVANT_VALUES.has(token as ValueOf<typeof RELEVANT>)
+        (token) => !!RELEVANT_VALUES.has(token as ValueOf<typeof RELEVANT>),
       ) as ValueOf<typeof RELEVANT>[];
 
     if (relevant.includes(RELEVANT.ALL)) {
@@ -308,7 +308,7 @@ function getLiveRegionAttributes(
       live,
       liveTarget,
       relevant,
-    }
+    },
   );
 }
 
@@ -354,7 +354,7 @@ export function getLiveSpokenPhrase({
         removedNodes,
         target,
         type,
-      })
+      }),
     )
     .filter(Boolean)
     .join(", ");

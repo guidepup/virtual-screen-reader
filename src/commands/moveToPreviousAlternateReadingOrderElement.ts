@@ -1,8 +1,7 @@
 import type { AccessibilityTreeLookup, VirtualCommandArgs } from "./types";
 import { isElement } from "../isElement";
 
-export interface MoveToNextAlternateReadingOrderElement
-  extends VirtualCommandArgs {
+export interface MoveToNextAlternateReadingOrderElement extends VirtualCommandArgs {
   index?: number;
   treeIndex: AccessibilityTreeLookup;
 }
@@ -45,7 +44,7 @@ export function moveToPreviousAlternateReadingOrderElement({
 
   // Degree of trust that this isn't called with a current index that can't
   // actually index the tree.
-   
+
   const { alternateReadingOrderParents } = tree.at(currentIndex)!;
   const targetNode = alternateReadingOrderParents[index];
 

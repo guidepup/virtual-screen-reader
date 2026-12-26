@@ -153,6 +153,20 @@ describe("Screen Reader Tests", () => {
 });
 ```
 
+### Traversing a component
+
+When testing an individual component, pass its root element as the `container`. The traversal loop above is specific to `document.body`: a component container does not produce an `end of document` phrase. Instead, use the active node to detect when navigation has returned to the component root:
+
+```ts
+await virtual.start({ container });
+
+await virtual.next();
+
+while (virtual.activeNode !== container && virtual.activeNode !== null) {
+  await virtual.next();
+}
+```
+
 ### Browser
 
 Virtual Screen Reader also supports ESM environments such as browsers.
@@ -186,16 +200,6 @@ Check out some of the other Guidepup modules:
 - [`@guidepup/setup`](https://github.com/guidepup/setup) - Set up your local or CI environment for screen reader test automation.
 - [`@guidepup/playwright`](https://github.com/guidepup/guidepup-playwright) - Seamless integration of Guidepup with Playwright.
 - [`@guidepup/jest`](https://github.com/guidepup/jest) - Jest matchers for reliable unit testing of your screen reader a11y workflows.
-
-## Similar
-
-Here are some similar unaffiliated projects:
-
-- [`@testing-library/dom`](https://github.com/testing-library/dom-testing-library/)
-- [`html-aria`](https://github.com/drwpow/html-aria)
-- [`aria-query`](https://github.com/A11yance/aria-query)
-- [`dom-accessibility-api`](https://github.com/eps1lon/dom-accessibility-api)
-- [`aria-at`](https://github.com/w3c/aria-at)
 
 ## Resources
 

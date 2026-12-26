@@ -25,7 +25,7 @@ function isInClosedDetailsContent(node: Node) {
 
   // REF: https://html.spec.whatwg.org/multipage/interactive-elements.html#summary-for-its-parent-details
   const summaryForParentDetails = Array.from(parent.children).find(
-    (child) => getLocalName(child) === "summary"
+    (child) => getLocalName(child) === "summary",
   );
 
   return node !== summaryForParentDetails;
