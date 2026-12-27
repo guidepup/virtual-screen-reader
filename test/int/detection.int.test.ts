@@ -1,5 +1,5 @@
-import { version } from "../../package.json";
 import { Virtual, virtual } from "../../src/index.js";
+import { version } from "../../package.json";
 
 describe("Detection", () => {
   it("should return true for Virtual being a supported screen reader for the OS", () => {
