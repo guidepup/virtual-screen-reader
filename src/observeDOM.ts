@@ -80,6 +80,16 @@ export function observeDOM(
 
     observer.disconnect();
     observedDocuments.delete(doc);
+
+    // The browsing context may already have discarded its document tree by
+    // the time a parent iframe is removed or navigated. Use ownerDocument to
+    // find nested frames rather than relying on traversing that tree.
+    for (const iframe of Array.from(observedIframes.keys())) {
+      if (iframe.ownerDocument === doc) {
+        cleanupIframe(iframe);
+      }
+    }
+
     options?.onIframeDocumentRemoved?.(doc);
   };
 
@@ -125,10 +135,6 @@ export function observeDOM(
       }
 
       if (previousDoc && previousDoc !== loadedDoc) {
-        if (previousDoc.documentElement) {
-          cleanupRemovedSubtree(previousDoc.documentElement);
-        }
-
         releaseDocument(previousDoc);
       }
 
@@ -154,11 +160,6 @@ export function observeDOM(
     observedIframes.delete(iframe);
 
     if (entry.doc) {
-      // Clean up nested browsing contexts before releasing their parent.
-      if (entry.doc.documentElement) {
-        cleanupRemovedSubtree(entry.doc.documentElement);
-      }
-
       releaseDocument(entry.doc);
     }
   };
