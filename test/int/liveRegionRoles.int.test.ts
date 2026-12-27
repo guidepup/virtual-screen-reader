@@ -216,6 +216,7 @@ describe("Live Region Roles", () => {
       "assertive: Populated role=alertdialog",
     ]);
   });
+
   it("should not announce populated status live regions when initially inserted", async () => {
     await virtual.start({ container: document.body });
 
@@ -257,5 +258,4 @@ describe("Live Region Roles", () => {
       ]),
     );
   });
-
 });
