@@ -33,13 +33,9 @@ function isInClosedDetailsContent(node: Node) {
 }
 
 export function isHiddenFromAccessibilityTree(
-  node: Node | null,
+  node: Node,
   context?: TreeBuildContext,
 ): boolean {
-  if (!node) {
-    return true;
-  }
-
   // `node.textContent` is only `null` for `document` and `doctype`.
 
   if (isInClosedDetailsContent(node)) {

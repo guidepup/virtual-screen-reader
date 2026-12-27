@@ -1,2 +1,1 @@
-export const getLocalName = (element: Element) =>
-  element.localName ?? element.tagName.toLowerCase();
+export const getLocalName = (element: Element) => element.localName;

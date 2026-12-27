@@ -4,7 +4,6 @@ import type {
 } from "./createAccessibilityTree";
 import type { CachedAttributeLabels } from "./AccessibilityTree";
 import { getAccessibleAttributeLabels } from "./getNodeAccessibilityData/getAccessibleAttributeLabels";
-import type { HTMLElementWithValue } from "./getNodeAccessibilityData/getAccessibleValue";
 
 export const END_OF_ROLE_PREFIX = "end of";
 export const END_OF_NO_ROLE_PREFIX = "end";
@@ -22,14 +21,10 @@ function shouldIgnoreChildren(tree: AccessibilityNodeTree) {
     return false;
   }
 
-  return (
-    accessibleName ===
-    (
-      node.textContent ||
-      children[0]?.node.textContent ||
-      `${(node as HTMLElementWithValue).value}`
-    ).trim()
-  );
+  // Shadow DOM slots can expose text that is absent from the host textContent.
+  const textContent = node.textContent || children[0]!.node.textContent!;
+
+  return accessibleName === textContent.trim();
 }
 
 interface TraversalFrame {

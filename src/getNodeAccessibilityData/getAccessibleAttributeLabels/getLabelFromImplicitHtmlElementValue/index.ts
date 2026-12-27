@@ -257,6 +257,7 @@ export const getLabelFromImplicitHtmlElementValue = ({
     };
   }
 
+  // Every non-empty implicit value maps to a label for its declared ARIA property.
   return {
     label:
       mapAttributeNameAndValueToLabel({
@@ -264,7 +265,7 @@ export const getLabelFromImplicitHtmlElementValue = ({
         attributeValue: implicitValue,
         container,
         node,
-      }) ?? "",
+      })!,
     value: implicitValue,
   };
 };

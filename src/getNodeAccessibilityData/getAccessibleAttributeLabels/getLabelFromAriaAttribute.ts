@@ -9,7 +9,8 @@ export const getLabelFromAriaAttribute = ({
   container: Node;
   node: HTMLElement;
 }): { label: string; value: string } => {
-  const attributeValue = node.getAttribute(attributeName);
+  // The caller only invokes this after confirming the attribute is present.
+  const attributeValue = node.getAttribute(attributeName)!;
 
   return {
     label:
@@ -19,6 +20,6 @@ export const getLabelFromAriaAttribute = ({
         container,
         node,
       }) ?? "",
-    value: attributeValue ?? "",
+    value: attributeValue,
   };
 };

@@ -8,10 +8,10 @@ module.exports = {
   coveragePathIgnorePatterns: ["/node_modules/", "/test/"],
   coverageThreshold: {
     global: {
-      branches: 95,
+      branches: 100,
       functions: 100,
-      lines: 98,
-      statements: 98,
+      lines: 100,
+      statements: 100,
     },
   },
   setupFilesAfterEnv: ["<rootDir>/test/jest.setup.ts"],

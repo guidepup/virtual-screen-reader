@@ -565,11 +565,12 @@ export class AccessibilityTree {
     );
   }
 
-  #detachSubtree(domNode: Node) {
+  #detachSubtree(domNode: Node, dirtyNodes?: Set<Node>) {
     const stack: Node[] = [domNode];
 
     while (stack.length) {
       const current = stack.pop()!;
+      dirtyNodes?.delete(current);
       const treeNode = this.#nodeToTree.get(current);
 
       if (treeNode) {
@@ -874,7 +875,7 @@ export class AccessibilityTree {
     }
 
     for (const removed of removedNodes) {
-      this.#detachSubtree(removed);
+      this.#detachSubtree(removed, dirtyNodes);
     }
 
     for (const node of visibilityCheckNodes) {

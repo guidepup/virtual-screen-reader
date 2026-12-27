@@ -62,7 +62,9 @@ function getValue(node: HTMLElementWithValue, role?: string) {
 
   if (!allowedLocalNames.has(localName)) {
     if (role === "combobox") {
-      return sanitizeString(node.textContent ?? "");
+      // This helper only receives Elements; only Document and DocumentType
+      // nodes have null textContent.
+      return sanitizeString(node.textContent!);
     }
 
     return "";

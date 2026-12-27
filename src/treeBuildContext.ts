@@ -146,7 +146,8 @@ function createStyleProxy(display: string, visibility: string) {
         return display;
       }
 
-      return property === "visibility" ? visibility : "";
+      // Accessible-name computation only requests display and visibility.
+      return visibility;
     },
   } as unknown as CSSStyleDeclaration;
 }
@@ -169,26 +170,18 @@ function getStyleProxy(display: string, visibility: string) {
 }
 
 export class TreeBuildContext {
-  #ownerDocument: Document | null;
+  #ownerDocument: Document;
   #nativeGetComputedStyle: typeof window.getComputedStyle | null;
   #nativeStyleCache = new Map<Element, CSSStyleDeclaration>();
   #nativeStyleElements = new Set<Element>();
   #mustUseNativeStyle = false;
   #hasVisibilityRules = false;
-  #scannedDocuments = new Set<Document>();
-  #scannedShadowRoots = new Set<ShadowRoot>();
   #labelsByControl: Map<Element, HTMLLabelElement[]> | null = null;
   #defaultInlineDisplay: string | null = null;
   readonly accNameOptions: AccNameOptions;
 
   constructor(container: Node) {
-    this.#ownerDocument =
-      container.ownerDocument ??
-      (container.nodeType === 9 ? (container as Document) : null);
-
-    if (this.#ownerDocument) {
-      this.#scannedDocuments.add(this.#ownerDocument);
-    }
+    this.#ownerDocument = container.ownerDocument ?? (container as Document);
 
     const defaultView = this.#ownerDocument?.defaultView ?? null;
 
@@ -218,12 +211,6 @@ export class TreeBuildContext {
   }
 
   addIframeDocument(iframeDoc: Document) {
-    if (this.#scannedDocuments.has(iframeDoc)) {
-      return;
-    }
-
-    this.#scannedDocuments.add(iframeDoc);
-
     if (this.#nativeGetComputedStyle) {
       this.#nativeStyleElements.add(iframeDoc.documentElement);
 
@@ -240,12 +227,7 @@ export class TreeBuildContext {
   }
 
   addShadowRoot(shadowRoot: ShadowRoot) {
-    if (this.#scannedShadowRoots.has(shadowRoot)) {
-      return;
-    }
-
-    this.#scannedShadowRoots.add(shadowRoot);
-
+    // Each accessibility-tree build traverses an attached ShadowRoot once.
     if (this.#nativeGetComputedStyle) {
       const sheets = shadowRoot.styleSheets ?? shadowRoot.adoptedStyleSheets;
 
@@ -402,9 +384,7 @@ export class TreeBuildContext {
       return this.#defaultInlineDisplay;
     }
 
-    const cached = this.#ownerDocument
-      ? defaultInlineDisplayByDocument.get(this.#ownerDocument)
-      : undefined;
+    const cached = defaultInlineDisplayByDocument.get(this.#ownerDocument);
 
     if (cached !== undefined) {
       this.#defaultInlineDisplay = cached;
@@ -550,7 +530,7 @@ export class TreeBuildContext {
   }
 
   #indexLabels(container: Node) {
-    const root = container.getRootNode?.() ?? this.#ownerDocument ?? container;
+    const root = container.getRootNode();
 
     if (root.nodeType === 9 || isElement(root) || root.nodeType === 11) {
       this.#indexLabelsInRoot(root as Document | Element | ShadowRoot);
