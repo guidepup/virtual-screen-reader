@@ -408,8 +408,18 @@ describe("Iframes", () => {
   it("should stop observing the previous document when an iframe navigates", async () => {
     const { iframe, iframeDoc: previousDoc } = createIframe({
       title: "Navigating frame",
-      html: '<div id="status" aria-live="polite"></div>',
+      html: '<div id="status" aria-live="polite"></div><iframe title="Nested frame"></iframe>',
     });
+    const nestedIframe = previousDoc.querySelector("iframe")!;
+    const nestedDoc = nestedIframe.contentDocument!;
+    const nestedRemoveEventListener = jest.spyOn(
+      nestedIframe,
+      "removeEventListener",
+    );
+    const nestedDocRemoveEventListener = jest.spyOn(
+      nestedDoc,
+      "removeEventListener",
+    );
     let currentDoc = previousDoc;
     Object.defineProperty(iframe, "contentDocument", {
       configurable: true,
@@ -441,6 +451,14 @@ describe("Iframes", () => {
       expect.any(Function),
     );
     expect(replacementAddEventListener).toHaveBeenCalledWith(
+      "focusin",
+      expect.any(Function),
+    );
+    expect(nestedRemoveEventListener).toHaveBeenCalledWith(
+      "load",
+      expect.any(Function),
+    );
+    expect(nestedDocRemoveEventListener).toHaveBeenCalledWith(
       "focusin",
       expect.any(Function),
     );
