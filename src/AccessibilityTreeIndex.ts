@@ -56,8 +56,9 @@ export class AccessibilityTreeIndex {
     return this.#nodeIndices.get(node)?.[0] ?? -1;
   }
 
+  // Callers only query nodes already present in the indexed tree.
   getEndIndexByNode(node: Node) {
-    return this.#nodeIndices.get(node)?.at(-1) ?? -1;
+    return this.#nodeIndices.get(node)!.at(-1)!;
   }
 
   getRoleByNode(node: Node) {
