@@ -57,11 +57,12 @@ Internal modules responsible for constructing the Virtual Screen Reader accessib
 
 The current status of the WPT coverage is:
 
-| Passing WPT Files | Expected Failures |
-| :---------------: | :---------------: |
-|        662        |        152        |
+| Environment                                | WPT files run | Files skipped | Expected failures |
+| :----------------------------------------- | ------------: | ------------: | ----------------: |
+| [jsdom](./test/wpt-jsdom/to-run.yaml)      |           662 |            28 |               152 |
+| [Chromium](./test/wpt-browser/to-run.yaml) |             5 |             0 |                14 |
 
-The included tests and expected failures can be found in the [WPT configuration file](./test/wpt-jsdom/to-run.yaml) with reasons for the expected failures. "Tentative" tests are generally excluded as their behaviour is often not yet confirmed.
+The included tests and expected failures can be found in the [jsdom](./test/wpt-jsdom/to-run.yaml) and [playwright](./test/wpt-browser/to-run.yaml) WPT configuration files with reasons for the expected failures. "Tentative" tests are generally excluded as their behaviour is often not yet confirmed.
 
 In addition to the W3C specifications [a11ysupport.io](https://a11ysupport.io/) has been used as a guide for test cases in the absence of anything formal for screen reader output. In future we hope to adopt test cases laid out by the [ARIA and Assistive Technologies (ARIA-AT) community group](https://github.com/w3c/aria-at).
 
