@@ -175,6 +175,7 @@ export class TreeBuildContext {
   #nativeStyleElements = new Set<Element>();
   #mustUseNativeStyle = false;
   #hasVisibilityRules = false;
+  #scannedDocuments = new Set<Document>();
   #scannedShadowRoots = new Set<ShadowRoot>();
   #labelsByControl: Map<Element, HTMLLabelElement[]> | null = null;
   #defaultInlineDisplay: string | null = null;
@@ -184,6 +185,10 @@ export class TreeBuildContext {
     this.#ownerDocument =
       container.ownerDocument ??
       (container.nodeType === 9 ? (container as Document) : null);
+
+    if (this.#ownerDocument) {
+      this.#scannedDocuments.add(this.#ownerDocument);
+    }
 
     const defaultView = this.#ownerDocument?.defaultView ?? null;
 
@@ -210,6 +215,28 @@ export class TreeBuildContext {
       computedStyleSupportsPseudoElements: false,
       getComputedStyle: this.#getComputedStyleForAccName,
     };
+  }
+
+  addIframeDocument(iframeDoc: Document) {
+    if (this.#scannedDocuments.has(iframeDoc)) {
+      return;
+    }
+
+    this.#scannedDocuments.add(iframeDoc);
+
+    if (this.#nativeGetComputedStyle) {
+      this.#nativeStyleElements.add(iframeDoc.documentElement);
+
+      if (iframeDoc.body) {
+        this.#nativeStyleElements.add(iframeDoc.body);
+      }
+
+      if (iframeDoc.styleSheets.length) {
+        this.#scanStyleSheets(iframeDoc.styleSheets, iframeDoc);
+      }
+    }
+
+    this.#indexLabelsInRoot(iframeDoc);
   }
 
   addShadowRoot(shadowRoot: ShadowRoot) {
@@ -357,7 +384,13 @@ export class TreeBuildContext {
       return cached;
     }
 
-    const style = this.#nativeGetComputedStyle!(element);
+    const elementView =
+      element.ownerDocument && element.ownerDocument !== this.#ownerDocument
+        ? element.ownerDocument.defaultView
+        : null;
+    const style = elementView?.getComputedStyle
+      ? elementView.getComputedStyle(element)
+      : this.#nativeGetComputedStyle!(element);
 
     this.#nativeStyleCache.set(element, style);
 
