@@ -922,13 +922,6 @@ export class Virtual {
       "focusin",
       this.#boundHandleFocusChange,
     );
-
-    if (this.#boundHandleFocusChange) {
-      for (const doc of this.#observedFocusDocuments) {
-        doc.removeEventListener("focusin", this.#boundHandleFocusChange);
-      }
-    }
-
     this.#observedFocusDocuments.clear();
     this.#invalidateTreeCache();
 

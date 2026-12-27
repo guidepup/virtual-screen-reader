@@ -108,12 +108,11 @@ export function observeDOM(
   };
 
   const observeIframe = (iframe: HTMLIFrameElement) => {
-    const iframeDoc = getIframeDocument(iframe);
-    const existing = observedIframes.get(iframe);
-
-    if (existing) {
+    if (observedIframes.has(iframe)) {
       return;
     }
+
+    const iframeDoc = getIframeDocument(iframe);
 
     const onLoad = () => {
       const loadedDoc = getIframeDocument(iframe);
