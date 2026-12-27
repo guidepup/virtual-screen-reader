@@ -605,12 +605,65 @@ export class Virtual {
     }
 
     mutations
-      .map((mutation) =>
-        getLiveSpokenPhrase({
+      .map((mutation) => {
+        if (mutation.type !== "childList" || !mutation.addedNodes.length) {
+          return getLiveSpokenPhrase({ container, mutation });
+        }
+
+        const insertedElements = Array.from(mutation.addedNodes).flatMap(
+          (node) => {
+            if (node.nodeType !== Node.ELEMENT_NODE) {
+              return [];
+            }
+
+            const element = node as Element;
+            return [element, ...Array.from(element.querySelectorAll("*"))];
+          },
+        );
+        const insertedLiveRegions = insertedElements.filter((element) => {
+          const role = element.getAttribute("role")?.trim().split(/\\s+/)[0];
+          return (
+            role === "alert" ||
+            role === "alertdialog" ||
+            role === "log" ||
+            role === "marquee" ||
+            role === "status" ||
+            role === "timer" ||
+            (element.hasAttribute("aria-live") &&
+              element.getAttribute("aria-live") !== "off")
+          );
+        });
+
+        if (
+          !insertedLiveRegions.some(
+            (liveRegion) => liveRegion.textContent?.trim(),
+          )
+        ) {
+          return getLiveSpokenPhrase({ container, mutation });
+        }
+
+        /**
+         * WAI-ARIA 1.2 specifies that role=alert is a live region:
+         * https://www.w3.org/TR/wai-aria-1.2/#alert
+         */
+        const insertedAlert = insertedLiveRegions.find(
+          (liveRegion) =>
+            liveRegion.getAttribute("role")?.trim().split(/\\s+/)[0] ===
+            "alert",
+        );
+
+        if (!insertedAlert) {
+          return "";
+        }
+
+        return getLiveSpokenPhrase({
           container,
-          mutation,
-        }),
-      )
+          mutation: {
+            ...mutation,
+            target: insertedAlert,
+          },
+        });
+      })
       .filter(Boolean)
       .forEach((spokenPhrase) => {
         this.#spokenPhraseLog.push(spokenPhrase);
