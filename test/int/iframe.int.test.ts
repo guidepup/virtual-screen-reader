@@ -405,6 +405,67 @@ describe("Iframes", () => {
     expect(await virtual.lastSpokenPhrase()).toBe("end of document");
   });
 
+  it("should stop observing the previous document when an iframe navigates", async () => {
+    const { iframe, iframeDoc: previousDoc } = createIframe({
+      title: "Navigating frame",
+      html: '<div id="status" aria-live="polite"></div>',
+    });
+    let currentDoc = previousDoc;
+    Object.defineProperty(iframe, "contentDocument", {
+      configurable: true,
+      get: () => currentDoc,
+    });
+
+    const replacementDoc = document.implementation.createHTMLDocument("replacement");
+    Object.defineProperty(replacementDoc, "defaultView", {
+      configurable: true,
+      value: window,
+    });
+    replacementDoc.body.innerHTML = '<div id="status" aria-live="polite"></div>';
+
+    await virtual.start({ container: document.body });
+
+    currentDoc = replacementDoc;
+    iframe.dispatchEvent(new Event("load"));
+
+    previousDoc.getElementById("status")!.textContent = "Stale document update";
+    replacementDoc.getElementById("status")!.textContent = "Current document update";
+
+    await waitFor(async () => {
+      expect(await virtual.spokenPhraseLog()).toContain(
+        "polite: Current document update",
+      );
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(await virtual.spokenPhraseLog()).not.toContain(
+      "polite: Stale document update",
+    );
+  });
+
+  it("should stop observing an iframe document and remove its load listener when the iframe is removed", async () => {
+    const { iframe, iframeDoc } = createIframe({
+      title: "Removable frame",
+      html: '<div id="status" aria-live="polite"></div>',
+    });
+
+    await virtual.start({ container: document.body });
+
+    iframe.remove();
+    await waitFor(() => {
+      expect(document.body.contains(iframe)).toBe(false);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    iframeDoc.getElementById("status")!.textContent = "Detached document update";
+    iframe.dispatchEvent(new Event("load"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(await virtual.spokenPhraseLog()).not.toContain(
+      "polite: Detached document update",
+    );
+  });
+
   it("should fall back to a full rebuild when dynamically appending an iframe with aria-owns", async () => {
     await virtual.start({ container: document.body });
 
