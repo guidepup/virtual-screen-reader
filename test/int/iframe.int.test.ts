@@ -422,11 +422,28 @@ describe("Iframes", () => {
       value: window,
     });
     replacementDoc.body.innerHTML = '<div id="status" aria-live="polite"></div>';
+    const previousRemoveEventListener = jest.spyOn(
+      previousDoc,
+      "removeEventListener",
+    );
+    const replacementAddEventListener = jest.spyOn(
+      replacementDoc,
+      "addEventListener",
+    );
 
     await virtual.start({ container: document.body });
 
     currentDoc = replacementDoc;
     iframe.dispatchEvent(new Event("load"));
+
+    expect(previousRemoveEventListener).toHaveBeenCalledWith(
+      "focusin",
+      expect.any(Function),
+    );
+    expect(replacementAddEventListener).toHaveBeenCalledWith(
+      "focusin",
+      expect.any(Function),
+    );
 
     previousDoc.getElementById("status")!.textContent = "Stale document update";
     replacementDoc.getElementById("status")!.textContent = "Current document update";
@@ -451,9 +468,26 @@ describe("Iframes", () => {
 
     await virtual.start({ container: document.body });
 
+    const iframeRemoveEventListener = jest.spyOn(
+      iframe,
+      "removeEventListener",
+    );
+    const documentRemoveEventListener = jest.spyOn(
+      iframeDoc,
+      "removeEventListener",
+    );
+
     iframe.remove();
     await waitFor(() => {
       expect(document.body.contains(iframe)).toBe(false);
+      expect(iframeRemoveEventListener).toHaveBeenCalledWith(
+        "load",
+        expect.any(Function),
+      );
+      expect(documentRemoveEventListener).toHaveBeenCalledWith(
+        "focusin",
+        expect.any(Function),
+      );
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
