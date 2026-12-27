@@ -35,6 +35,19 @@ describe("Iframes", () => {
     document.body.innerHTML = "";
   });
 
+  it("announces an inserted alert inside the frame, not the document mutation itself", async () => {
+    const { iframeDoc } = createIframe({ title: "Alerts" });
+    await virtual.start({ container: document.body });
+
+    iframeDoc.append(iframeDoc.createComment("Document metadata"));
+    iframeDoc.body.innerHTML = '<div role="alert">Frame alert</div>';
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "assertive: Frame alert",
+    ]);
+  });
+
   it("should preserve labelled iframe content when rebuilding its frame", async () => {
     const { iframe } = createIframe({
       title: "Payment frame",

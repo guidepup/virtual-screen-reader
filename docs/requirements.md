@@ -168,6 +168,12 @@ https://www.w3.org/TR/wai-aria-1.3/#conformance
 
 > Normative sections provide requirements that authors, user agents and assistive technologies MUST follow for an implementation to conform to this specification.
 
+#### Live Region Roles
+
+https://www.w3.org/TR/wai-aria-1.3/#live_region_roles
+
+> Typically, assistive technology will only convey changes to a live region, not the initial contents of a live region. To ensure content in a live region is announced, authors SHOULD create a rendered but empty live region as early as possible (such as on page load), and then modify the content of the live region when the author expects changes to be spoken or brailled. The exception to this live region convention is alert, due to system accessibility notifications events required for the role. While an alert is a live region, its content is announced by assistive technology when the alert is rendered on the page and when the content changes.
+
 #### application (role)
 
 https://www.w3.org/TR/wai-aria-1.3/#application
