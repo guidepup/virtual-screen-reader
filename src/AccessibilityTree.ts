@@ -8,6 +8,13 @@ import {
   getSlotChildNodes,
   isShadowRoot,
 } from "./shadowDom";
+import {
+  getFrameElement,
+  getIframeDocument,
+  getVisibleIframeBody,
+  isIframe,
+  isIframeDocumentInert,
+} from "./iframe";
 import type { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getLocalName } from "./getLocalName";
 import { getNodeAccessibilityData } from "./getNodeAccessibilityData/index";
@@ -48,6 +55,8 @@ const FULL_REBUILD_ATTRIBUTES = new Set([
   "for",
   "name",
   "slot",
+  "src",
+  "srcdoc",
   "type",
 ]);
 
@@ -120,6 +129,7 @@ interface BuildFrame {
 
 export class AccessibilityTree {
   #container: Node;
+  #onIframe?: (iframe: HTMLIFrameElement) => void;
   #onShadowRoot?: (shadowRoot: ShadowRoot) => void;
   #rootTree: AccessibilityNodeTree | null = null;
   #nodeToTree = new Map<Node, AccessibilityNodeTree>();
@@ -133,10 +143,12 @@ export class AccessibilityTree {
   constructor(
     container: Node,
     options?: {
+      onIframe?: (iframe: HTMLIFrameElement) => void;
       onShadowRoot?: (shadowRoot: ShadowRoot) => void;
     },
   ) {
     this.#container = container;
+    this.#onIframe = options?.onIframe;
     this.#onShadowRoot = options?.onShadowRoot;
     this.rebuild();
   }
@@ -166,6 +178,7 @@ export class AccessibilityTree {
       this.#hasAriaOwns = this.#container.hasAttribute("aria-owns");
       this.#hasAriaFlowto = this.#container.hasAttribute("aria-flowto");
       this.#rootTree = createAccessibilityTree(this.#container, {
+        onIframe: this.#onIframe,
         onShadowRoot: this.#onShadowRoot,
       });
 
@@ -236,6 +249,7 @@ export class AccessibilityTree {
       this.#idRefDependents.clear();
       this.#elementIdRefs.clear();
       this.#rootTree = createAccessibilityTree(this.#container, {
+        onIframe: this.#onIframe,
         onShadowRoot: this.#onShadowRoot,
       });
 
@@ -377,6 +391,7 @@ export class AccessibilityTree {
 
       const pendingChildren: BuildFrame[] = [];
       let domChildren: NodeListOf<ChildNode> | Node[] = frame.node.childNodes;
+      let inheritedImplicitInert = frame.tree.isInert;
 
       if (isElement(frame.node)) {
         if (frame.node.shadowRoot) {
@@ -392,6 +407,31 @@ export class AccessibilityTree {
           domChildren = shadowRoot.childNodes;
         } else if (getLocalName(frame.node) === "slot") {
           domChildren = getSlotChildNodes(frame.node as HTMLSlotElement);
+        } else if (isIframe(frame.node)) {
+          this.#onIframe?.(frame.node);
+
+          const iframeDoc = getIframeDocument(frame.node);
+          domChildren = [];
+
+          if (iframeDoc) {
+            buildContext?.addIframeDocument(iframeDoc);
+
+            const iframeBody = getVisibleIframeBody(iframeDoc, buildContext);
+
+            if (iframeBody) {
+              if (
+                iframeBody.querySelector("[aria-owns], [aria-flowto]") !== null
+              ) {
+                return true;
+              }
+
+              if (isIframeDocumentInert(iframeDoc)) {
+                inheritedImplicitInert = true;
+              }
+
+              domChildren = iframeBody.childNodes;
+            }
+          }
         }
       }
 
@@ -416,7 +456,7 @@ export class AccessibilityTree {
         } = getNodeAccessibilityData({
           allowedAccessibilityRoles: frame.tree.allowedAccessibilityChildRoles,
           context: buildContext,
-          inheritedImplicitInert: frame.tree.isInert,
+          inheritedImplicitInert,
           inheritedImplicitPresentational: frame.tree.childrenPresentational,
           node: childNode,
         });
@@ -472,6 +512,10 @@ export class AccessibilityTree {
     outChildren: AccessibilityNodeTree[],
   ): boolean {
     const { parentArticle, parentDialog, parentFeed } = parentTree;
+    const parentIframeDoc = getIframeDocument(parentTree.node);
+    const inheritedImplicitInert =
+      parentTree.isInert ||
+      (parentIframeDoc !== null && isIframeDocumentInert(parentIframeDoc));
 
     const {
       accessibleDescription,
@@ -486,7 +530,7 @@ export class AccessibilityTree {
       spokenRole,
     } = getNodeAccessibilityData({
       allowedAccessibilityRoles: parentTree.allowedAccessibilityChildRoles,
-      inheritedImplicitInert: parentTree.isInert,
+      inheritedImplicitInert,
       inheritedImplicitPresentational: parentTree.childrenPresentational,
       node: childNode,
     });
@@ -555,13 +599,29 @@ export class AccessibilityTree {
     treeNode.children = [];
   }
 
+  #normalizeMutationTarget(target: Node): Node {
+    if (isShadowRoot(target)) {
+      return target.host;
+    }
+
+    if (
+      target !== this.#container &&
+      isElement(target) &&
+      target === target.ownerDocument.body
+    ) {
+      return getFrameElement(target.ownerDocument) ?? target;
+    }
+
+    return target;
+  }
+
   #getDepth(node: Node): number {
     let depth = 0;
     let current: Node | null = node;
 
     while (current && current !== this.#container) {
       depth++;
-      current = getParentNodeAcrossShadow(current);
+      current = getParentNodeAcrossShadow(current, this.#container);
     }
 
     return depth;
@@ -579,9 +639,17 @@ export class AccessibilityTree {
 
     for (let i = 0; i < mutations.length; i++) {
       const mutation = mutations[i];
-      const target = isShadowRoot(mutation.target)
-        ? mutation.target.host
-        : mutation.target;
+      const rawTarget = mutation.target;
+      const target = this.#normalizeMutationTarget(rawTarget);
+
+      if (
+        rawTarget !== this.#container &&
+        isElement(rawTarget) &&
+        (rawTarget === rawTarget.ownerDocument.documentElement ||
+          (mutation.type === "attributes" && target !== rawTarget))
+      ) {
+        return true;
+      }
 
       if (mutation.type === "attributes") {
         const attr = mutation.attributeName!;
@@ -591,7 +659,10 @@ export class AccessibilityTree {
           FULL_REBUILD_ATTRIBUTES.has(attr) ||
           (attr === "id" && this.#idRefDependents.size > 0) ||
           (attr === "class" &&
-            Boolean(this.#container.ownerDocument?.styleSheets.length)) ||
+            Boolean(
+              this.#container.ownerDocument?.styleSheets.length ||
+              (target as Element).ownerDocument.styleSheets.length,
+            )) ||
           matchesOrContains(target, "style, link")
         ) {
           return true;
@@ -641,8 +712,14 @@ export class AccessibilityTree {
           const dependents = this.#idRefDependents.get(current.id);
 
           if (dependents) {
+            const currentRoot = current.getRootNode();
+
             for (const dep of dependents) {
-              if (this.#nodeToTree.has(dep) && !dirtyNodes.has(dep)) {
+              if (
+                dep.getRootNode() === currentRoot &&
+                this.#nodeToTree.has(dep) &&
+                !dirtyNodes.has(dep)
+              ) {
                 dirtyNodes.add(dep);
                 pendingQueue.push(dep);
               }
@@ -668,7 +745,7 @@ export class AccessibilityTree {
         break;
       }
 
-      current = getParentNodeAcrossShadow(current);
+      current = getParentNodeAcrossShadow(current, this.#container);
     }
   }
 
@@ -701,9 +778,7 @@ export class AccessibilityTree {
 
     for (let i = 0; i < mutations.length; i++) {
       const mutation = mutations[i];
-      const target = isShadowRoot(mutation.target)
-        ? mutation.target.host
-        : mutation.target;
+      const target = this.#normalizeMutationTarget(mutation.target);
 
       if (mutation.type === "attributes") {
         const attr = mutation.attributeName!;
@@ -812,7 +887,7 @@ export class AccessibilityTree {
           this.#detachSubtree(node);
           dirtyNodes.delete(node);
 
-          const parent = getParentNodeAcrossShadow(node);
+          const parent = getParentNodeAcrossShadow(node, this.#container);
 
           if (parent && this.#nodeToTree.has(parent)) {
             getAddedSet(parent);
@@ -820,7 +895,7 @@ export class AccessibilityTree {
           }
         }
       } else {
-        const parent = getParentNodeAcrossShadow(node);
+        const parent = getParentNodeAcrossShadow(node, this.#container);
 
         if (
           parent &&
@@ -848,7 +923,7 @@ export class AccessibilityTree {
 
       this.#collectDependents(node, dirtyNodes, propagationQueue);
 
-      let parent = getParentNodeAcrossShadow(node);
+      let parent = getParentNodeAcrossShadow(node, this.#container);
 
       while (parent) {
         if (this.#nodeToTree.has(parent) && !dirtyNodes.has(parent)) {
@@ -860,7 +935,7 @@ export class AccessibilityTree {
           break;
         }
 
-        parent = getParentNodeAcrossShadow(parent);
+        parent = getParentNodeAcrossShadow(parent, this.#container);
       }
     }
 
@@ -875,7 +950,7 @@ export class AccessibilityTree {
     const rebuiltSubtrees = new Set<Node>();
 
     const isInsideRebuiltSubtree = (node: Node) => {
-      let current = getParentNodeAcrossShadow(node);
+      let current = getParentNodeAcrossShadow(node, this.#container);
 
       while (current) {
         if (rebuiltSubtrees.has(current)) {
@@ -886,7 +961,7 @@ export class AccessibilityTree {
           break;
         }
 
-        current = getParentNodeAcrossShadow(current);
+        current = getParentNodeAcrossShadow(current, this.#container);
       }
 
       return false;
@@ -987,10 +1062,17 @@ export class AccessibilityTree {
       } else if (dirtyChildLists.has(domNode)) {
         const addedSet = dirtyChildLists.get(domNode)!;
         const newChildren: AccessibilityNodeTree[] = [];
-        const domChildren =
-          isElement(domNode) && domNode.shadowRoot
-            ? domNode.shadowRoot.childNodes
-            : domNode.childNodes;
+        let domChildren: NodeListOf<ChildNode> | Node[] = domNode.childNodes;
+
+        if (isElement(domNode)) {
+          if (domNode.shadowRoot) {
+            domChildren = domNode.shadowRoot.childNodes;
+          } else if (isIframe(domNode)) {
+            const iframeDoc = getIframeDocument(domNode);
+            domChildren =
+              (iframeDoc && getVisibleIframeBody(iframeDoc)?.childNodes) || [];
+          }
+        }
 
         for (let j = 0; j < domChildren.length; j++) {
           const childDomNode = domChildren[j];

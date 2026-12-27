@@ -249,6 +249,7 @@ export class Virtual {
   } | null = null;
   #domObserver: DOMObserverHandle | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
+  #observedFocusDocuments = new Set<Document>();
   #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
   #focusChangeCount = 0;
@@ -306,6 +307,7 @@ export class Virtual {
 
     if (!this.#accessibilityTree) {
       this.#accessibilityTree = new AccessibilityTree(this.#container, {
+        onIframe: this.#domObserver?.observeIframe,
         onShadowRoot: this.#domObserver?.observeShadowRoot,
       });
       this.#pendingMutations = [];
@@ -453,7 +455,9 @@ export class Virtual {
     }
 
     const dialog = newlyDisplayedModalNode.node as HTMLElement;
-    const activeElement = getDeepActiveElement(dialog.ownerDocument);
+    const activeElement = getDeepActiveElement(
+      this.#container.ownerDocument ?? dialog.ownerDocument,
+    );
 
     if (
       activeElement &&
@@ -465,6 +469,27 @@ export class Virtual {
     }
 
     this.#updateState(newlyDisplayedModalNode);
+  }
+
+  #observeFocusDocument(doc: Document) {
+    if (
+      !this.#boundHandleFocusChange ||
+      this.#observedFocusDocuments.has(doc)
+    ) {
+      return;
+    }
+
+    this.#observedFocusDocuments.add(doc);
+    doc.addEventListener("focusin", this.#boundHandleFocusChange);
+  }
+
+  #unobserveFocusDocument(doc: Document) {
+    if (!this.#boundHandleFocusChange) {
+      return;
+    }
+
+    doc.removeEventListener("focusin", this.#boundHandleFocusChange);
+    this.#observedFocusDocuments.delete(doc);
   }
 
   /**
@@ -825,6 +850,8 @@ export class Virtual {
       this.#createCursor(root);
     }
 
+    this.#boundHandleFocusChange = this.#handleFocusChange.bind(this);
+
     this.#domObserver = observeDOM(
       root,
       container,
@@ -832,6 +859,15 @@ export class Virtual {
         this.#enqueueMutations(mutations);
         this.#announceLiveRegions(mutations);
         this.#handleModalDialogChanges();
+      },
+      {
+        onIframeDocument: (doc) => this.#observeFocusDocument(doc),
+        onIframeDocumentRemoved: (doc) =>
+          this.#unobserveFocusDocument(doc),
+        onIframeLoad: () => {
+          this.#invalidateTreeCache();
+          this.#handleModalDialogChanges();
+        },
       },
     );
 
@@ -850,8 +886,6 @@ export class Virtual {
     }
 
     this.#activeModalDialogs = new Set(this.#getModalDialogNodes(tree).keys());
-
-    this.#boundHandleFocusChange = this.#handleFocusChange.bind(this);
 
     this.#container.addEventListener("focusin", this.#boundHandleFocusChange);
 
@@ -888,6 +922,7 @@ export class Virtual {
       "focusin",
       this.#boundHandleFocusChange,
     );
+    this.#observedFocusDocuments.clear();
     this.#invalidateTreeCache();
 
     if (this.#cursor) {

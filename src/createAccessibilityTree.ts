@@ -1,3 +1,8 @@
+import {
+  getIframeDocument,
+  getVisibleIframeBody,
+  isIframeDocumentInert,
+} from "./iframe";
 import { getNodeByIdRef, invalidateNodeByIdRefIndex } from "./getNodeByIdRef";
 import { AccessibleAttributeToLabelMap } from "./getNodeAccessibilityData/getAccessibleAttributeLabels/index";
 import { getIdRefsByAttribute } from "./getIdRefsByAttribute";
@@ -42,6 +47,7 @@ interface AccessibilityContext {
   alternateReadingOrderMap: Map<Node, Set<Node>>;
   buildContext: TreeBuildContext;
   container: Node;
+  onIframe?: (iframe: HTMLIFrameElement) => void;
   onShadowRoot?: (shadowRoot: ShadowRoot) => void;
   ownedNodes: Set<Node>;
   visitedNodes: Set<Node>;
@@ -247,6 +253,7 @@ function growTree(
     const childNodes: Node[] = [];
 
     let rawChildNodes: NodeListOf<ChildNode> | Node[] = frame.node.childNodes;
+    let inheritedImplicitInert = frame.tree.isInert;
 
     if (isElement(frame.node)) {
       if (frame.node.shadowRoot) {
@@ -263,6 +270,36 @@ function growTree(
         rawChildNodes = shadowRoot.childNodes;
       } else if (getLocalName(frame.node) === "slot") {
         rawChildNodes = getSlotChildNodes(frame.node as HTMLSlotElement);
+      } else if (getLocalName(frame.node) === "iframe") {
+        const iframe = frame.node as HTMLIFrameElement;
+
+        context.onIframe?.(iframe);
+
+        const iframeDoc = getIframeDocument(iframe);
+        rawChildNodes = [];
+
+        if (iframeDoc) {
+          context.buildContext.addIframeDocument(iframeDoc);
+
+          const iframeBody = getVisibleIframeBody(
+            iframeDoc,
+            context.buildContext,
+          );
+
+          if (iframeBody) {
+            if (isIframeDocumentInert(iframeDoc)) {
+              inheritedImplicitInert = true;
+            }
+
+            collectTreeRelationships(
+              iframeBody,
+              context.alternateReadingOrderMap,
+              context.ownedNodes,
+              context.buildContext,
+            );
+            rawChildNodes = iframeBody.childNodes;
+          }
+        }
       }
     }
 
@@ -304,7 +341,7 @@ function growTree(
       } = getNodeAccessibilityData({
         allowedAccessibilityRoles: frame.tree.allowedAccessibilityChildRoles,
         context: context.buildContext,
-        inheritedImplicitInert: frame.tree.isInert,
+        inheritedImplicitInert,
         inheritedImplicitPresentational: frame.tree.childrenPresentational,
         node: childNode,
       });
@@ -357,6 +394,7 @@ function growTree(
 export function createAccessibilityTree(
   node: Node | null,
   options?: {
+    onIframe?: (iframe: HTMLIFrameElement) => void;
     onShadowRoot?: (shadowRoot: ShadowRoot) => void;
   },
 ): AccessibilityNodeTree | null {
@@ -422,6 +460,7 @@ export function createAccessibilityTree(
         alternateReadingOrderMap,
         buildContext,
         container: node,
+        onIframe: options?.onIframe,
         onShadowRoot: options?.onShadowRoot,
         ownedNodes,
         visitedNodes,

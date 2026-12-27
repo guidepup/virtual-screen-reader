@@ -8,6 +8,10 @@ import { isDialogRole } from "../isDialogRole";
 import { isElement } from "../isElement";
 import type { TreeBuildContext } from "../treeBuildContext";
 
+const EMPTY_ROLE_DATA = {
+  allowedChildRoles: [] as string[],
+};
+
 const childrenPresentationalRoles = new Set(
   Object.entries(roles)
     .filter(([, { childrenPresentational }]) => childrenPresentational)
@@ -129,17 +133,11 @@ export function getNodeAccessibilityData({
     role,
   });
 
-  const { allowedChildRoles: allowedAccessibilityChildRoles } = roles[
-    role as ARIARole
-  ] ?? {
-    allowedChildRoles: [],
-  };
+  const { allowedChildRoles: allowedAccessibilityChildRoles } =
+    roles[role as ARIARole] ?? EMPTY_ROLE_DATA;
 
-  const { allowedChildRoles: implicitAllowedAccessibilityChildRoles } = roles[
-    implicitRole as ARIARole
-  ] ?? {
-    allowedChildRoles: [],
-  };
+  const { allowedChildRoles: implicitAllowedAccessibilityChildRoles } =
+    roles[implicitRole as ARIARole] ?? EMPTY_ROLE_DATA;
 
   /**
    * Any descendants of elements that have the characteristic "Children

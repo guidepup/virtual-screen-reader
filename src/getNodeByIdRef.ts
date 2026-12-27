@@ -1,3 +1,4 @@
+import { isDocument } from "./iframe";
 import { isElement } from "./isElement";
 import { isShadowRoot } from "./shadowDom";
 
@@ -45,6 +46,14 @@ export function getNodeByIdRef({
   const root = node?.getRootNode?.();
 
   if (isShadowRoot(root)) {
+    return root.getElementById(idRef);
+  }
+
+  if (
+    isDocument(root) &&
+    root !== container &&
+    root !== container.ownerDocument
+  ) {
     return root.getElementById(idRef);
   }
 
