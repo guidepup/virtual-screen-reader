@@ -1,0 +1,53 @@
+# List the fixtures to run. Expected failures match an upstream subtest name
+# and a regular expression for its assertion diagnostic.
+DIR: accname/name
+
+comp_label.html:
+  "button's hidden referenced name (display:none) supercedes aria-label":
+    [fail, '^assert_equals: [\s\S]* expected "label" but got ""$']
+  "button's hidden referenced name (visibility:hidden) supercedes aria-label":
+    [fail, '^assert_equals: [\s\S]* expected "label" but got ""$']
+  "button's hidden referenced name (visibility:hidden) with hidden aria-labelledby traversal falls back to aria-label":
+    [fail, '^assert_equals: [\s\S]* expected "foo" but got ""$']
+  "nav with trailing nbsp char aria-label is valid (nbsp is preserved in name)":
+    [fail, '^assert_equals: .* expected "label\u00a0" but got "label"$']
+  "button with leading nbsp char in aria-label is valid (and uses aria-label)":
+    [fail, '^assert_equals: .* expected "\u00a0label" but got "label"$']
+
+---
+DIR: css/css-display/accessibility
+
+display-contents-widget-container-roles.html:
+  "Label: custom element with ElementInternals listbox role and display: contents host has listbox role and is labelled via elementInternals":
+    [fail, '^assert_equals: .* expected "Custom listbox" but got ""$']
+  "Role: custom element with ElementInternals listbox role and display: contents host has listbox role and is labelled via elementInternals":
+    [fail, '^assert_equals: .* expected "listbox" but got "generic"$']
+
+---
+DIR: dom/nodes/moveBefore
+
+role-updates-after-move.html:
+  "header elements role should become sectionheader when moved into a section":
+    [fail, '^assert_equals: expected "sectionheader" but got "generic"$']
+
+---
+DIR: html/dom
+
+aria-element-reflection-labelledby.html:
+  "Setting ariaLabelledByElements should determine the computed label for the labelled element":
+    [fail, '^assert_equals: After ariaLabelledByElements is set,.* expected "" but got "Label for input1"$']
+  "Setting ariaLabelledByElements before inserting the elements referred to in the document should cause the label to be updated once elements are inserted":
+    [fail, '^assert_equals: After first labelledby element is inserted into the document,.* expected "" but got "Label for input2"$']
+  "Setting ariaLabelledByElements on an element before inserting it in the document should cause the label to be updated once the element is inserted":
+    [fail, '^assert_equals: After input is inserted in the document,.* expected "" but got "Label for input3"$']
+  "Moving the label from shadow DOM to light DOM causes the reference to become valid":
+    [fail, '^assert_equals: Moving the label causes the reference to become valid,.* expected "" but got "Label for input4"$']
+
+---
+DIR: html/semantics/popovers
+
+popover-minimum-role.html:
+  "The popover attribute, on an element with no implicit role, then the element's role instead maps to group.":
+    [fail, '^assert_equals: role starts as none expected "none" but got "generic"$']
+  "Dynamic changes to popover attribute should change the role.":
+    [fail, '^assert_equals: role starts as none expected "none" but got "generic"$']

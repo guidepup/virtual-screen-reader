@@ -45,6 +45,7 @@ module.exports = typescriptEslint.config(
       "node_modules",
       "lib",
       "test/wpt",
+      "test/wpt-browser/test-results",
       "test/wpt-jsdom",
       "eslint.config.js",
       "jest.config.js",

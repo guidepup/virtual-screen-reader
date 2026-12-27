@@ -3,6 +3,7 @@ coverage
 lib
 node_modules
 recordings
+test/wpt-browser/test-results/
 .DS_Store
 .eslintcache
 guidepup-virtual-screen-reader-*.tgz

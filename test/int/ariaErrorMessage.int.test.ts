@@ -44,4 +44,21 @@ describe("Aria Error Message", () => {
       'textbox, Input with aria-invalid="true", 1 error message, invalid',
     ]);
   });
+
+  it("should stop conveying the error message when the input becomes valid", async () => {
+    const input = document.querySelector<HTMLInputElement>("#invalid-true")!;
+    input.focus();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      'textbox, Input with aria-invalid="true", 1 error message, invalid',
+    );
+
+    input.blur();
+    input.setAttribute("aria-invalid", "false");
+    input.focus();
+
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      'textbox, Input with aria-invalid="true", not invalid',
+    );
+  });
 });
