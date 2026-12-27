@@ -479,6 +479,15 @@ export class Virtual {
     doc.addEventListener("focusin", this.#boundHandleFocusChange);
   }
 
+  #unobserveFocusDocument(doc: Document) {
+    if (!this.#boundHandleFocusChange) {
+      return;
+    }
+
+    doc.removeEventListener("focusin", this.#boundHandleFocusChange);
+    this.#observedFocusDocuments.delete(doc);
+  }
+
   /**
    * Focus events dispatched by the container always have a DOM node target.
    */
@@ -841,6 +850,8 @@ export class Virtual {
       },
       {
         onIframeDocument: (doc) => this.#observeFocusDocument(doc),
+        onIframeDocumentRemoved: (doc) =>
+          this.#unobserveFocusDocument(doc),
         onIframeLoad: () => {
           this.#invalidateTreeCache();
           this.#handleModalDialogChanges();
