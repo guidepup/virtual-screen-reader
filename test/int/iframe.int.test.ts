@@ -530,14 +530,14 @@ describe("Iframes", () => {
     );
   });
 
-  it("should tolerate removing an iframe containing an unobserved nested frame", async () => {
-    const { iframe, iframeDoc } = createIframe({
-      title: "Hidden parent frame",
-      html: '<iframe title="Unobserved nested frame"></iframe>',
-    });
-    iframeDoc.body.setAttribute("aria-hidden", "true");
+  it("should tolerate removing a subtree containing an unobserved iframe", async () => {
+    const wrapper = document.createElement("div");
+    wrapper.hidden = true;
 
-    const nestedIframe = iframeDoc.querySelector("iframe")!;
+    const nestedIframe = document.createElement("iframe");
+    wrapper.appendChild(nestedIframe);
+    document.body.appendChild(wrapper);
+
     const nestedRemoveEventListener = jest.spyOn(
       nestedIframe,
       "removeEventListener",
@@ -545,9 +545,9 @@ describe("Iframes", () => {
 
     await virtual.start({ container: document.body });
 
-    iframe.remove();
+    wrapper.remove();
     await waitFor(() => {
-      expect(document.body.contains(iframe)).toBe(false);
+      expect(document.body.contains(wrapper)).toBe(false);
     });
 
     expect(nestedRemoveEventListener).not.toHaveBeenCalled();
