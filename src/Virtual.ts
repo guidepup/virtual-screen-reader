@@ -379,6 +379,10 @@ export class Virtual {
       ({ parentDialog }) => dialog === parentDialog,
     );
 
+    if (!modalTree.length) {
+      return tree;
+    }
+
     this.#modalTreeCache = {
       dialog,
       tree: modalTree,
@@ -583,6 +587,10 @@ export class Virtual {
 
     const container = this.#container;
 
+    if (!container) {
+      return;
+    }
+
     mutations
       .map((mutation) =>
         getLiveSpokenPhrase({
@@ -654,13 +662,17 @@ export class Virtual {
   async #refreshState(ignoreIfNoChange: boolean) {
     await tick();
 
+    if (!this.#container) {
+      return;
+    }
+
     this.#invalidateTreeCache();
     const tree = this.#getAccessibilityTree();
     const currentIndex = this.#getCurrentIndexByNode(tree);
 
-    // This only fires after keyboard like interactions, both of which null
-    // guard the `this.#activeNode` so it stands that we should still be able
-    // to find it in the tree.
+    if (currentIndex === -1) {
+      return;
+    }
 
     const newActiveNode = tree.at(currentIndex)!;
 
