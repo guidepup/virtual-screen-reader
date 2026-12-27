@@ -610,52 +610,31 @@ export class Virtual {
           return getLiveSpokenPhrase({ container, mutation });
         }
 
-        const insertedElements = Array.from(mutation.addedNodes).flatMap(
-          (node) => {
-            if (node.nodeType !== Node.ELEMENT_NODE) {
-              return [];
-            }
+        let insertedAlert: Element | null = null;
 
-            const element = node as Element;
-            return [element, ...Array.from(element.querySelectorAll("*"))];
-          },
-        );
-        const insertedLiveRegions = insertedElements.filter((element) => {
-          const role = element.getAttribute("role")?.trim().split(/\s+/)[0];
-          return (
-            role === "alert" ||
-            role === "alertdialog" ||
-            role === "log" ||
-            role === "marquee" ||
-            role === "status" ||
-            role === "timer" ||
-            (element.hasAttribute("aria-live") &&
-              element.getAttribute("aria-live") !== "off")
-          );
-        });
+        for (const node of mutation.addedNodes) {
+          if (node.nodeType !== Node.ELEMENT_NODE) {
+            continue;
+          }
 
-        if (
-          !insertedLiveRegions.some(
-            (liveRegion) => liveRegion.textContent?.trim(),
-          )
-        ) {
+          const element = node as Element;
+          const alert = element.matches('[role~="alert"]')
+            ? element
+            : element.querySelector('[role~="alert"]');
+
+          if (alert?.textContent?.trim()) {
+            insertedAlert = alert;
+            break;
+          }
+        }
+
+        if (!insertedAlert) {
           return getLiveSpokenPhrase({ container, mutation });
         }
 
         /**
-         * WAI-ARIA 1.2 specifies that role=alert is a live region:
-         * https://www.w3.org/TR/wai-aria-1.2/#alert
+         * REF: https://www.w3.org/TR/wai-aria-1.3/#live_region_roles
          */
-        const insertedAlert = insertedLiveRegions.find(
-          (liveRegion) =>
-            liveRegion.getAttribute("role")?.trim().split(/\s+/)[0] ===
-            "alert",
-        );
-
-        if (!insertedAlert) {
-          return "";
-        }
-
         return getLiveSpokenPhrase({
           container,
           mutation: {
