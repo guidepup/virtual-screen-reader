@@ -35,6 +35,35 @@ describe("Iframes", () => {
     document.body.innerHTML = "";
   });
 
+  it("should preserve labelled iframe content when rebuilding its frame", async () => {
+    const { iframe } = createIframe({
+      title: "Payment frame",
+      html: '<label for="card">Card number</label><input id="card">',
+    });
+
+    await virtual.start({ container: document.body });
+
+    iframe.setAttribute("aria-label", "Updated payment frame");
+    await Promise.resolve();
+
+    for (
+      let index = 0;
+      index < 8 && (await virtual.lastSpokenPhrase()) !== "end of document";
+      index++
+    ) {
+      await virtual.next();
+    }
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "Updated payment frame, Payment frame",
+      "Card number",
+      "textbox, Card number",
+      "end, Updated payment frame, Payment frame",
+      "end of document",
+    ]);
+  });
+
   it("should traverse same-origin, untitled, and nested iframes in place", async () => {
     const heading = document.createElement("h1");
     heading.textContent = "Checkout";
@@ -403,6 +432,16 @@ describe("Iframes", () => {
     expect(await virtual.lastSpokenPhrase()).toBe("Dynamic frame");
     await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("end of document");
+
+    const hiddenFrameButton = iframeDoc.createElement("button");
+    hiddenFrameButton.textContent = "Hidden frame addition";
+    iframeDoc.body.appendChild(hiddenFrameButton);
+    await Promise.resolve();
+    await virtual.next();
+
+    expect(await virtual.spokenPhraseLog()).not.toContain(
+      "button, Hidden frame addition",
+    );
   });
 
   it("should stop observing the previous document when an iframe navigates", async () => {
@@ -758,5 +797,32 @@ describe("Iframes", () => {
     expect(await virtual.lastSpokenPhrase()).toBe("document");
     await virtual.next();
     expect(await virtual.lastSpokenPhrase()).toBe("button, Inner updated");
+  });
+
+  it("should tolerate a frameElement getter that throws during nested mutations", async () => {
+    const { iframeDoc } = createIframe({
+      title: "Protected frame",
+      html: "<button>Before update</button>",
+    });
+    Object.defineProperty(iframeDoc.defaultView!, "frameElement", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("Frame element unavailable", "SecurityError");
+      },
+    });
+
+    await virtual.start({ container: document.body });
+
+    const button = iframeDoc.querySelector("button")!;
+    button.setAttribute("aria-label", "Updated action");
+    iframeDoc.body.setAttribute("data-state", "updated");
+
+    for (let index = 0; index < 8; index++) {
+      await virtual.next();
+    }
+
+    expect(await virtual.spokenPhraseLog()).toContain(
+      "button, Updated action",
+    );
   });
 });

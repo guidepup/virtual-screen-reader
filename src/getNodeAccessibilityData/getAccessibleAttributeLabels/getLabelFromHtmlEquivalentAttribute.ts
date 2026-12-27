@@ -175,7 +175,8 @@ export const getLabelFromHtmlEquivalentAttribute = ({
     });
 
     if (label) {
-      return { label, value: attributeValue ?? "" };
+      // The label mapper returns a label only for string attribute values.
+      return { label, value: attributeValue! };
     }
   }
 

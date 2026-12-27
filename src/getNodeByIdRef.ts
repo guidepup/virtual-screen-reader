@@ -57,9 +57,6 @@ export function getNodeByIdRef({
     return root.getElementById(idRef);
   }
 
-  if (!isElement(container)) {
-    return null;
-  }
-
-  return getNodeByIdRefIndex(container).get(idRef) ?? null;
+  // Non-element roots do not produce ID-reference lookups in the accessibility tree.
+  return getNodeByIdRefIndex(container as Element).get(idRef) ?? null;
 }

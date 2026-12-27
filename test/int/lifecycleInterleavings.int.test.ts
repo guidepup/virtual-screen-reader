@@ -29,6 +29,29 @@ describe("Virtual lifecycle interleavings (tla-ts counterexamples)", () => {
     await virtual.stop();
   });
 
+  it("should discard a pending modal update after stop()", async () => {
+    document.body.innerHTML = "<button>Page action</button>";
+    const virtual = new Virtual();
+
+    await virtual.start({ container: document.body });
+
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.textContent = "New modal";
+    document.body.appendChild(dialog);
+
+    await Promise.resolve();
+    await virtual.stop();
+    await Promise.resolve();
+
+    dialog.remove();
+    await virtual.start({ container: document.body });
+
+    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+    await virtual.stop();
+  });
+
   it("should not throw if stop() is called while press() is awaiting #refreshState()", async () => {
     document.body.innerHTML = '<button id="btn">Press me</button>';
     const virtual = new Virtual();
@@ -42,6 +65,34 @@ describe("Virtual lifecycle interleavings (tla-ts counterexamples)", () => {
 
     await expect(virtual.press("Enter")).resolves.toBeUndefined();
     expect(virtual.activeNode).toBeNull();
+  });
+
+  it("should finish pending typing after restarting on a hidden container", async () => {
+    document.body.innerHTML = "<input><section hidden></section>";
+    const virtual = new Virtual();
+    const input = document.querySelector("input")!;
+    const hiddenContainer = document.querySelector("section")!;
+    const userEvent = {
+      click: async () => {},
+      keyboard: async () => {},
+      pointer: async () => {},
+      type: async () => {
+        await virtual.stop();
+        await virtual.start({ container: hiddenContainer, userEvent });
+      },
+    };
+
+    try {
+      await virtual.start({ container: document.body, userEvent });
+      await virtual.next();
+      expect(virtual.activeNode).toBe(input);
+
+      await expect(virtual.type("x")).resolves.toBeUndefined();
+      expect(virtual.activeNode).toBeNull();
+      expect(await virtual.spokenPhraseLog()).toEqual([]);
+    } finally {
+      await virtual.stop();
+    }
   });
 
   it("should not wrap to the last node in the tree when press() removes the active element", async () => {

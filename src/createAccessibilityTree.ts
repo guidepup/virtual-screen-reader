@@ -136,13 +136,9 @@ function collectTreeRelationships(
   });
 }
 
-function getTreeRelationships(node: Node, buildContext: TreeBuildContext) {
+function getTreeRelationships(node: Element, buildContext: TreeBuildContext) {
   const alternateReadingOrderMap = new Map<Node, Set<Node>>();
   const ownedNodes = new Set<Node>();
-
-  if (!isElement(node)) {
-    return { alternateReadingOrderMap, ownedNodes };
-  }
 
   collectTreeRelationships(
     node,
@@ -392,16 +388,12 @@ function growTree(
 }
 
 export function createAccessibilityTree(
-  node: Node | null,
+  node: Node,
   options?: {
     onIframe?: (iframe: HTMLIFrameElement) => void;
     onShadowRoot?: (shadowRoot: ShadowRoot) => void;
   },
 ): AccessibilityNodeTree | null {
-  if (!node) {
-    return null;
-  }
-
   const buildContext = new TreeBuildContext(node);
 
   return buildContext.run(() => {
@@ -411,8 +403,10 @@ export function createAccessibilityTree(
 
     invalidateNodeByIdRefIndex(node);
 
+    // Only element roots reach this collector; non-element roots are handled
+    // before relationship processing by the tree-building caller.
     const { alternateReadingOrderMap, ownedNodes } = getTreeRelationships(
-      node,
+      node as Element,
       buildContext,
     );
     const visitedNodes = new Set<Node>();

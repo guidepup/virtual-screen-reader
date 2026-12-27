@@ -281,7 +281,6 @@ export class Virtual {
   } | null = null;
   #domObserver: DOMObserverHandle | null = null;
   #boundHandleFocusChange: ((event: Event) => Promise<void>) | null = null;
-  #observedFocusDocuments = new Set<Document>();
   #userEvent: VirtualUserEvent | null = null;
   #isInternalFocusSetting = false;
   #focusChangeCount = 0;
@@ -486,9 +485,8 @@ export class Virtual {
       return;
     }
 
-    const dialog = newlyDisplayedModalNode.node as HTMLElement;
     const activeElement = getDeepActiveElement(
-      this.#container.ownerDocument ?? dialog.ownerDocument,
+      this.#container.ownerDocument!,
     );
 
     if (
@@ -504,24 +502,12 @@ export class Virtual {
   }
 
   #observeFocusDocument(doc: Document) {
-    if (
-      !this.#boundHandleFocusChange ||
-      this.#observedFocusDocuments.has(doc)
-    ) {
-      return;
-    }
-
-    this.#observedFocusDocuments.add(doc);
-    doc.addEventListener("focusin", this.#boundHandleFocusChange);
+    // observeDOM registers documents only after start installs this handler.
+    doc.addEventListener("focusin", this.#boundHandleFocusChange!);
   }
 
   #unobserveFocusDocument(doc: Document) {
-    if (!this.#boundHandleFocusChange) {
-      return;
-    }
-
-    doc.removeEventListener("focusin", this.#boundHandleFocusChange);
-    this.#observedFocusDocuments.delete(doc);
+    doc.removeEventListener("focusin", this.#boundHandleFocusChange!);
   }
 
   /**
@@ -532,16 +518,11 @@ export class Virtual {
       return;
     }
 
-    const target =
-      (event.composedPath()[0] as Node | undefined) ?? (event.target as Node);
+    const target = event.composedPath()[0] as Node;
 
     this.#focusChangeCount++;
 
     await tick();
-
-    if (this.#isInternalFocusSetting) {
-      return;
-    }
 
     this.#focusChangeCount++;
 
@@ -1003,7 +984,6 @@ export class Virtual {
       "focusin",
       this.#boundHandleFocusChange,
     );
-    this.#observedFocusDocuments.clear();
     this.#invalidateTreeCache();
 
     if (this.#cursor) {

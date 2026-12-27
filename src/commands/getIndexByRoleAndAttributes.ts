@@ -3,7 +3,6 @@ import type {
   AccessibilityTreeLookup,
 } from "./types";
 import {
-  matchesAccessibleAttributes,
   matchesAccessibleNameRequirement,
   matchesRoles,
 } from "./nodeMatchers";
@@ -62,7 +61,6 @@ export function getIndexByRoleAndAttributes({
     if (
       !node.spokenRole.startsWith(END_OF_ROLE_PREFIX) &&
       matchesRoles(node, filters.roles) &&
-      matchesAccessibleAttributes(node, filters.ariaAttributes) &&
       matchesAccessibleNameRequirement(
         node,
         filters.rolesRequiringAccessibleName,

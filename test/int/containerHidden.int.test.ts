@@ -30,4 +30,14 @@ describe("Container Hidden", () => {
     expect(await virtual.itemTextLog()).toEqual([]);
     expect(await virtual.spokenPhraseLog()).toEqual([]);
   });
+
+  it("should keep an inaccessible container empty after its attributes change", async () => {
+    document.querySelector("#container")!.setAttribute("aria-label", "Hidden");
+    await Promise.resolve();
+
+    await virtual.next();
+
+    expect(await virtual.itemTextLog()).toEqual([]);
+    expect(await virtual.spokenPhraseLog()).toEqual([]);
+  });
 });
