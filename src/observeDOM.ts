@@ -125,6 +125,10 @@ export function observeDOM(
       }
 
       if (previousDoc && previousDoc !== loadedDoc) {
+        if (previousDoc.documentElement) {
+          cleanupRemovedSubtree(previousDoc.documentElement);
+        }
+
         releaseDocument(previousDoc);
       }
 
