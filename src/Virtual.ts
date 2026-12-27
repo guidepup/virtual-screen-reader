@@ -5,6 +5,10 @@ import {
   ERR_VIRTUAL_MISSING_CONTAINER,
   ERR_VIRTUAL_NOT_STARTED,
 } from "./errors";
+import {
+  getInitialAlertSpokenPhrase,
+  getLiveSpokenPhrase,
+} from "./getLiveSpokenPhrase";
 import type { AccessibilityNode } from "./createAccessibilityTree";
 import { AccessibilityTree } from "./AccessibilityTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
@@ -12,8 +16,8 @@ import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
 import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
-import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
+import { isElement } from "./isElement";
 import { tick } from "./tick";
 import { userEvent } from "@testing-library/user-event";
 import { version } from "../package.json";
@@ -274,6 +278,7 @@ export class Virtual {
   #pendingMutations: MutationRecord[] = [];
   #treeCache: AccessibilityNode[] | null = null;
   #treeIndexCache: AccessibilityTreeIndex | null = null;
+  #liveRegionIndex: AccessibilityTreeIndex | null = null;
   #modalTreeCache: {
     dialog: HTMLElement;
     tree: AccessibilityNode[];
@@ -463,7 +468,7 @@ export class Virtual {
     return modalNodes;
   }
 
-  async #handleModalDialogChanges() {
+  async #handleDOMChanges(mutations?: MutationRecord[]) {
     const focusChangeCount = this.#focusChangeCount;
 
     await tick();
@@ -472,8 +477,12 @@ export class Virtual {
       return;
     }
 
+    const tree = this.#getAccessibilityTree();
+
+    this.#announceLiveRegions(this.#container, tree, mutations);
+
     const focusChanged = this.#focusChangeCount !== focusChangeCount;
-    const modalNodes = this.#getModalDialogNodes(this.#getAccessibilityTree());
+    const modalNodes = this.#getModalDialogNodes(tree);
     const activeModalDialogs = new Set(modalNodes.keys());
     const newlyDisplayedModalNode = Array.from(modalNodes.entries()).find(
       ([dialog]) => !this.#activeModalDialogs.has(dialog),
@@ -485,9 +494,7 @@ export class Virtual {
       return;
     }
 
-    const activeElement = getDeepActiveElement(
-      this.#container.ownerDocument!,
-    );
+    const activeElement = getDeepActiveElement(this.#container.ownerDocument!);
 
     if (
       activeElement &&
@@ -595,58 +602,63 @@ export class Virtual {
     }
   }
 
-  async #announceLiveRegions(mutations: MutationRecord[]) {
-    await tick();
+  #announceLiveRegions(
+    container: Node,
+    tree: AccessibilityNode[],
+    mutations: MutationRecord[] = [],
+  ) {
+    const previousIndex = this.#liveRegionIndex!;
+    const treeIndex = this.#getTreeIndex(tree);
+    this.#liveRegionIndex = treeIndex;
 
-    const container = this.#container;
+    const unprimed = new Set<Node>();
+    const initialAlerts = new Map<Node, string>();
 
-    if (!container) {
-      return;
+    for (const index of treeIndex.getIndicesByRole("alert")) {
+      const { node } = tree[index];
+
+      if (
+        index !== treeIndex.getIndexByNode(node) ||
+        previousIndex.getRoleByNode(node) === "alert"
+      ) {
+        continue;
+      }
+
+      unprimed.add(node);
+
+      initialAlerts.set(
+        node,
+        getInitialAlertSpokenPhrase(container, tree, treeIndex, index),
+      );
     }
 
-    mutations
-      .map((mutation) => {
-        if (mutation.type !== "childList" || !mutation.addedNodes.length) {
-          return getLiveSpokenPhrase({ container, mutation });
+    // An element inserted and populated in one observer delivery was not primed.
+    for (const { addedNodes } of mutations) {
+      for (const node of addedNodes) {
+        if (isElement(node)) {
+          unprimed.add(node);
         }
+      }
+    }
 
-        let insertedAlert: Element | null = null;
-
-        for (const node of mutation.addedNodes) {
-          if (node.nodeType !== Node.ELEMENT_NODE) {
-            continue;
-          }
-
-          const element = node as Element;
-          const alert = element.matches('[role~="alert"]')
-            ? element
-            : element.querySelector('[role~="alert"]');
-
-          if (alert?.textContent?.trim()) {
-            insertedAlert = alert;
-            break;
-          }
-        }
-
-        if (!insertedAlert) {
-          return getLiveSpokenPhrase({ container, mutation });
-        }
-
-        /**
-         * REF: https://www.w3.org/TR/wai-aria-1.3/#live_region_roles
-         */
-        return getLiveSpokenPhrase({
-          container,
-          mutation: {
-            ...mutation,
-            target: insertedAlert,
-          },
-        });
-      })
-      .filter(Boolean)
-      .forEach((spokenPhrase) => {
-        this.#spokenPhraseLog.push(spokenPhrase);
+    for (const mutation of mutations) {
+      const phrase = getLiveSpokenPhrase({
+        container,
+        mutation,
+        unprimed,
+        initialAlerts,
       });
+
+      if (phrase) {
+        this.#spokenPhraseLog.push(phrase);
+      }
+    }
+
+    for (const phrase of initialAlerts.values()) {
+      if (phrase) {
+        this.#spokenPhraseLog.push(phrase);
+      }
+    }
   }
 
   #updateState(accessibilityNode: AccessibilityNode, ignoreIfNoChange = false) {
@@ -951,16 +963,14 @@ export class Virtual {
       container,
       (mutations: MutationRecord[]) => {
         this.#enqueueMutations(mutations);
-        this.#announceLiveRegions(mutations);
-        this.#handleModalDialogChanges();
+        this.#handleDOMChanges(mutations);
       },
       {
         onIframeDocument: (doc) => this.#observeFocusDocument(doc),
-        onIframeDocumentRemoved: (doc) =>
-          this.#unobserveFocusDocument(doc),
+        onIframeDocumentRemoved: (doc) => this.#unobserveFocusDocument(doc),
         onIframeLoad: () => {
           this.#invalidateTreeCache();
-          this.#handleModalDialogChanges();
+          this.#handleDOMChanges();
         },
       },
     );
@@ -974,6 +984,8 @@ export class Virtual {
       });
 
     const tree = this.#getAccessibilityTree();
+
+    this.#liveRegionIndex = this.#getTreeIndex(tree);
 
     if (!tree.length) {
       return;
@@ -1017,6 +1029,7 @@ export class Virtual {
       this.#boundHandleFocusChange,
     );
     this.#invalidateTreeCache();
+    this.#liveRegionIndex = null;
 
     if (this.#cursor) {
       this.#container?.removeChild(this.#cursor);

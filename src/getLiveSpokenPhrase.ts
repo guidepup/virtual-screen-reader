@@ -1,9 +1,13 @@
+import type { AccessibilityNode } from "./createAccessibilityTree";
+import type { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { getAccessibleName } from "./getNodeAccessibilityData/getAccessibleName";
 import { getAccessibleValue } from "./getNodeAccessibilityData/getAccessibleValue";
 import { getComposedParentElement } from "./shadowDom";
 import { getElementFromNode } from "./getElementFromNode";
+import { getItemText } from "./getItemText";
 import { getRole } from "./getNodeAccessibilityData/getRole";
 import { isElement } from "./isElement";
+import { isHiddenFromAccessibilityTree } from "./isHiddenFromAccessibilityTree";
 import { sanitizeString } from "./sanitizeString";
 
 type ValueOf<T> = T[keyof T];
@@ -74,7 +78,7 @@ function getAllSpokenPhrase({
   target,
   type,
 }: {
-  addedNodes: NodeList;
+  addedNodes: ArrayLike<Node>;
   removedNodes: NodeList;
   target: Node;
   type: MutationRecordType;
@@ -94,7 +98,11 @@ function getAllSpokenPhrase({
   ];
 }
 
-function getAdditionsSpokenPhrase({ addedNodes }: { addedNodes: NodeList }) {
+function getAdditionsSpokenPhrase({
+  addedNodes,
+}: {
+  addedNodes: ArrayLike<Node>;
+}) {
   return Array.from(addedNodes).filter(isElement).map(getSpokenPhraseForNode);
 }
 
@@ -121,7 +129,7 @@ function getTextSpokenPhrase({
   target,
   type,
 }: {
-  addedNodes: NodeList;
+  addedNodes: ArrayLike<Node>;
   target: Node;
   type: MutationRecordType;
 }) {
@@ -296,20 +304,100 @@ function getLiveRegionAttributes(
   );
 }
 
+/**
+ * Alert creation is a separate accessibility event, not a content mutation.
+ * https://www.w3.org/TR/wai-aria-1.3/#live_region_roles
+ */
+export function getInitialAlertSpokenPhrase(
+  container: Node,
+  tree: AccessibilityNode[],
+  treeIndex: AccessibilityTreeIndex,
+  index: number,
+) {
+  const alert = tree[index];
+
+  const { live, busy } = getLiveRegionAttributes({
+    container,
+    target: getElementFromNode(alert.node),
+  });
+
+  if (live === LIVE.OFF || busy) {
+    return "";
+  }
+
+  const alertText = getItemText(alert);
+
+  if (alertText) {
+    return `${live}: ${alertText}`;
+  }
+
+  const parts: string[] = [];
+  const end = treeIndex.getEndIndexByNode(alert.node);
+
+  for (let i = index + 1; i < end; i++) {
+    const node = tree[i];
+    const text = getItemText(node);
+
+    if (text) {
+      parts.push(text);
+
+      i = treeIndex.getEndIndexByNode(node.node);
+    }
+  }
+
+  return parts.length ? `${live}: ${parts.join(" ")}` : "";
+}
+
+function isPrimedLiveRegion(
+  liveTarget: Element,
+  container: Node,
+  unprimed: ReadonlySet<Node>,
+) {
+  for (
+    let current: Element | null = liveTarget;
+    current;
+    current = getComposedParentElement(current)
+  ) {
+    if (unprimed.has(current) || isHiddenFromAccessibilityTree(current)) {
+      return false;
+    }
+
+    if (current === container) {
+      break;
+    }
+  }
+
+  return true;
+}
+
 export function getLiveSpokenPhrase({
   container,
   mutation: { addedNodes, removedNodes, target, type },
+  unprimed,
+  initialAlerts,
 }: {
-  container: Node | null;
+  container: Node;
   mutation: MutationRecord;
+  unprimed: ReadonlySet<Node>;
+  initialAlerts: ReadonlyMap<Node, string>;
 }): string {
   const targetElement = getElementFromNode(target);
+
+  if (!targetElement) {
+    return "";
+  }
+
   const { atomic, busy, live, liveTarget, relevant } = getLiveRegionAttributes({
     container,
     target: targetElement,
   });
 
-  if (live === LIVE.OFF || !liveTarget || busy) {
+  if (
+    live === LIVE.OFF ||
+    !liveTarget ||
+    busy ||
+    !isPrimedLiveRegion(liveTarget, container, unprimed)
+  ) {
     return "";
   }
 
@@ -331,10 +419,15 @@ export function getLiveSpokenPhrase({
     return `${live}: ${getSpokenPhraseForNode(liveTarget)}`;
   }
 
+  // A new alert has its own announcement, separate from additions to its parent.
+  const ordinaryAdditions = initialAlerts.size
+    ? Array.from(addedNodes).filter((node) => !initialAlerts.has(node))
+    : addedNodes;
+
   const spokenPhrases = relevant
     .flatMap((relevantType) =>
       relevantToSpokenPhraseMap[relevantType]({
-        addedNodes,
+        addedNodes: ordinaryAdditions,
         removedNodes,
         target,
         type,

@@ -56,6 +56,16 @@ export class AccessibilityTreeIndex {
     return this.#nodeIndices.get(node)?.[0] ?? -1;
   }
 
+  getEndIndexByNode(node: Node) {
+    const indices = this.#nodeIndices.get(node)!;
+
+    return indices[indices.length - 1]!;
+  }
+
+  getRoleByNode(node: Node) {
+    return this.#tree[this.getIndexByNode(node)]?.role;
+  }
+
   getIndexByNodeAndState(node: AccessibilityNode) {
     const indices = this.#nodeIndices.get(node.node);
 
@@ -84,17 +94,17 @@ export class AccessibilityTreeIndex {
     return this.#parentIndices.get(node) ?? -1;
   }
 
+  getIndicesByRole(role: string): readonly number[] {
+    return this.#roleIndices.get(role) ?? [];
+  }
+
   /** Attribute-only navigation commands always provide at least one attribute. */
   getCandidateIndices(filters: AccessibilityTreeIndexFilters) {
-    if ("roles" in filters) {
+    if (filters.roles) {
       const candidates: number[] = [];
 
       filters.roles.forEach((role) => {
-        const indices = this.#roleIndices.get(role);
-
-        if (indices) {
-          indices.forEach((index) => candidates.push(index));
-        }
+        this.getIndicesByRole(role).forEach((index) => candidates.push(index));
       });
 
       return candidates.sort((a, b) => a - b);

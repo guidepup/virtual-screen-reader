@@ -217,45 +217,141 @@ describe("Live Region Roles", () => {
     ]);
   });
 
-  it("should not announce populated status live regions when initially inserted", async () => {
+  it.each([
+    ["role", "status", "polite"],
+    ["role", "log", "polite"],
+    ["role", "alertdialog", "assertive"],
+    ["aria-live", "assertive", "assertive"],
+    ["aria-live", "polite", "polite"],
+  ])(
+    "keeps a newly inserted %s=%s quiet until an update in a later task",
+    async (attribute, value, priority) => {
+      await virtual.start({ container: document.body });
+
+      const prefilled = document.createElement("div");
+      prefilled.setAttribute(attribute, value);
+      prefilled.textContent = "Prefilled";
+      document.body.append(prefilled);
+
+      const wrapper = document.createElement("section");
+      const region = document.createElement("div");
+      region.setAttribute(attribute, value);
+      wrapper.append(region);
+      document.body.append(wrapper);
+      region.textContent = "Filled in the insertion task";
+
+      expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+
+      const empty = document.createElement("div");
+      empty.setAttribute(attribute, value);
+      document.body.append(empty);
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      prefilled.textContent = "Prefilled region updated";
+      region.textContent = "Same-turn region updated";
+      empty.textContent = "Primed while empty";
+
+      expect(await virtual.spokenPhraseLog()).toEqual([
+        "document",
+        `${priority}: Prefilled region updated`,
+        `${priority}: Same-turn region updated`,
+        `${priority}: Primed while empty`,
+      ]);
+    },
+  );
+
+  it("announces each exposed alert using its effective role and accessible content", async () => {
     await virtual.start({ container: document.body });
 
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<section>
+        <div role="alert"></div>
+        <div role="status alert">Effective role is status</div>
+        <div role="unknown ALERT" aria-atomic="false" aria-relevant="removals">
+          <span>First</span> <img alt="warning"><span aria-hidden="true">Hidden</span>
+        </div>
+        <div role="alert" aria-live="polite" aria-label="Second">Not the label</div>
+        <div role="alert" aria-live="off">Turned off</div>
+        <div role="alert" aria-busy="true">Busy</div>
+        <div hidden><div role="alert">Hidden ancestor</div></div>
+        <div role="alert" aria-hidden="true">Hidden alert</div>
+        <div inert><div role="alert">Inert alert</div></div>
+        <div role="alert"><span></span></div>
+      </section>`,
+    );
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "assertive: First warning",
+      "polite: Second",
+    ]);
+  });
+
+  it("announces an alert created and populated in one turn just once without dropping an established region's update", async () => {
     const status = document.createElement("div");
-    status.setAttribute("role", "status");
-    status.textContent = "Initial status";
+    status.setAttribute("aria-live", "polite");
     document.body.append(status);
-
-    await waitFor(() => expect(status.isConnected).toBe(true));
-
-    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
-  });
-
-  it("should not announce populated aria-live=assertive regions when initially inserted unless role=alert", async () => {
-    await virtual.start({ container: document.body });
-
-    const region = document.createElement("div");
-    region.setAttribute("aria-live", "assertive");
-    region.textContent = "Initial assertive announcement";
-    document.body.append(region);
-
-    await waitFor(() => expect(region.isConnected).toBe(true));
-
-    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
-  });
-
-  it("should announce populated role=alert live regions when initially inserted", async () => {
     await virtual.start({ container: document.body });
 
     const alert = document.createElement("div");
     alert.setAttribute("role", "alert");
-    alert.textContent = "Initial alert announcement";
-    document.body.append(alert);
+    const update = document.createElement("span");
+    update.textContent = "Ordinary update";
+    status.append(update, alert);
+    alert.textContent = "Initial alert";
 
-    await waitFor(() =>
-      expect(virtual.spokenPhraseLog()).resolves.toEqual([
-        "document",
-        "assertive: Initial alert announcement",
-      ]),
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "polite: Ordinary update",
+      "assertive: Initial alert",
+    ]);
+
+    alert.textContent = "Updated alert";
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "polite: Ordinary update",
+      "assertive: Initial alert",
+      "assertive: Updated alert",
+    ]);
+  });
+
+  it("announces a populated alert when revealed, but not while hidden or if removed before exposure", async () => {
+    const wrapper = document.createElement("div");
+    wrapper.hidden = true;
+    wrapper.innerHTML = '<div role="alert">Initially hidden</div>';
+    document.body.append(wrapper);
+
+    await virtual.start({ container: document.body });
+
+    const alert = wrapper.firstElementChild!;
+    alert.textContent = "Updated while hidden";
+    const removed = document.createElement("div");
+    removed.setAttribute("role", "alert");
+    removed.textContent = "Removed before exposure";
+    document.body.append(removed);
+    removed.remove();
+    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+
+    wrapper.hidden = false;
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "assertive: Updated while hidden",
+    ]);
+  });
+
+  it("does not treat alerts already exposed at start as newly rendered", async () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div role="alert">Already rendered</div><div>Not an alert yet</div>',
     );
+    await virtual.start({ container: document.body });
+    document.body.lastElementChild!.setAttribute("role", "alert");
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "assertive: Not an alert yet",
+    ]);
   });
 });
