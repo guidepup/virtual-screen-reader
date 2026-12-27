@@ -1,3 +1,4 @@
+import { version } from "../../package.json";
 import { Virtual, virtual } from "../../src/index.js";
 
 describe("Detection", () => {
@@ -17,5 +18,15 @@ describe("Static Detection", () => {
 
   it("should return false for Virtual being the default screen reader for the OS", () => {
     expect(Virtual.default()).toBeFalsy();
+  });
+});
+
+describe("Metadata", () => {
+  it("should return the screen reader name", () => {
+    expect(virtual.name).toBe("Virtual");
+  });
+
+  it("should return the package version", () => {
+    expect(virtual.version).toBe(version);
   });
 });
