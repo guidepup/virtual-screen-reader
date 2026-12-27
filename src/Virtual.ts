@@ -16,6 +16,7 @@ import { getLiveSpokenPhrase } from "./getLiveSpokenPhrase";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { tick } from "./tick";
 import { userEvent } from "@testing-library/user-event";
+import { version } from "../package.json";
 import type { VirtualCommandArgs } from "./commands/types";
 
 /**
@@ -74,18 +75,49 @@ export interface Root {
   MutationObserver?: typeof MutationObserver;
 }
 
+/**
+ * A pointer action to perform through a custom user-event implementation.
+ */
 export interface VirtualPointerAction {
+  /**
+   * The element to target with this action.
+   */
   target?: Element;
+  /**
+   * The pointer keys to press or release for this action, in the format
+   * supported by the user-event implementation (for example, `[MouseLeft]`).
+   */
   keys?: string;
 }
 
+/**
+ * The user-interaction methods used by the Virtual Screen Reader.
+ *
+ * Provide an implementation of this interface through `StartOptions.userEvent`
+ * to customize how interactions are dispatched.
+ */
 export interface VirtualUserEvent {
+  /**
+   * Click the specified element.
+   */
   click(element: Element): Promise<void>;
+  /**
+   * Send keyboard input.
+   */
   keyboard(text: string): Promise<void>;
+  /**
+   * Perform the specified pointer actions.
+   */
   pointer(actions: VirtualPointerAction[]): Promise<void>;
+  /**
+   * Type text into the specified element.
+   */
   type(element: Element, text: string): Promise<void>;
 }
 
+/**
+ * Options for starting a Virtual Screen Reader instance.
+ */
 export interface StartOptions {
   /**
    * The bounding HTML element to use the Virtual Screen Reader in.
@@ -126,7 +158,7 @@ export interface StartOptions {
    *
    * @example jest.advanceTimersByTime
    *
-   * @returns A promise that resolves after the specified delay, or void if not asynchronous.
+   * Returns a promise that resolves after the specified delay, or void if not asynchronous.
    */
   advanceTimers?: (delay: number) => Promise<void> | void;
 }
@@ -667,6 +699,24 @@ export class Virtual {
   }
 
   /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-name)
+   *
+   * The screen reader name.
+   */
+  get name(): string {
+    return "Virtual";
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-version)
+   *
+   * The screen reader version.
+   */
+  get version(): string {
+    return version;
+  }
+
+  /**
    * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-active-node)
    *
    * Getter for the active node under the Virtual Screen Reader cursor.
@@ -690,8 +740,6 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @returns {Node|null}
    */
   get activeNode() {
     return this.#activeNode?.node ?? null;
@@ -735,19 +783,59 @@ export class Virtual {
    * - `true` for all OS
    *
    * ```ts
-   * import { virtual } from "@guidepup/virtual-screen-reader";
+   * import { Virtual } from "@guidepup/virtual-screen-reader";
    *
-   * test("example test", async () => {
-   *   const isVirtualSupportedScreenReader = await virtual.detect();
+   * test("example test", () => {
+   *   const isVirtualSupportedScreenReader = Virtual.detect();
    *
    *   console.log(isVirtualSupportedScreenReader);
    * });
    * ```
-   *
-   * @returns {Promise<boolean>}
    */
-  async detect() {
+  static detect(): boolean {
     return true;
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-detect)
+   *
+   * Detect whether the screen reader is supported for the current OS:
+   *
+   * - `true` for all OS
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", () => {
+   *   const isVirtualSupportedScreenReader = virtual.detect();
+   *
+   *   console.log(isVirtualSupportedScreenReader);
+   * });
+   * ```
+   */
+  detect(): boolean {
+    return Virtual.detect();
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-default)
+   *
+   * Detect whether the screen reader is the default screen reader for the current OS.
+   *
+   * - `false` for all OS
+   *
+   * ```ts
+   * import { Virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", () => {
+   *   const isVirtualDefaultScreenReader = Virtual.default();
+   *
+   *   console.log(isVirtualDefaultScreenReader);
+   * });
+   * ```
+   */
+  static default(): boolean {
+    return false;
   }
 
   /**
@@ -760,17 +848,15 @@ export class Virtual {
    * ```ts
    * import { virtual } from "@guidepup/virtual-screen-reader";
    *
-   * test("example test", async () => {
-   *   const isVirtualDefaultScreenReader = await virtual.default();
+   * test("example test", () => {
+   *   const isVirtualDefaultScreenReader = virtual.default();
    *
    *   console.log(isVirtualDefaultScreenReader);
    * });
    * ```
-   *
-   * @returns {Promise<boolean>}
    */
-  async default() {
-    return false;
+  default(): boolean {
+    return Virtual.default();
   }
 
   /**
@@ -793,12 +879,7 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @param {object} [options] Additional options.
    */
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore for non-TS users we default the container to `null` which
-  // prompts the missing container error.
   async start(
     {
       container,
@@ -997,6 +1078,150 @@ export class Virtual {
   }
 
   /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-previous-heading)
+   *
+   * Move the screen reader cursor to the previous heading.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the previous heading.
+   *   await virtual.previousHeading();
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   */
+  async previousHeading() {
+    return await this.perform(this.commands.moveToPreviousHeading);
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-next-heading)
+   *
+   * Move the screen reader cursor to the next heading.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the next heading.
+   *   await virtual.nextHeading();
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   */
+  async nextHeading() {
+    return await this.perform(this.commands.moveToNextHeading);
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-previous-link)
+   *
+   * Move the screen reader cursor to the previous link.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the previous link.
+   *   await virtual.previousLink();
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   */
+  async previousLink() {
+    return await this.perform(this.commands.moveToPreviousLink);
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-next-link)
+   *
+   * Move the screen reader cursor to the next link.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the next link.
+   *   await virtual.nextLink();
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   */
+  async nextLink() {
+    return await this.perform(this.commands.moveToNextLink);
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-previous-landmark)
+   *
+   * Move the screen reader cursor to the previous landmark.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the previous landmark.
+   *   await virtual.previousLandmark();
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   */
+  async previousLandmark() {
+    return await this.perform(this.commands.moveToPreviousLandmark);
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-next-landmark)
+   *
+   * Move the screen reader cursor to the next landmark.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the next landmark.
+   *   await virtual.nextLandmark();
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   */
+  async nextLandmark() {
+    return await this.perform(this.commands.moveToNextLandmark);
+  }
+
+  /**
    * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-act)
    *
    * Perform the default action for the item in the Virtual Screen Reader cursor.
@@ -1105,8 +1330,6 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @param {string} key Name of the key to press or a character to generate, such as `ArrowLeft` or `a`.
    */
   async press(key: string) {
     this.#checkContainer();
@@ -1176,8 +1399,6 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @param {string} text Text to type into the active item.
    */
   async type(text: string) {
     this.#checkContainer();
@@ -1213,9 +1434,6 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @param {string} command Screen reader command.
-   * @param {object} [options] Command options.
    */
   async perform<
     T extends keyof VirtualCommands,
@@ -1279,8 +1497,6 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @param {object} [options] Click options.
    */
   async click({ button = "left", clickCount = 1 } = {}) {
     this.#checkContainer();
@@ -1322,11 +1538,10 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @returns {Promise<string>} The last spoken phrase.
    */
   async lastSpokenPhrase() {
     this.#checkContainer();
+
     await tick();
 
     return this.#spokenPhraseLog.at(-1) ?? "";
@@ -1356,11 +1571,10 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @returns {Promise<string>} The item's text.
    */
   async itemText() {
     this.#checkContainer();
+
     await tick();
 
     return this.#itemTextLog.at(-1) ?? "";
@@ -1392,8 +1606,6 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @returns {Promise<string[]>} The spoken phrase log.
    */
   async spokenPhraseLog() {
     this.#checkContainer();
@@ -1429,8 +1641,6 @@ export class Virtual {
    *   await virtual.stop();
    * });
    * ```
-   *
-   * @returns {Promise<string[]>} The item text log.
    */
   async itemTextLog() {
     this.#checkContainer();
