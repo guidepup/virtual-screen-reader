@@ -553,6 +553,28 @@ describe("Iframes", () => {
     expect(nestedRemoveEventListener).not.toHaveBeenCalled();
   });
 
+  it("should clean up cross-origin iframe load listeners without a document observer", async () => {
+    const iframe = document.createElement("iframe");
+    iframe.title = "Cross-origin removable frame";
+    Object.defineProperty(iframe, "contentDocument", {
+      configurable: true,
+      get: () => null,
+    });
+    document.body.appendChild(iframe);
+
+    await virtual.start({ container: document.body });
+
+    const removeEventListener = jest.spyOn(iframe, "removeEventListener");
+    iframe.remove();
+
+    await waitFor(() => {
+      expect(removeEventListener).toHaveBeenCalledWith(
+        "load",
+        expect.any(Function),
+      );
+    });
+  });
+
   it("should fall back to a full rebuild when dynamically appending an iframe with aria-owns", async () => {
     await virtual.start({ container: document.body });
 
