@@ -632,8 +632,31 @@ export class Virtual {
       );
     }
 
-    // An element inserted and populated in one observer delivery was not primed.
-    for (const { addedNodes } of mutations) {
+    for (const role of ["status", "log", "alertdialog"]) {
+      for (const index of treeIndex.getIndicesByRole(role)) {
+        const { node } = tree[index];
+
+        if (
+          index === treeIndex.getIndexByNode(node) &&
+          previousIndex.getRoleByNode(node) !== role
+        ) {
+          unprimed.add(node);
+        }
+      }
+    }
+
+    // An element inserted, revealed, or given aria-live in one delivery was not primed.
+    for (const { addedNodes, attributeName, target, type } of mutations) {
+      if (
+        type === "attributes" &&
+        (attributeName === "hidden" ||
+          attributeName === "aria-hidden" ||
+          attributeName === "inert" ||
+          attributeName === "aria-live")
+      ) {
+        unprimed.add(target);
+      }
+
       for (const node of addedNodes) {
         if (isElement(node)) {
           unprimed.add(node);

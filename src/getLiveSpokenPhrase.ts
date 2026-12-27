@@ -1,8 +1,9 @@
+import { ARIARole, roles } from "html-aria";
+import { composedContains, getComposedParentElement } from "./shadowDom";
 import type { AccessibilityNode } from "./createAccessibilityTree";
 import type { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { getAccessibleName } from "./getNodeAccessibilityData/getAccessibleName";
 import { getAccessibleValue } from "./getNodeAccessibilityData/getAccessibleValue";
-import { getComposedParentElement } from "./shadowDom";
 import { getElementFromNode } from "./getElementFromNode";
 import { getItemText } from "./getItemText";
 import { getRole } from "./getNodeAccessibilityData/getRole";
@@ -336,12 +337,25 @@ export function getInitialAlertSpokenPhrase(
 
   for (let i = index + 1; i < end; i++) {
     const node = tree[i];
+
+    if (i !== treeIndex.getIndexByNode(node.node)) {
+      continue;
+    }
+
     const text = getItemText(node);
 
     if (text) {
       parts.push(text);
 
-      i = treeIndex.getEndIndexByNode(node.node);
+      const nameFrom = roles[node.role as ARIARole]?.nameFrom;
+
+      if (
+        node.childrenPresentational ||
+        nameFrom === "contents" ||
+        nameFrom === "authorAndContents"
+      ) {
+        i = treeIndex.getEndIndexByNode(node.node);
+      }
     }
   }
 
@@ -358,7 +372,11 @@ function isPrimedLiveRegion(
     current;
     current = getComposedParentElement(current)
   ) {
-    if (unprimed.has(current) || isHiddenFromAccessibilityTree(current)) {
+    if (
+      unprimed.has(current) ||
+      current.hasAttribute("inert") ||
+      isHiddenFromAccessibilityTree(current)
+    ) {
       return false;
     }
 
@@ -368,6 +386,23 @@ function isPrimedLiveRegion(
   }
 
   return true;
+}
+
+function isOrContainsInitialAlert(
+  node: Node,
+  initialAlerts: ReadonlyMap<Node, string>,
+) {
+  if (initialAlerts.has(node)) {
+    return true;
+  }
+
+  for (const alertNode of initialAlerts.keys()) {
+    if (composedContains(node, alertNode)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function getLiveSpokenPhrase({
@@ -401,6 +436,22 @@ export function getLiveSpokenPhrase({
     return "";
   }
 
+  // A new alert has its own announcement, separate from additions to its parent.
+  const ordinaryAdditions = initialAlerts.size
+    ? Array.from(addedNodes).filter(
+        (node) => !isOrContainsInitialAlert(node, initialAlerts),
+      )
+    : addedNodes;
+
+  if (
+    type === "childList" &&
+    addedNodes.length > 0 &&
+    removedNodes.length === 0 &&
+    ordinaryAdditions.length === 0
+  ) {
+    return "";
+  }
+
   /**
    * TODO: Indicates whether assistive technologies will present all, or only
    * parts of, the changed region based on the change notifications defined by
@@ -418,11 +469,6 @@ export function getLiveSpokenPhrase({
   if (atomic) {
     return `${live}: ${getSpokenPhraseForNode(liveTarget)}`;
   }
-
-  // A new alert has its own announcement, separate from additions to its parent.
-  const ordinaryAdditions = initialAlerts.size
-    ? Array.from(addedNodes).filter((node) => !initialAlerts.has(node))
-    : addedNodes;
 
   const spokenPhrases = relevant
     .flatMap((relevantType) =>

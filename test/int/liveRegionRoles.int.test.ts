@@ -354,4 +354,101 @@ describe("Live Region Roles", () => {
       "assertive: Not an alert yet",
     ]);
   });
+
+  it("includes descendant text inside named containers within a newly exposed alert without duplicating control names", async () => {
+    await virtual.start({ container: document.body });
+
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div role="alert">
+        <section aria-label="Warning">
+          <p>Something went wrong</p>
+        </section>
+        <button><span>Retry</span></button>
+        <button aria-label="Dismiss">X</button>
+      </div>`,
+    );
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "assertive: Warning Something went wrong Retry Dismiss",
+    ]);
+  });
+
+  it("keeps a non-alert atomic live region quiet when unhidden or assigned a live role until a subsequent update", async () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<div id="hidden-status" hidden role="status">Initially hidden</div><div id="promoted-status">Not a status yet</div>',
+    );
+    await virtual.start({ container: document.body });
+
+    const hiddenStatus = document.getElementById("hidden-status")!;
+    const promotedStatus = document.getElementById("promoted-status")!;
+
+    hiddenStatus.hidden = false;
+    promotedStatus.setAttribute("role", "status");
+
+    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    hiddenStatus.textContent = "Revealed status updated";
+    promotedStatus.textContent = "Assigned status updated";
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "polite: Revealed status updated",
+      "polite: Assigned status updated",
+    ]);
+  });
+
+  it("does not double-announce an alert inserted into an atomic live region or wrapped inside a non-atomic live region", async () => {
+    document.body.innerHTML =
+      '<div id="status" role="status"></div><div id="polite" aria-live="polite"></div>';
+    await virtual.start({ container: document.body });
+
+    const status = document.getElementById("status")!;
+    const polite = document.getElementById("polite")!;
+
+    const atomicAlert = document.createElement("div");
+    atomicAlert.setAttribute("role", "alert");
+    atomicAlert.textContent = "Atomic alert";
+    status.append(atomicAlert);
+
+    const wrapper = document.createElement("div");
+    const wrappedAlert = document.createElement("div");
+    wrappedAlert.setAttribute("role", "alert");
+    wrappedAlert.textContent = "Wrapped alert";
+    wrapper.append(wrappedAlert);
+    polite.append(wrapper);
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "assertive: Atomic alert",
+      "assertive: Wrapped alert",
+    ]);
+  });
+
+  it("suppresses live region updates while an ancestor is inert and announces updates once no longer inert", async () => {
+    document.body.innerHTML =
+      '<div id="wrapper" inert><div id="live" aria-live="polite">Initial</div></div>';
+    await virtual.start({ container: document.body });
+
+    const wrapper = document.getElementById("wrapper")!;
+    const live = document.getElementById("live")!;
+
+    live.textContent = "Updated while inert";
+    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+
+    wrapper.removeAttribute("inert");
+    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    live.textContent = "Updated after inert removed";
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      "document",
+      "polite: Updated after inert removed",
+    ]);
+  });
 });

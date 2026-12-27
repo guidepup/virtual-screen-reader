@@ -57,9 +57,7 @@ export class AccessibilityTreeIndex {
   }
 
   getEndIndexByNode(node: Node) {
-    const indices = this.#nodeIndices.get(node)!;
-
-    return indices[indices.length - 1]!;
+    return this.#nodeIndices.get(node)?.at(-1) ?? -1;
   }
 
   getRoleByNode(node: Node) {
