@@ -465,6 +465,7 @@ describe("Iframes", () => {
       title: "Removable frame",
       html: '<div id="status" aria-live="polite"></div>',
     });
+    const status = iframeDoc.getElementById("status")!;
 
     await virtual.start({ container: document.body });
 
@@ -491,7 +492,7 @@ describe("Iframes", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    iframeDoc.getElementById("status")!.textContent = "Detached document update";
+    status.textContent = "Detached document update";
     iframe.dispatchEvent(new Event("load"));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
