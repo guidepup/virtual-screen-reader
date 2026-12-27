@@ -621,7 +621,7 @@ export class Virtual {
           },
         );
         const insertedLiveRegions = insertedElements.filter((element) => {
-          const role = element.getAttribute("role")?.trim().split(/\\s+/)[0];
+          const role = element.getAttribute("role")?.trim().split(/\s+/)[0];
           return (
             role === "alert" ||
             role === "alertdialog" ||
@@ -648,7 +648,7 @@ export class Virtual {
          */
         const insertedAlert = insertedLiveRegions.find(
           (liveRegion) =>
-            liveRegion.getAttribute("role")?.trim().split(/\\s+/)[0] ===
+            liveRegion.getAttribute("role")?.trim().split(/\s+/)[0] ===
             "alert",
         );
 
