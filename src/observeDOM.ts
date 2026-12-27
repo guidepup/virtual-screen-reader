@@ -118,6 +118,10 @@ export function observeDOM(
 
         if (iframeDoc) {
           observeDocument(iframeDoc);
+
+          if (iframeDoc.documentElement) {
+            observeAddedSubtree(iframeDoc.documentElement);
+          }
         }
 
         if (previousDoc) {
