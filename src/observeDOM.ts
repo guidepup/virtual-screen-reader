@@ -74,19 +74,9 @@ export function observeDOM(
   };
 
   const releaseDocument = (doc: Document) => {
-    // A document can only belong to one iframe in normal browsing, but avoid
-    // disconnecting it if another observed iframe still points at it.
-    for (const entry of observedIframes.values()) {
-      if (entry.doc === doc) {
-        return;
-      }
-    }
-
-    const observer = observedDocuments.get(doc);
-
-    if (!observer) {
-      return;
-    }
+    // Every document stored on an iframe entry is observed before it can be
+    // replaced or released.
+    const observer = observedDocuments.get(doc)!;
 
     observer.disconnect();
     observedDocuments.delete(doc);
@@ -112,23 +102,6 @@ export function observeDOM(
     const existing = observedIframes.get(iframe);
 
     if (existing) {
-      if (existing.doc !== iframeDoc) {
-        const previousDoc = existing.doc;
-        existing.doc = iframeDoc;
-
-        if (iframeDoc) {
-          observeDocument(iframeDoc);
-
-          if (iframeDoc.documentElement) {
-            observeAddedSubtree(iframeDoc.documentElement);
-          }
-        }
-
-        if (previousDoc) {
-          releaseDocument(previousDoc);
-        }
-      }
-
       return;
     }
 
