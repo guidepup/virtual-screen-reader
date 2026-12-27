@@ -17,6 +17,7 @@ export interface DOMObserverHandle {
 
 export interface DOMObserverOptions {
   onIframeDocument?: (doc: Document) => void;
+  onIframeDocumentRemoved?: (doc: Document) => void;
   onIframeLoad?: (iframe: HTMLIFrameElement) => void;
 }
 
@@ -43,8 +44,11 @@ export function observeDOM(
   }
 
   const observedShadowRoots = new WeakSet<ShadowRoot>();
-  const observedDocuments = new WeakSet<Document>();
-  const observedIframes = new Map<HTMLIFrameElement, () => void>();
+  const observedDocuments = new Map<Document, MutationObserver>();
+  const observedIframes = new Map<
+    HTMLIFrameElement,
+    { doc: Document | null; onLoad: () => void }
+  >();
 
   const observeShadowRoot = (shadowRoot: ShadowRoot) => {
     if (observedShadowRoots.has(shadowRoot)) {
@@ -55,29 +59,85 @@ export function observeDOM(
     mutationObserver.observe(shadowRoot, OBSERVER_OPTIONS);
   };
 
+  const handleMutations = (
+    mutations: MutationRecord[],
+    observer: MutationObserver,
+  ) => {
+    for (const mutation of mutations) {
+      if (mutation.type === "childList") {
+        mutation.removedNodes.forEach(cleanupRemovedSubtree);
+        mutation.addedNodes.forEach(observeAddedSubtree);
+      }
+    }
+
+    onChange(mutations, observer);
+  };
+
+  const releaseDocument = (doc: Document) => {
+    // A document can only belong to one iframe in normal browsing, but avoid
+    // disconnecting it if another observed iframe still points at it.
+    for (const entry of observedIframes.values()) {
+      if (entry.doc === doc) {
+        return;
+      }
+    }
+
+    const observer = observedDocuments.get(doc);
+
+    if (!observer) {
+      return;
+    }
+
+    observer.disconnect();
+    observedDocuments.delete(doc);
+    options?.onIframeDocumentRemoved?.(doc);
+  };
+
   const observeDocument = (doc: Document) => {
     if (observedDocuments.has(doc)) {
       return;
     }
 
-    observedDocuments.add(doc);
-    mutationObserver.observe(doc, OBSERVER_OPTIONS);
+    const observer = new MutationObserver((mutations, currentObserver) => {
+      handleMutations(mutations, currentObserver);
+    });
+
+    observedDocuments.set(doc, observer);
+    observer.observe(doc, OBSERVER_OPTIONS);
     options?.onIframeDocument?.(doc);
   };
 
   const observeIframe = (iframe: HTMLIFrameElement) => {
     const iframeDoc = getIframeDocument(iframe);
+    const existing = observedIframes.get(iframe);
 
-    if (iframeDoc) {
-      observeDocument(iframeDoc);
-    }
+    if (existing) {
+      if (existing.doc !== iframeDoc) {
+        const previousDoc = existing.doc;
+        existing.doc = iframeDoc;
 
-    if (observedIframes.has(iframe)) {
+        if (iframeDoc) {
+          observeDocument(iframeDoc);
+        }
+
+        if (previousDoc) {
+          releaseDocument(previousDoc);
+        }
+      }
+
       return;
     }
 
     const onLoad = () => {
       const loadedDoc = getIframeDocument(iframe);
+      const entry = observedIframes.get(iframe);
+
+      if (!entry) {
+        return;
+      }
+
+      const previousDoc = entry.doc;
+      entry.doc = loadedDoc;
 
       if (loadedDoc) {
         observeDocument(loadedDoc);
@@ -87,11 +147,65 @@ export function observeDOM(
         }
       }
 
+      if (previousDoc && previousDoc !== loadedDoc) {
+        releaseDocument(previousDoc);
+      }
+
       options?.onIframeLoad?.(iframe);
     };
 
-    observedIframes.set(iframe, onLoad);
+    observedIframes.set(iframe, { doc: iframeDoc, onLoad });
     iframe.addEventListener("load", onLoad);
+
+    if (iframeDoc) {
+      observeDocument(iframeDoc);
+    }
+  };
+
+  const cleanupIframe = (iframe: HTMLIFrameElement) => {
+    const entry = observedIframes.get(iframe);
+
+    if (!entry) {
+      return;
+    }
+
+    iframe.removeEventListener("load", entry.onLoad);
+    observedIframes.delete(iframe);
+
+    if (entry.doc) {
+      // Clean up nested browsing contexts before releasing their parent.
+      if (entry.doc.documentElement) {
+        cleanupRemovedSubtree(entry.doc.documentElement);
+      }
+
+      releaseDocument(entry.doc);
+    }
+  };
+
+  const cleanupRemovedSubtree = (removedNode: Node) => {
+    if (!isElement(removedNode)) {
+      return;
+    }
+
+    const stack: Element[] = [removedNode];
+
+    while (stack.length) {
+      const current = stack.pop()!;
+
+      if (isIframe(current)) {
+        cleanupIframe(current);
+      }
+
+      if (current.shadowRoot) {
+        for (let i = 0; i < current.shadowRoot.children.length; i++) {
+          stack.push(current.shadowRoot.children[i]);
+        }
+      }
+
+      for (let i = 0; i < current.children.length; i++) {
+        stack.push(current.children[i]);
+      }
+    }
   };
 
   const observeAddedSubtree = (addedNode: Node) => {
@@ -127,13 +241,7 @@ export function observeDOM(
   };
 
   const mutationObserver = new MutationObserver((mutations, observer) => {
-    for (const mutation of mutations) {
-      if (mutation.type === "childList" && mutation.addedNodes.length > 0) {
-        mutation.addedNodes.forEach(observeAddedSubtree);
-      }
-    }
-
-    onChange(mutations, observer);
+    handleMutations(mutations, observer);
   });
 
   mutationObserver.observe(node, OBSERVER_OPTIONS);
@@ -142,11 +250,18 @@ export function observeDOM(
     disconnect: () => {
       mutationObserver.disconnect();
 
-      for (const [iframe, onLoad] of observedIframes) {
-        iframe.removeEventListener("load", onLoad);
+      for (const [iframe, entry] of observedIframes) {
+        iframe.removeEventListener("load", entry.onLoad);
       }
 
       observedIframes.clear();
+
+      for (const [doc, observer] of observedDocuments) {
+        observer.disconnect();
+        options?.onIframeDocumentRemoved?.(doc);
+      }
+
+      observedDocuments.clear();
     },
     observeIframe,
     observeShadowRoot,
