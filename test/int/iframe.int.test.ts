@@ -466,8 +466,13 @@ describe("Iframes", () => {
       html: '<div id="status" aria-live="polite"></div>',
     });
     const status = iframeDoc.getElementById("status")!;
+    const iframeAddEventListener = jest.spyOn(iframe, "addEventListener");
 
     await virtual.start({ container: document.body });
+
+    const loadListener = iframeAddEventListener.mock.calls.find(
+      ([type]) => type === "load",
+    )?.[1];
 
     const iframeRemoveEventListener = jest.spyOn(
       iframe,
@@ -493,12 +498,41 @@ describe("Iframes", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     status.textContent = "Detached document update";
+
+    // A load callback already queued before removal must safely no-op.
+    if (typeof loadListener === "function") {
+      loadListener(new Event("load"));
+    }
+
     iframe.dispatchEvent(new Event("load"));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(await virtual.spokenPhraseLog()).not.toContain(
       "polite: Detached document update",
     );
+  });
+
+  it("should tolerate removing an iframe containing an unobserved nested frame", async () => {
+    const { iframe, iframeDoc } = createIframe({
+      title: "Hidden parent frame",
+      html: '<iframe title="Unobserved nested frame"></iframe>',
+    });
+    iframeDoc.body.setAttribute("aria-hidden", "true");
+
+    const nestedIframe = iframeDoc.querySelector("iframe")!;
+    const nestedRemoveEventListener = jest.spyOn(
+      nestedIframe,
+      "removeEventListener",
+    );
+
+    await virtual.start({ container: document.body });
+
+    iframe.remove();
+    await waitFor(() => {
+      expect(document.body.contains(iframe)).toBe(false);
+    });
+
+    expect(nestedRemoveEventListener).not.toHaveBeenCalled();
   });
 
   it("should fall back to a full rebuild when dynamically appending an iframe with aria-owns", async () => {
