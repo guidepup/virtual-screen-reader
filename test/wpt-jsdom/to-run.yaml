@@ -241,6 +241,19 @@ manual/aria-valuetext_value_changes-manual.html:
   [skip, tests OS accessibility events not applicable to virtual-screen-reader]
 
 ---
+DIR: css/css-display/accessibility
+
+display-contents-role-and-label.html:
+  "Label: g element with display: contents, as child of svg, is labelled via title element":
+    [fail, dom-accessibility-api does not name SVG groups from their title]
+  "th as child of tr with display: contents, within table with role=grid with display: flex, has columnheader role":
+    [fail, html-aria maps the grid column header to gridcell]
+  "th within table with role grid, both with display: contents, has columnheader role":
+    [fail, html-aria maps the grid column header to gridcell]
+display-contents-widget-container-roles.html:
+  [fail, jsdom throws while setting ElementInternals.role during fixture setup]
+
+---
 DIR: dpub-aam
 
 # ---
