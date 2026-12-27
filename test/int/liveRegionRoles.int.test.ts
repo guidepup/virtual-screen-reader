@@ -216,4 +216,46 @@ describe("Live Region Roles", () => {
       "assertive: Populated role=alertdialog",
     ]);
   });
+  it("should not announce populated status live regions when initially inserted", async () => {
+    await virtual.start({ container: document.body });
+
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    status.textContent = "Initial status";
+    document.body.append(status);
+
+    await waitFor(() => expect(status.isConnected).toBe(true));
+
+    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+  });
+
+  it("should not announce populated aria-live=assertive regions when initially inserted unless role=alert", async () => {
+    await virtual.start({ container: document.body });
+
+    const region = document.createElement("div");
+    region.setAttribute("aria-live", "assertive");
+    region.textContent = "Initial assertive announcement";
+    document.body.append(region);
+
+    await waitFor(() => expect(region.isConnected).toBe(true));
+
+    expect(await virtual.spokenPhraseLog()).toEqual(["document"]);
+  });
+
+  it("should announce populated role=alert live regions when initially inserted", async () => {
+    await virtual.start({ container: document.body });
+
+    const alert = document.createElement("div");
+    alert.setAttribute("role", "alert");
+    alert.textContent = "Initial alert announcement";
+    document.body.append(alert);
+
+    await waitFor(() =>
+      expect(virtual.spokenPhraseLog()).resolves.toEqual([
+        "document",
+        "assertive: Initial alert announcement",
+      ]),
+    );
+  });
+
 });
