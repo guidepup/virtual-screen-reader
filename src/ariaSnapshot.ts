@@ -15,6 +15,7 @@ export interface AriaSnapshotNode {
   invalid?: boolean | "grammar" | "spelling";
   level?: number;
   busy?: boolean;
+  active?: boolean;
   url?: string;
   placeholder?: string;
   value?: string;
@@ -74,6 +75,9 @@ function getState(node: Element, role: string) {
 
   if (aria("busy") === "true") {
     result.busy = true;
+  }
+  if (node.ownerDocument.activeElement === node) {
+    result.active = true;
   }
 
   const level = aria("level");
@@ -137,7 +141,11 @@ export function toAriaSnapshotJSON(
     const result: AriaSnapshotNode = { role };
     if (name) result.name = name;
     Object.assign(result, isElement(node) ? getState(node, role) : {});
-    if (children.length) result.children = children;
+    if (children.length === 1 && children[0].role === "text") {
+      result.text = children[0].text;
+    } else if (children.length) {
+      result.children = children;
+    }
 
     return [result];
   };
@@ -167,6 +175,7 @@ function renderNode(node: AriaSnapshotNode, depth: number): string[] {
     "invalid",
     "level",
     "busy",
+    "active",
   ] as const) {
     const value = node[key];
     if (value === undefined) continue;
@@ -175,13 +184,16 @@ function renderNode(node: AriaSnapshotNode, depth: number): string[] {
 
   const name = node.name ? ` ${quote(node.name)}` : "";
   const state = states.length ? ` [${states.join(", ")}]` : "";
-  const properties = [
-    node.url && `url=${quote(node.url)}`,
-    node.placeholder && `placeholder=${quote(node.placeholder)}`,
-    node.value && `value=${quote(node.value)}`,
-  ].filter(Boolean);
-  const suffix = properties.length ? ` { ${properties.join(", ")} }` : "";
-  const lines = [`${indent}- ${node.role}${name}${state}${suffix}`];
+  const hasChildren = Boolean(node.children?.length || node.url || node.placeholder);
+  const text = node.text ? `: ${quote(node.text)}` : hasChildren ? ":" : "";
+  const lines = [`${indent}- ${node.role}${name}${state}${text}`];
+
+  if (node.url) {
+    lines.push(`${indent}  - /url: ${quote(node.url)}`);
+  }
+  if (node.placeholder) {
+    lines.push(`${indent}  - /placeholder: ${quote(node.placeholder)}`);
+  }
 
   for (const child of node.children ?? []) {
     lines.push(...renderNode(child, depth + 1));
