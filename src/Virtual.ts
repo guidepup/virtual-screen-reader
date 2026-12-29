@@ -9,7 +9,7 @@ import {
   getInitialAlertSpokenPhrase,
   getLiveSpokenPhrase,
 } from "./getLiveSpokenPhrase";
-import type { AccessibilityNode } from "./createAccessibilityTree";
+import type { AccessibilityNode, AccessibilityNodeTree } from "./createAccessibilityTree";
 import { AccessibilityTree } from "./AccessibilityTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
@@ -949,7 +949,7 @@ export class Virtual {
       throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
     }
 
-    let tree;
+    let tree: AccessibilityNodeTree | null;
     if (this.#container === container) {
       // Flush pending DOM mutations, then reuse the maintained hierarchical tree.
       this.#getAccessibilityTree();
