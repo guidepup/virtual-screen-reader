@@ -5,9 +5,10 @@ describe("ARIA snapshots", () => {
     document.body.innerHTML = `
       <div id="component">
         <button disabled>Save</button>
-        <p>Standalone description</p>
+        <div>Standalone description</div>
         <a href="/settings">Settings</a>
         <input type="checkbox" checked aria-label="Enable setting" />
+        <input type="checkbox" aria-label="Disable setting" />
       </div>
     `;
   });
@@ -25,6 +26,7 @@ describe("ARIA snapshots", () => {
       { role: "text", text: "Standalone description" },
       { role: "link", name: "Settings", url: expect.stringContaining("/settings") },
       { role: "checkbox", name: "Enable setting", checked: true },
+      { role: "checkbox", name: "Disable setting", checked: false },
     ]);
   });
 
@@ -36,6 +38,9 @@ describe("ARIA snapshots", () => {
     );
     await expect(virtual.ariaSnapshot({ container })).resolves.toContain(
       '- text: "Standalone description"',
+    );
+    await expect(virtual.ariaSnapshot({ container })).resolves.toContain(
+      '- link "Settings":\\n  - /url: "/settings"',
     );
   });
 
