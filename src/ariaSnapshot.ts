@@ -158,7 +158,7 @@ function quote(value: string) {
 }
 
 function quoteText(value: string) {
-  return /[:#\\n\\r\\[\\]{}&,*!|>%@`]/.test(value)
+  return /[:#\n\r\[\]{}&,*!|>%@]/.test(value)
     ? quote(value)
     : value;
 }
