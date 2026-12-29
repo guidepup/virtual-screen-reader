@@ -110,12 +110,15 @@ export function toAriaSnapshotJSON(
   const visit = (
     entry: AccessibilityNodeTree,
     parentName = "",
+    suppressText = false,
   ): AriaSnapshotNode[] => {
     const { node, role } = entry;
 
     if (node.nodeType === 3) {
       const text = normalizeText(node.textContent);
-      return text && !parentName.includes(text) ? [{ role: "text", text }] : [];
+      return text && !suppressText && !parentName.includes(text)
+        ? [{ role: "text", text }]
+        : [];
     }
 
     if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) {
@@ -123,7 +126,9 @@ export function toAriaSnapshotJSON(
     }
 
     const name = normalizeText(entry.accessibleName);
-    const children = entry.children.flatMap((child) => visit(child, name));
+    const children = entry.children.flatMap((child) =>
+      visit(child, name, suppressText || entry.childrenPresentational),
+    );
 
     if (!role || role === "generic" || role === "none") {
       return children;
