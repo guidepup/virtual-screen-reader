@@ -88,7 +88,7 @@ function getState(node: Element, role: string) {
   }
 
   if (role === "link" && "href" in node) {
-    const href = (node as HTMLAnchorElement).href;
+    const href = node.getAttribute("href");
     if (href) result.url = href;
   }
 
