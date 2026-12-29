@@ -12,6 +12,7 @@ import {
 import type { AccessibilityNode } from "./createAccessibilityTree";
 import { AccessibilityTree } from "./AccessibilityTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
+import { createAriaSnapshot } from "./createAriaSnapshot";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
 import { getElementNode } from "./commands/getElementNode";
@@ -165,6 +166,18 @@ export interface StartOptions {
    * Returns a promise that resolves after the specified delay, or void if not asynchronous.
    */
   advanceTimers?: (delay: number) => Promise<void> | void;
+}
+
+/**
+ * Options for creating an ARIA snapshot.
+ **/
+export interface AriaSnapshotOptions {
+  /**
+   * The bounding HTML element to snapshot.
+   *
+   * To use the entire page pass `document.body`.
+   */
+  container: Node;
 }
 
 const defaultUserEventOptions = {
@@ -346,7 +359,9 @@ export class Virtual {
         onIframe: this.#domObserver?.observeIframe,
         onShadowRoot: this.#domObserver?.observeShadowRoot,
       });
+
       this.#pendingMutations = [];
+
       const rootTree = this.#accessibilityTree.rootTree;
 
       this.#treeCache = rootTree
@@ -357,6 +372,7 @@ export class Virtual {
             this.#accessibilityTree.labelCache,
           )
         : [];
+
       this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
       this.#modalTreeCache = null;
 
@@ -365,6 +381,7 @@ export class Virtual {
 
     if (this.#pendingMutations.length > 0) {
       const mutations = this.#pendingMutations;
+
       this.#pendingMutations = [];
 
       const changed = this.#accessibilityTree.applyMutations(mutations);
@@ -380,6 +397,7 @@ export class Virtual {
               this.#accessibilityTree.labelCache,
             )
           : [];
+
         this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
         this.#modalTreeCache = null;
       }
@@ -565,8 +583,8 @@ export class Virtual {
 
   #focusActiveElement() {
     // Is only called following a null guard for `this.#activeNode`.
-
     const target = getElementNode(this.#activeNode!);
+
     this.#focusElement(target);
   }
 
@@ -609,6 +627,7 @@ export class Virtual {
   ) {
     const previousIndex = this.#liveRegionIndex!;
     const treeIndex = this.#getTreeIndex(tree);
+
     this.#liveRegionIndex = treeIndex;
 
     const unprimed = new Set<Node>();
@@ -933,11 +952,47 @@ export class Virtual {
   }
 
   /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-aria-snapshot)
+   *
+   * Returns a YAML aria snapshot for the provided DOM subtree.
+   *
+   * Does not require the Virtual Screen Reader to have been started.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example snapshot test", async () => {
+   *   expect(virtual.ariaSnapshot({ container: document.body }))
+   *     .toMatchInlineSnapshot(`...`);
+   * });
+   * ```
+   */
+  ariaSnapshot(
+    { container }: AriaSnapshotOptions = {
+      container: null as never,
+    },
+  ): string {
+    if (!container) {
+      throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
+    }
+
+    const snapshotTree = new AccessibilityTree(container);
+    const flattenedSnapshotTree = flattenTree(
+      container,
+      snapshotTree.rootTree!,
+      null,
+      snapshotTree.labelCache,
+    );
+
+    return createAriaSnapshot(flattenedSnapshotTree);
+  }
+
+  /**
    * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-start)
    *
    * Turn the Virtual Screen Reader on.
    *
-   * This must be called before any other Virtual command can be issued.
+   * This must be called before any non-snapshot Virtual command can be issued.
    *
    * ```ts
    * import { virtual } from "@guidepup/virtual-screen-reader";
@@ -1105,9 +1160,9 @@ export class Virtual {
 
     const currentIndex = this.#getCurrentIndex(tree);
     const nextIndex = currentIndex === -1 ? 0 : currentIndex - 1;
+
     // We've covered the tree having no length so there must be at least one
     // index, and we ensure to zero-guard with the logic above.
-
     const newActiveNode = tree.at(nextIndex)!;
 
     this.#updateState(newActiveNode);
@@ -1150,9 +1205,9 @@ export class Virtual {
       currentIndex === -1 || currentIndex === tree.length - 1
         ? 0
         : currentIndex + 1;
+
     // We've covered the tree having no length so there must be at least one
     // index, and we ensure to zero-guard with the logic above.
-
     const newActiveNode = tree.at(nextIndex)!;
 
     this.#updateState(newActiveNode);
@@ -1535,7 +1590,6 @@ export class Virtual {
     const nextIndex = commands[command]?.({
       ...options,
       // `this.#checkContainer();` above null guards us here.
-
       container: this.#container!,
       currentIndex,
       tree,
@@ -1548,7 +1602,6 @@ export class Virtual {
 
     // We know the tree has length, and we guard against the command not being
     // able to find an index in the tree so we are fine.
-
     const newActiveNode = tree.at(nextIndex)!;
     this.#updateState(newActiveNode);
 

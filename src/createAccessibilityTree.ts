@@ -257,12 +257,14 @@ function growTree(
 
         context.onShadowRoot?.(shadowRoot);
         context.buildContext.addShadowRoot(shadowRoot);
+
         collectTreeRelationships(
           shadowRoot,
           context.alternateReadingOrderMap,
           context.ownedNodes,
           context.buildContext,
         );
+
         rawChildNodes = shadowRoot.childNodes;
       } else if (getLocalName(frame.node) === "slot") {
         rawChildNodes = getSlotChildNodes(frame.node as HTMLSlotElement);
@@ -272,6 +274,7 @@ function growTree(
         context.onIframe?.(iframe);
 
         const iframeDoc = getIframeDocument(iframe);
+
         rawChildNodes = [];
 
         if (iframeDoc) {
@@ -293,6 +296,7 @@ function growTree(
               context.ownedNodes,
               context.buildContext,
             );
+
             rawChildNodes = iframeBody.childNodes;
           }
         }
@@ -409,6 +413,7 @@ export function createAccessibilityTree(
       node as Element,
       buildContext,
     );
+
     const visitedNodes = new Set<Node>();
 
     const {

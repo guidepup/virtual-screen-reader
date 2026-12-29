@@ -71,6 +71,7 @@ export function flattenTree(
     }
 
     const { children, ...treeNode } = frame.tree;
+
     treeNode.parentAccessibilityNodeTree = frame.parent;
 
     let cachedLabels = labelCache?.get(frame.tree);
@@ -80,6 +81,7 @@ export function flattenTree(
         ...treeNode,
         container,
       });
+
       labelCache?.set(frame.tree, cachedLabels);
     }
 
