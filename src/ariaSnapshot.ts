@@ -89,7 +89,7 @@ function getState(node: Element, role: string) {
   const level = aria("level");
   if (level && Number.isInteger(Number(level)) && Number(level) > 0) {
     result.level = Number(level);
-  } else if (/^h[1-6]$/.test(node.localName)) {
+  } else if (role === "heading" && /^h[1-6]$/.test(node.localName)) {
     result.level = Number(node.localName[1]);
   }
 
