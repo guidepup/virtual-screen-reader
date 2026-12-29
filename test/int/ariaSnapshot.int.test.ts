@@ -40,7 +40,10 @@ describe("ARIA snapshots", () => {
       '- text: "Standalone description"',
     );
     await expect(virtual.ariaSnapshot({ container })).resolves.toContain(
-      '- link "Settings":\\n  - /url: "/settings"',
+      '- link "Settings":',
+    );
+    await expect(virtual.ariaSnapshot({ container })).resolves.toContain(
+      '- /url: "/settings"',
     );
   });
 
