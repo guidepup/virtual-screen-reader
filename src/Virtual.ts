@@ -972,7 +972,7 @@ export class Virtual {
       throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
     }
 
-    let tree;
+    let tree: AccessibilityNodeTree | null;
     if (this.#container === container) {
       // Flush pending DOM mutations, then reuse the maintained hierarchical tree.
       this.#getAccessibilityTree();
