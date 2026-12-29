@@ -59,10 +59,16 @@ function getState(node: Element, role: string) {
     result.selected = Boolean((node as HTMLOptionElement).selected);
   }
 
-  if (aria("disabled") === "true" || node.hasAttribute("disabled")) {
+  if (
+    aria("disabled") === "true" ||
+    ("disabled" in node && Boolean((node as HTMLInputElement).disabled))
+  ) {
     result.disabled = true;
   }
-  if (aria("required") === "true" || node.hasAttribute("required")) {
+  if (
+    aria("required") === "true" ||
+    ("required" in node && Boolean((node as HTMLInputElement).required))
+  ) {
     result.required = true;
   }
 
