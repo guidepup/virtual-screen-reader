@@ -402,6 +402,16 @@ export class Virtual {
     return this.#treeCache!;
   }
 
+  #getAriaSnapshotTree(container: Node): AccessibilityNodeTree | null {
+    if (this.#container === container) {
+      // Flush pending DOM mutations, then reuse the maintained hierarchical tree.
+      this.#getAccessibilityTree();
+      return this.#accessibilityTree?.rootTree ?? null;
+    }
+
+    return new AccessibilityTree(container).rootTree;
+  }
+
   #getModalAccessibilityTree() {
     const tree = this.#getAccessibilityTree();
 
@@ -959,14 +969,7 @@ export class Virtual {
       throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
     }
 
-    let tree: AccessibilityNodeTree | null;
-    if (this.#container === container) {
-      // Flush pending DOM mutations, then reuse the maintained hierarchical tree.
-      this.#getAccessibilityTree();
-      tree = this.#accessibilityTree?.rootTree ?? null;
-    } else {
-      tree = new AccessibilityTree(container).rootTree;
-    }
+    const tree = this.#getAriaSnapshotTree(container);
 
     return tree ? toAriaSnapshotJSON(tree) : [];
   }
@@ -982,14 +985,7 @@ export class Virtual {
       throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
     }
 
-    let tree: AccessibilityNodeTree | null;
-    if (this.#container === container) {
-      // Flush pending DOM mutations, then reuse the maintained hierarchical tree.
-      this.#getAccessibilityTree();
-      tree = this.#accessibilityTree?.rootTree ?? null;
-    } else {
-      tree = new AccessibilityTree(container).rootTree;
-    }
+    const tree = this.#getAriaSnapshotTree(container);
 
     return tree ? toAriaSnapshot(tree) : "";
   }
