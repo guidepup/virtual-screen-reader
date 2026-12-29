@@ -9,7 +9,10 @@ import {
   getInitialAlertSpokenPhrase,
   getLiveSpokenPhrase,
 } from "./getLiveSpokenPhrase";
-import type { AccessibilityNode, AccessibilityNodeTree } from "./createAccessibilityTree";
+import type {
+  AccessibilityNode,
+  AccessibilityNodeTree,
+} from "./createAccessibilityTree";
 import { AccessibilityTree } from "./AccessibilityTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
@@ -22,7 +25,11 @@ import { tick } from "./tick";
 import { userEvent } from "@testing-library/user-event";
 import { version } from "../package.json";
 import type { VirtualCommandArgs } from "./commands/types";
-import { toAriaSnapshot, toAriaSnapshotJSON, type AriaSnapshotNode } from "./ariaSnapshot";
+import {
+  toAriaSnapshot,
+  toAriaSnapshotJSON,
+  type AriaSnapshotNode,
+} from "./ariaSnapshot";
 
 /**
  * Modifiers ported from https://github.com/guidepup/guidepup to prevent ESM
@@ -120,14 +127,15 @@ export interface VirtualUserEvent {
   type(element: Element, text: string): Promise<void>;
 }
 
-/**
- * Options for starting a Virtual Screen Reader instance.
- */
+/** Options for creating an ARIA snapshot. */
 export interface AriaSnapshotOptions {
   /** The root node to include in the snapshot. */
   container: Node;
 }
 
+/**
+ * Options for starting a Virtual Screen Reader instance.
+ */
 export interface StartOptions {
   /**
    * The bounding HTML element to use the Virtual Screen Reader in.
@@ -944,7 +952,9 @@ export class Virtual {
    * This method is independent of the navigation session and can be called
    * before, during, or after the Virtual Screen Reader is started.
    */
-  async ariaSnapshotJSON({ container }: AriaSnapshotOptions): Promise<AriaSnapshotNode[]> {
+  async ariaSnapshotJSON(
+    { container }: AriaSnapshotOptions,
+  ): Promise<AriaSnapshotNode[]> {
     if (!container) {
       throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
     }
