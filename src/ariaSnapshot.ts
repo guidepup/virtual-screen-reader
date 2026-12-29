@@ -193,7 +193,8 @@ function renderNode(node: AriaSnapshotNode, depth: number): string[] {
   const hasChildren = Boolean(
     node.children?.length || node.url || node.placeholder,
   );
-  const textContent = node.text ?? (node.role === "textbox" ? node.value : undefined);
+  const textContent =
+    node.text ?? (node.role === "textbox" ? node.value : undefined);
   const text = textContent
     ? `: ${quoteText(textContent)}`
     : hasChildren
