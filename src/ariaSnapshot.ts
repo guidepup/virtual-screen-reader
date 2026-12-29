@@ -76,19 +76,19 @@ function getState(node: Element, role: string) {
 }
 
 export function toAriaSnapshotJSON(tree: AccessibilityNodeTree): AriaSnapshotNode[] {
-  const visit = (entry: AccessibilityNodeTree): AriaSnapshotNode[] => {
+  const visit = (entry: AccessibilityNodeTree, parentName = ""): AriaSnapshotNode[] => {
     const { node, role } = entry;
     if (node.nodeType === 3) {
       const text = normalizeText(node.textContent);
-      return text ? [{ role: "text", text }] : [];
+      return text && !parentName.includes(text) ? [{ role: "text", text }] : [];
     }
     if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return [];
 
-    const children = entry.children.flatMap(visit);
+    const name = normalizeText(entry.accessibleName);
+    const children = entry.children.flatMap((child) => visit(child, name));
     if (!role || role === "generic" || role === "none") return children;
 
     const result: AriaSnapshotNode = { role };
-    const name = normalizeText(entry.accessibleName);
     if (name) result.name = name;
     Object.assign(result, isElement(node) ? getState(node, role) : {});
     if (children.length) result.children = children;
