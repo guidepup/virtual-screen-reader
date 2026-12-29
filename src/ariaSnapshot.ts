@@ -1,0 +1,126 @@
+import type { AccessibilityNodeTree } from "./createAccessibilityTree";
+import { isElement } from "./isElement";
+
+export interface AriaSnapshotNode {
+  role: string;
+  name?: string;
+  text?: string;
+  children?: AriaSnapshotNode[];
+  checked?: boolean | "mixed";
+  disabled?: boolean;
+  expanded?: boolean;
+  pressed?: boolean | "mixed";
+  selected?: boolean;
+  required?: boolean;
+  invalid?: boolean | "grammar" | "spelling";
+  level?: number;
+  busy?: boolean;
+  url?: string;
+  placeholder?: string;
+  value?: string;
+}
+
+const normalizeText = (value: string | null | undefined) =>
+  (value ?? "").replace(/\\s+/g, " ").trim();
+
+function getState(node: Element, role: string) {
+  const aria = (name: string) => node.getAttribute(`aria-${name}`);
+  const booleanAttribute = (name: string) => node.hasAttribute(name);
+  const result: Partial<AriaSnapshotNode> = {};
+
+  const checked = aria("checked");
+  if (checked === "mixed") result.checked = "mixed";
+  else if (checked === "true" || checked === "false") result.checked = checked === "true";
+  else if ((role === "checkbox" || role === "radio" || role === "switch") && "checked" in node) {
+    result.checked = Boolean((node as HTMLInputElement).checked);
+  }
+
+  const pressed = aria("pressed");
+  if (pressed === "mixed") result.pressed = "mixed";
+  else if (pressed === "true" || pressed === "false") result.pressed = pressed === "true";
+
+  const expanded = aria("expanded");
+  if (expanded === "true" || expanded === "false") result.expanded = expanded === "true";
+
+  const selected = aria("selected");
+  if (selected === "true" || selected === "false") result.selected = selected === "true";
+  else if (role === "option" && "selected" in node) result.selected = Boolean((node as HTMLOptionElement).selected);
+
+  if (aria("disabled") === "true" || booleanAttribute("disabled")) result.disabled = true;
+  if (aria("required") === "true" || booleanAttribute("required")) result.required = true;
+
+  const invalid = aria("invalid");
+  if (invalid === "true") result.invalid = true;
+  else if (invalid === "grammar" || invalid === "spelling") result.invalid = invalid;
+
+  if (aria("busy") === "true") result.busy = true;
+
+  const level = aria("level");
+  if (level && Number.isInteger(Number(level)) && Number(level) > 0) result.level = Number(level);
+  else if (/^h[1-6]$/.test(node.localName)) result.level = Number(node.localName[1]);
+
+  if (role === "link" && "href" in node) {
+    const href = (node as HTMLAnchorElement).href;
+    if (href) result.url = href;
+  }
+  if (role === "textbox" && "placeholder" in node) {
+    const placeholder = (node as HTMLInputElement).placeholder;
+    if (placeholder) result.placeholder = placeholder;
+  }
+  if ("value" in node && ["textbox", "combobox", "spinbutton", "slider"].includes(role)) {
+    const value = (node as HTMLInputElement).value;
+    if (value) result.value = value;
+  }
+
+  return result;
+}
+
+export function toAriaSnapshotJSON(tree: AccessibilityNodeTree): AriaSnapshotNode[] {
+  const visit = (entry: AccessibilityNodeTree): AriaSnapshotNode[] => {
+    const { node, role } = entry;
+    if (node.nodeType === 3) {
+      const text = normalizeText(node.textContent);
+      return text ? [{ role: "text", text }] : [];
+    }
+    if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return [];
+
+    const children = entry.children.flatMap(visit);
+    if (!role || role === "generic" || role === "none") return children;
+
+    const result: AriaSnapshotNode = { role };
+    const name = normalizeText(entry.accessibleName);
+    if (name) result.name = name;
+    Object.assign(result, isElement(node) ? getState(node, role) : {});
+    if (children.length) result.children = children;
+    return [result];
+  };
+
+  return visit(tree);
+}
+
+function quote(value: string) {
+  return JSON.stringify(value);
+}
+
+function renderNode(node: AriaSnapshotNode, depth: number): string[] {
+  const indent = "  ".repeat(depth);
+  if (node.role === "text") return [`${indent}- text: ${quote(node.text ?? "")}`];
+
+  const states: string[] = [];
+  for (const key of ["checked", "disabled", "expanded", "pressed", "selected", "required", "invalid", "level", "busy"] as const) {
+    const value = node[key];
+    if (value === undefined || value === false) continue;
+    states.push(typeof value === "boolean" ? key : `${key}=${String(value)}`);
+  }
+  const name = node.name ? ` ${quote(node.name)}` : "";
+  const state = states.length ? ` [${states.join(", ")}]` : "";
+  const properties = [node.url && `url=${quote(node.url)}`, node.placeholder && `placeholder=${quote(node.placeholder)}`, node.value && `value=${quote(node.value)}`].filter(Boolean);
+  const suffix = properties.length ? ` { ${properties.join(", ")} }` : "";
+  const lines = [`${indent}- ${node.role}${name}${state}${suffix}`];
+  for (const child of node.children ?? []) lines.push(...renderNode(child, depth + 1));
+  return lines;
+}
+
+export function toAriaSnapshot(tree: AccessibilityNodeTree): string {
+  return toAriaSnapshotJSON(tree).flatMap((node) => renderNode(node, 0)).join("\n");
+}
