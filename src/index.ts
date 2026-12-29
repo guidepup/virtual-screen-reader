@@ -97,3 +97,5 @@ export {
   type VirtualUserEvent,
   Virtual,
 };
+
+export type { AriaSnapshotNode } from "./ariaSnapshot";
