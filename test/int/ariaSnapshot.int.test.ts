@@ -37,7 +37,7 @@ describe("ARIA snapshots", () => {
       '- button "Save" [disabled]',
     );
     await expect(virtual.ariaSnapshot({ container })).resolves.toContain(
-      '- text: "Standalone description"',
+      '- text: Standalone description',
     );
     await expect(virtual.ariaSnapshot({ container })).resolves.toContain(
       '- link "Settings":',
