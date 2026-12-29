@@ -14,6 +14,7 @@ describe("ariaSnapshot", () => {
       <div role="button" aria-labelledby="label" aria-describedby="description" aria-description="Direct description" aria-braillelabel="Braille label" aria-brailleroledescription="Braille role" aria-controls="controlled-panel" aria-details="details" aria-flowto="flow-target" aria-owns="owned-item" aria-keyshortcuts="Control+K" aria-dropeffect="move" aria-grabbed="true" aria-disabled="true" aria-expanded="false" aria-haspopup="dialog">Button</div>
       <div role="button" aria-disabled="false">Enabled button</div>
       <div id="owned-item" role="note">Owned note</div>
+      <button type="button" disabled="">Disabled button</button>
       <div role="checkbox" aria-checked="mixed">Checkbox</div>
       <div role="checkbox" aria-checked="true">Checked checkbox</div>
       <div role="radio" aria-checked="false">Radio</div>
@@ -215,13 +216,14 @@ describe("ariaSnapshot", () => {
   });
 
   it("should generate a YAML aria snapshot for the provided container", () => {
-    expect(virtual.ariaSnapshot({ container: document.body }))
-      .toMatchInlineSnapshot(`
+    expect(virtual.ariaSnapshot({ container: document.body })).
+toMatchInlineSnapshot(`
 "- document:
     - button "Referenced label" "Referenced description" [controls=controlled-panel] [details=details] [disabled] [flowto=flow-target] [haspopup=dialog] [keyshortcuts=Control+K]:
         - text "Button"
         - text "Owned note"
     - button "Enabled button"
+    - button "Disabled button" [disabled]
     - checkbox "Checkbox" [checked=mixed]
     - checkbox "Checked checkbox" [checked]
     - radio "Radio" [posinset=1] [setsize=2]

@@ -41,7 +41,7 @@ export function createAriaSnapshot(flattenedTree: AccessibilityNode[]): string {
           return;
         }
 
-        if (value.value === "true") {
+        if (value.value === "true" || value.value === "") {
           parts.push(` [${key.replace("aria-", "")}]`);
 
           return;
