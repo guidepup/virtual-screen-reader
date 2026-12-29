@@ -141,8 +141,8 @@ export function toAriaSnapshotJSON(
     const result: AriaSnapshotNode = { role };
     if (name) result.name = name;
     Object.assign(result, isElement(node) ? getState(node, role) : {});
-    if (children.length === 1 && children[0].role === "text") {
-      result.text = children[0].text;
+    if (children.length && children.every((child) => child.role === "text")) {
+      result.text = children.map((child) => child.text).join(" ");
     } else if (children.length) {
       result.children = children;
     }
