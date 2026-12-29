@@ -24,7 +24,11 @@ describe("ARIA snapshots", () => {
     await expect(virtual.ariaSnapshotJSON({ container })).resolves.toEqual([
       { role: "button", name: "Save", disabled: true },
       { role: "text", text: "Standalone description" },
-      { role: "link", name: "Settings", url: expect.stringContaining("/settings") },
+      {
+        role: "link",
+        name: "Settings",
+        url: expect.stringContaining("/settings"),
+      },
       { role: "checkbox", name: "Enable setting", checked: true },
       { role: "checkbox", name: "Disable setting", checked: false },
     ]);
@@ -71,7 +75,9 @@ describe("ARIA snapshots", () => {
     await virtual.start({ container });
     const activeNode = virtual.activeNode;
 
-    await expect(virtual.ariaSnapshotJSON({ container: otherContainer })).resolves.toEqual([
+    await expect(
+      virtual.ariaSnapshotJSON({ container: otherContainer }),
+    ).resolves.toEqual([
       { role: "heading", name: "Other content", level: 2 },
     ]);
     expect(virtual.activeNode).toBe(activeNode);
