@@ -109,8 +109,8 @@ function renderNode(node: AriaSnapshotNode, depth: number): string[] {
   const states: string[] = [];
   for (const key of ["checked", "disabled", "expanded", "pressed", "selected", "required", "invalid", "level", "busy"] as const) {
     const value = node[key];
-    if (value === undefined || value === false) continue;
-    states.push(typeof value === "boolean" ? key : `${key}=${String(value)}`);
+    if (value === undefined) continue;
+    states.push(value === true ? key : `${key}=${String(value)}`);
   }
   const name = node.name ? ` ${quote(node.name)}` : "";
   const state = states.length ? ` [${states.join(", ")}]` : "";
