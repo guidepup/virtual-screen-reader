@@ -9,10 +9,7 @@ import {
   getInitialAlertSpokenPhrase,
   getLiveSpokenPhrase,
 } from "./getLiveSpokenPhrase";
-import type {
-  AccessibilityNode,
-  AccessibilityNodeTree,
-} from "./createAccessibilityTree";
+import type { AccessibilityNode } from "./createAccessibilityTree";
 import { AccessibilityTree } from "./AccessibilityTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
 import { flattenTree } from "./flattenTree";
@@ -25,11 +22,6 @@ import { tick } from "./tick";
 import { userEvent } from "@testing-library/user-event";
 import { version } from "../package.json";
 import type { VirtualCommandArgs } from "./commands/types";
-import {
-  toAriaSnapshot,
-  toAriaSnapshotJSON,
-  type AriaSnapshotNode,
-} from "./ariaSnapshot";
 
 /**
  * Modifiers ported from https://github.com/guidepup/guidepup to prevent ESM
@@ -127,12 +119,6 @@ export interface VirtualUserEvent {
   type(element: Element, text: string): Promise<void>;
 }
 
-/** Options for creating an ARIA snapshot. */
-export interface AriaSnapshotOptions {
-  /** The root node to include in the snapshot. */
-  container: Node;
-}
-
 /**
  * Options for starting a Virtual Screen Reader instance.
  */
@@ -179,6 +165,18 @@ export interface StartOptions {
    * Returns a promise that resolves after the specified delay, or void if not asynchronous.
    */
   advanceTimers?: (delay: number) => Promise<void> | void;
+}
+
+/**
+ * Options for creating an ARIA snapshot.
+ **/
+export interface AriaSnapshotOptions {
+  /**
+   * The bounding HTML element to snapshot.
+   *
+   * To use the entire page pass `document.body`.
+   */
+  container: Node;
 }
 
 const defaultUserEventOptions = {
@@ -360,7 +358,9 @@ export class Virtual {
         onIframe: this.#domObserver?.observeIframe,
         onShadowRoot: this.#domObserver?.observeShadowRoot,
       });
+
       this.#pendingMutations = [];
+
       const rootTree = this.#accessibilityTree.rootTree;
 
       this.#treeCache = rootTree
@@ -371,6 +371,7 @@ export class Virtual {
             this.#accessibilityTree.labelCache,
           )
         : [];
+
       this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
       this.#modalTreeCache = null;
 
@@ -379,6 +380,7 @@ export class Virtual {
 
     if (this.#pendingMutations.length > 0) {
       const mutations = this.#pendingMutations;
+
       this.#pendingMutations = [];
 
       const changed = this.#accessibilityTree.applyMutations(mutations);
@@ -394,22 +396,13 @@ export class Virtual {
               this.#accessibilityTree.labelCache,
             )
           : [];
+
         this.#treeIndexCache = new AccessibilityTreeIndex(this.#treeCache);
         this.#modalTreeCache = null;
       }
     }
 
     return this.#treeCache!;
-  }
-
-  #getAriaSnapshotTree(container: Node): AccessibilityNodeTree | null {
-    if (this.#container === container) {
-      // Flush pending DOM mutations, then reuse the maintained hierarchical tree.
-      this.#getAccessibilityTree();
-      return this.#accessibilityTree?.rootTree ?? null;
-    }
-
-    return new AccessibilityTree(container).rootTree;
   }
 
   #getModalAccessibilityTree() {
@@ -589,8 +582,8 @@ export class Virtual {
 
   #focusActiveElement() {
     // Is only called following a null guard for `this.#activeNode`.
-
     const target = getElementNode(this.#activeNode!);
+
     this.#focusElement(target);
   }
 
@@ -633,6 +626,7 @@ export class Virtual {
   ) {
     const previousIndex = this.#liveRegionIndex!;
     const treeIndex = this.#getTreeIndex(tree);
+
     this.#liveRegionIndex = treeIndex;
 
     const unprimed = new Set<Node>();
@@ -957,37 +951,24 @@ export class Virtual {
   }
 
   /**
-   * Return a Playwright-compatible structured ARIA snapshot for a DOM subtree.
-   *
-   * This method is independent of the navigation session and can be called
-   * before, during, or after the Virtual Screen Reader is started.
-   */
-  async ariaSnapshotJSON(
-    { container }: AriaSnapshotOptions,
-  ): Promise<AriaSnapshotNode[]> {
-    if (!container) {
-      throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
-    }
-
-    const tree = this.#getAriaSnapshotTree(container);
-
-    return tree ? toAriaSnapshotJSON(tree) : [];
-  }
-
-  /**
-   * Return a Playwright-compatible YAML ARIA snapshot for a DOM subtree.
-   *
-   * This method is independent of the navigation session and can be called
-   * before, during, or after the Virtual Screen Reader is started.
+   * TODO: Return a YAML ARIA snapshot for a DOM subtree.
    */
   async ariaSnapshot({ container }: AriaSnapshotOptions): Promise<string> {
     if (!container) {
       throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
     }
 
-    const tree = this.#getAriaSnapshotTree(container);
+    const snapshotTree = new AccessibilityTree(container);
+    const flattenedSnapshotTree = flattenTree(
+      container,
+      snapshotTree.rootTree!,
+      null,
+      snapshotTree.labelCache,
+    );
 
-    return tree ? toAriaSnapshot(tree) : "";
+    console.log(flattenedSnapshotTree);
+
+    return "";
   }
 
   /**
@@ -1163,9 +1144,9 @@ export class Virtual {
 
     const currentIndex = this.#getCurrentIndex(tree);
     const nextIndex = currentIndex === -1 ? 0 : currentIndex - 1;
+
     // We've covered the tree having no length so there must be at least one
     // index, and we ensure to zero-guard with the logic above.
-
     const newActiveNode = tree.at(nextIndex)!;
 
     this.#updateState(newActiveNode);
@@ -1208,9 +1189,9 @@ export class Virtual {
       currentIndex === -1 || currentIndex === tree.length - 1
         ? 0
         : currentIndex + 1;
+
     // We've covered the tree having no length so there must be at least one
     // index, and we ensure to zero-guard with the logic above.
-
     const newActiveNode = tree.at(nextIndex)!;
 
     this.#updateState(newActiveNode);
@@ -1593,7 +1574,6 @@ export class Virtual {
     const nextIndex = commands[command]?.({
       ...options,
       // `this.#checkContainer();` above null guards us here.
-
       container: this.#container!,
       currentIndex,
       tree,
@@ -1606,7 +1586,6 @@ export class Virtual {
 
     // We know the tree has length, and we guard against the command not being
     // able to find an index in the tree so we are fine.
-
     const newActiveNode = tree.at(nextIndex)!;
     this.#updateState(newActiveNode);
 

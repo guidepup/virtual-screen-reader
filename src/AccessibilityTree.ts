@@ -186,6 +186,7 @@ export class AccessibilityTree {
     }
 
     const buildContext = new TreeBuildContext(this.#container);
+
     let fallbackToCreateTree = false;
 
     const rootTree = buildContext.run<AccessibilityNodeTree | null>(() => {
@@ -248,6 +249,7 @@ export class AccessibilityTree {
       this.#presentationalNodes.clear();
       this.#idRefDependents.clear();
       this.#elementIdRefs.clear();
+
       this.#rootTree = createAccessibilityTree(this.#container, {
         onIframe: this.#onIframe,
         onShadowRoot: this.#onShadowRoot,
@@ -261,6 +263,7 @@ export class AccessibilityTree {
 
   #registerElementRefs(element: Element): boolean {
     const attrs = element.attributes;
+
     let refs: Set<string> | undefined;
     let hasOwnsOrFlowto = false;
 
@@ -269,6 +272,7 @@ export class AccessibilityTree {
 
       if (attr.name === "aria-owns" || attr.name === "aria-flowto") {
         hasOwnsOrFlowto = true;
+
         continue;
       }
 
@@ -390,6 +394,7 @@ export class AccessibilityTree {
       frame.tree.parentArticle = parentArticle;
 
       const pendingChildren: BuildFrame[] = [];
+
       let domChildren: NodeListOf<ChildNode> | Node[] = frame.node.childNodes;
       let inheritedImplicitInert = frame.tree.isInert;
 
@@ -411,6 +416,7 @@ export class AccessibilityTree {
           this.#onIframe?.(frame.node);
 
           const iframeDoc = getIframeDocument(frame.node);
+
           domChildren = [];
 
           if (iframeDoc) {
@@ -513,6 +519,7 @@ export class AccessibilityTree {
   ): boolean {
     const { parentArticle, parentDialog, parentFeed } = parentTree;
     const parentIframeDoc = getIframeDocument(parentTree.node);
+
     const inheritedImplicitInert =
       parentTree.isInert ||
       (parentIframeDoc !== null && isIframeDocumentInert(parentIframeDoc));
@@ -556,6 +563,7 @@ export class AccessibilityTree {
     };
 
     const holder = { children: outChildren } as AccessibilityNodeTree;
+
     return this.#growSubtree(
       childNode,
       childTree,
@@ -570,7 +578,9 @@ export class AccessibilityTree {
 
     while (stack.length) {
       const current = stack.pop()!;
+
       dirtyNodes?.delete(current);
+
       const treeNode = this.#nodeToTree.get(current);
 
       if (treeNode) {
@@ -763,6 +773,7 @@ export class AccessibilityTree {
     const removedNodes = new Set<Node>();
     const visibilityCheckNodes = new Set<Node>();
     const dependencySeedNodes = new Set<Node>();
+
     let needsIdIndexInvalidation = false;
     let clearAllCachedLabels = false;
 
@@ -771,6 +782,7 @@ export class AccessibilityTree {
 
       if (!set) {
         set = new Set<Node>();
+
         dirtyChildLists.set(parent, set);
       }
 
@@ -829,6 +841,7 @@ export class AccessibilityTree {
           const removed = mutation.removedNodes[j];
 
           removedNodes.add(removed);
+
           collectElementIds(removed, ids);
         }
 
@@ -886,12 +899,14 @@ export class AccessibilityTree {
       if (this.#nodeToTree.has(node)) {
         if (isHiddenFromAccessibilityTree(node)) {
           this.#detachSubtree(node);
+
           dirtyNodes.delete(node);
 
           const parent = getParentNodeAcrossShadow(node, this.#container);
 
           if (parent && this.#nodeToTree.has(parent)) {
             getAddedSet(parent);
+
             dirtyNodes.add(parent);
           }
         }
@@ -904,6 +919,7 @@ export class AccessibilityTree {
           !isHiddenFromAccessibilityTree(node)
         ) {
           getAddedSet(parent).add(node);
+
           dirtyNodes.add(parent);
         }
       }
@@ -1002,6 +1018,7 @@ export class AccessibilityTree {
 
       if (isExplicitPresentational && parentTree) {
         this.rebuild();
+
         return true;
       }
 

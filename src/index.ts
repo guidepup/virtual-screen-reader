@@ -1,6 +1,6 @@
 import {
-  type StartOptions,
   type AriaSnapshotOptions,
+  type StartOptions,
   Virtual,
   type VirtualPointerAction,
   type VirtualUserEvent,
@@ -91,11 +91,9 @@ import {
 export const virtual = new Virtual();
 
 export {
-  type StartOptions,
   type AriaSnapshotOptions,
+  type StartOptions,
   type VirtualPointerAction,
   type VirtualUserEvent,
   Virtual,
 };
-
-export type { AriaSnapshotNode } from "./ariaSnapshot";
