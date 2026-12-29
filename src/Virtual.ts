@@ -22,6 +22,7 @@ import { tick } from "./tick";
 import { userEvent } from "@testing-library/user-event";
 import { version } from "../package.json";
 import type { VirtualCommandArgs } from "./commands/types";
+import { toAriaSnapshot, toAriaSnapshotJSON, type AriaSnapshotNode } from "./ariaSnapshot";
 
 /**
  * Modifiers ported from https://github.com/guidepup/guidepup to prevent ESM
@@ -122,6 +123,11 @@ export interface VirtualUserEvent {
 /**
  * Options for starting a Virtual Screen Reader instance.
  */
+export interface AriaSnapshotOptions {
+  /** The root node to include in the snapshot. */
+  container: Node;
+}
+
 export interface StartOptions {
   /**
    * The bounding HTML element to use the Virtual Screen Reader in.
@@ -930,6 +936,52 @@ export class Virtual {
    */
   default(): boolean {
     return Virtual.default();
+  }
+
+  /**
+   * Return a Playwright-compatible structured ARIA snapshot for a DOM subtree.
+   *
+   * This method is independent of the navigation session and can be called
+   * before, during, or after the Virtual Screen Reader is started.
+   */
+  async ariaSnapshotJSON({ container }: AriaSnapshotOptions): Promise<AriaSnapshotNode[]> {
+    if (!container) {
+      throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
+    }
+
+    let tree;
+    if (this.#container === container) {
+      // Flush pending DOM mutations, then reuse the maintained hierarchical tree.
+      this.#getAccessibilityTree();
+      tree = this.#accessibilityTree?.rootTree ?? null;
+    } else {
+      tree = new AccessibilityTree(container).rootTree;
+    }
+
+    return tree ? toAriaSnapshotJSON(tree) : [];
+  }
+
+  /**
+   * Return a Playwright-compatible YAML ARIA snapshot for a DOM subtree.
+   *
+   * This method is independent of the navigation session and can be called
+   * before, during, or after the Virtual Screen Reader is started.
+   */
+  async ariaSnapshot({ container }: AriaSnapshotOptions): Promise<string> {
+    if (!container) {
+      throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
+    }
+
+    let tree;
+    if (this.#container === container) {
+      // Flush pending DOM mutations, then reuse the maintained hierarchical tree.
+      this.#getAccessibilityTree();
+      tree = this.#accessibilityTree?.rootTree ?? null;
+    } else {
+      tree = new AccessibilityTree(container).rootTree;
+    }
+
+    return tree ? toAriaSnapshot(tree) : "";
   }
 
   /**
