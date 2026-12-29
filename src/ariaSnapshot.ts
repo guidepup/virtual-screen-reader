@@ -157,11 +157,17 @@ function quote(value: string) {
   return JSON.stringify(value);
 }
 
+function quoteText(value: string) {
+  return /[:#\\n\\r\\[\\]{}&,*!|>%@`]/.test(value)
+    ? quote(value)
+    : value;
+}
+
 function renderNode(node: AriaSnapshotNode, depth: number): string[] {
   const indent = "  ".repeat(depth);
 
   if (node.role === "text") {
-    return [`${indent}- text: ${quote(node.text ?? "")}`];
+    return [`${indent}- text: ${quoteText(node.text ?? "")}`];
   }
 
   const states: string[] = [];
@@ -184,8 +190,15 @@ function renderNode(node: AriaSnapshotNode, depth: number): string[] {
 
   const name = node.name ? ` ${quote(node.name)}` : "";
   const state = states.length ? ` [${states.join(", ")}]` : "";
-  const hasChildren = Boolean(node.children?.length || node.url || node.placeholder);
-  const text = node.text ? `: ${quote(node.text)}` : hasChildren ? ":" : "";
+  const hasChildren = Boolean(
+    node.children?.length || node.url || node.placeholder,
+  );
+  const textContent = node.text ?? (node.role === "textbox" ? node.value : undefined);
+  const text = textContent
+    ? `: ${quoteText(textContent)}`
+    : hasChildren
+      ? ":"
+      : "";
   const lines = [`${indent}- ${node.role}${name}${state}${text}`];
 
   if (node.url) {
