@@ -51,6 +51,45 @@ describe("ARIA snapshots", () => {
     );
   });
 
+  it("should include supported ARIA states and form properties", async () => {
+    const container = document.createElement("div");
+    container.innerHTML = `
+      <button aria-pressed="mixed">Toggle</button>
+      <button aria-expanded="false">Details</button>
+      <input
+        aria-label="Name"
+        placeholder="Your name"
+        required
+        aria-invalid="true"
+        value="Craig"
+      />
+      <div role="region" aria-label="Loading" aria-busy="true"></div>
+    `;
+    document.body.appendChild(container);
+
+    const snapshot = await virtual.ariaSnapshotJSON({ container });
+
+    expect(snapshot).toContainEqual(
+      expect.objectContaining({ role: "button", name: "Toggle", pressed: "mixed" }),
+    );
+    expect(snapshot).toContainEqual(
+      expect.objectContaining({ role: "button", name: "Details", expanded: false }),
+    );
+    expect(snapshot).toContainEqual(
+      expect.objectContaining({
+        role: "textbox",
+        name: "Name",
+        placeholder: "Your name",
+        required: true,
+        invalid: true,
+        value: "Craig",
+      }),
+    );
+    expect(snapshot).toContainEqual(
+      expect.objectContaining({ role: "region", name: "Loading", busy: true }),
+    );
+  });
+
   it("should not change the active navigation session", async () => {
     const container = document.getElementById("component")!;
     await virtual.start({ container });
