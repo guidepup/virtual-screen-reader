@@ -170,6 +170,45 @@ while (virtual.activeNode !== container && virtual.activeNode !== null) {
 }
 ```
 
+### Aria snapshots
+
+Virtual Screen Reader supports generating YAML aria snapshots of any DOM subtree:
+
+```ts
+virtual.snapshot({ container });
+```
+
+Each accessible element in the provided tree is represented as a nested YAML node:
+
+```yaml
+- role "name" "value" "description" [attribute=value]
+```
+
+- **role**: ARIA role of the element.
+- **"name"**: Accessible name of the element.
+- **"value"**: Accessible value of the element.
+- **"description"**: Accessible description of the element.
+- **[attribute=value]**: Attributes in square brackets represent specific ARIA properties and states, such as checked, disabled, expanded, invalid, level, pressed, required, or selected. Falsy values are omitted, truthy values are returned without the value as `[attribute]`.
+
+For example:
+
+```yaml
+- document:
+    - navigation:
+        - text "Nav Text"
+    - heading "Section Heading 1" [level=1]
+    - paragraph:
+        - text "Section Text"
+    - article:
+        - heading "Article Header Heading 1" [level=1]
+        - paragraph:
+            - text "Article Header Text"
+        - paragraph:
+            - text "Article Text"
+    - contentinfo:
+        - text "Footer"
+```
+
 ### Browser
 
 Virtual Screen Reader also supports ESM environments such as browsers.

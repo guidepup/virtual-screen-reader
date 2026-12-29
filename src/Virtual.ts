@@ -12,6 +12,7 @@ import {
 import type { AccessibilityNode } from "./createAccessibilityTree";
 import { AccessibilityTree } from "./AccessibilityTree";
 import { AccessibilityTreeIndex } from "./AccessibilityTreeIndex";
+import { createAriaSnapshot } from "./createAriaSnapshot";
 import { flattenTree } from "./flattenTree";
 import { FOCUSABLE_SELECTOR } from "./isFocusable";
 import { getElementNode } from "./commands/getElementNode";
@@ -951,9 +952,26 @@ export class Virtual {
   }
 
   /**
-   * TODO: Return a YAML ARIA snapshot for a DOM subtree.
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-aria-snapshot)
+   *
+   * Returns a YAML aria snapshot for the provided DOM subtree.
+   *
+   * Does not require the Virtual Screen Reader to have been started.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example snapshot test", async () => {
+   *   expect(virtual.ariaSnapshot({ container: document.body }))
+   *     .toMatchInlineSnapshot(`...`);
+   * });
+   * ```
    */
-  async ariaSnapshot({ container }: AriaSnapshotOptions): Promise<string> {
+  ariaSnapshot(
+    { container }: AriaSnapshotOptions = {
+      container: null as never,
+    },
+  ): string {
     if (!container) {
       throw new Error(ERR_VIRTUAL_MISSING_CONTAINER);
     }
@@ -966,9 +984,7 @@ export class Virtual {
       snapshotTree.labelCache,
     );
 
-    console.log(flattenedSnapshotTree);
-
-    return "";
+    return createAriaSnapshot(flattenedSnapshotTree);
   }
 
   /**
@@ -976,7 +992,7 @@ export class Virtual {
    *
    * Turn the Virtual Screen Reader on.
    *
-   * This must be called before any other Virtual command can be issued.
+   * This must be called before any non-snapshot Virtual command can be issued.
    *
    * ```ts
    * import { virtual } from "@guidepup/virtual-screen-reader";
