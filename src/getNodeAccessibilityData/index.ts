@@ -107,7 +107,7 @@ export function getNodeAccessibilityData({
   node: Node;
 }) {
   const accessibleDescription = getAccessibleDescription(node, context);
-  const accessibleName = getAccessibleName(node, context);
+  const accessibleName = getAccessibleName(node);
   const busy = isElement(node) && node.getAttribute("aria-busy") === "true";
 
   const { explicitRole, implicitRole, role } = getRole({
