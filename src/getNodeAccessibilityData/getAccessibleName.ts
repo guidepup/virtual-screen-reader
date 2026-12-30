@@ -1,11 +1,9 @@
 import { getAccNameAndDescription } from "html-aria";
 import { isElement } from "../isElement";
 import { sanitizeString } from "../sanitizeString";
-import type { TreeBuildContext } from "../treeBuildContext";
 
 export function getAccessibleName(
   node: Node,
-  context?: TreeBuildContext,
 ): string {
   // Feature detect AOM support
   if ("computedName" in node) {
