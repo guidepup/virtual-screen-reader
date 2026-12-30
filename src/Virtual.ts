@@ -19,6 +19,9 @@ import { getElementNode } from "./commands/getElementNode";
 import { getItemText } from "./getItemText";
 import { getSpokenPhrase } from "./getSpokenPhrase";
 import { isElement } from "./isElement";
+import type { NavigateOptions } from "./NavigateOptions";
+import { navigateUntil } from "./navigateUntil";
+import type { SpokenPhraseMatcher } from "./SpokenPhraseMatcher";
 import { tick } from "./tick";
 import { userEvent } from "@testing-library/user-event";
 import { version } from "../package.json";
@@ -1362,6 +1365,334 @@ export class Virtual {
    */
   async nextLandmark() {
     return await this.perform(this.commands.moveToNextLandmark);
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-navigate-previous-until)
+   *
+   * Move the virtual cursor to the previous location until its spoken phrase
+   * matches the provided matcher.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the previous item containing the exact spoken phrase.
+   *   await virtual.navigatePreviousUntil(/Submit/);
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   *
+   * The matcher can be an exact matching string, a regular expression, or a function
+   * that returns whether the spoken phrase matches. The command throws if no
+   * match is found within `maxNavigationAttempts` (default is `10`). If the last spoken phrase is
+   * already a match then no navigation occurs.
+   *
+   * @param spokenPhraseMatcher Matcher for the phrase spoken at each location.
+   * @param options Additional navigation options.
+   */
+  async navigatePreviousUntil(
+    spokenPhraseMatcher: SpokenPhraseMatcher,
+    options?: NavigateOptions,
+  ) {
+    return await navigateUntil(
+      this.lastSpokenPhrase.bind(this),
+      this.previous.bind(this),
+      spokenPhraseMatcher,
+      options,
+    );
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-navigate-next-until)
+   *
+   * Move the virtual cursor to the next location until its spoken phrase
+   * matches the provided matcher.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the next item containing the exact spoken phrase.
+   *   await virtual.navigateNextUntil(/Submit/);
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   *
+   * The matcher can be an exact matching string, a regular expression, or a function
+   * that returns whether the spoken phrase matches. The command throws if no
+   * match is found within `maxNavigationAttempts` (default is `10`). If the last spoken phrase is
+   * already a match then no navigation occurs.
+   *
+   * @param spokenPhraseMatcher Matcher for the phrase spoken at each location.
+   * @param options Additional navigation options.
+   */
+  async navigateNextUntil(
+    spokenPhraseMatcher: SpokenPhraseMatcher,
+    options?: NavigateOptions,
+  ) {
+    return await navigateUntil(
+      this.lastSpokenPhrase.bind(this),
+      this.next.bind(this),
+      spokenPhraseMatcher,
+      options,
+    );
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-navigate-previous-heading-until)
+   *
+   * Move the virtual cursor to the previous heading until its spoken phrase
+   * matches the provided matcher.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the previous heading with a matching spoken phrase.
+   *   await virtual.navigatePreviousHeadingUntil(/Account/);
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   *
+   * The matcher can be an exact matching string, a regular expression, or a function
+   * that returns whether the spoken phrase matches. The command throws if no
+   * match is found within `maxNavigationAttempts` (default is `10`). If the last spoken phrase is
+   * already a match then no navigation occurs.
+   *
+   * @param spokenPhraseMatcher Matcher for the phrase spoken at each location.
+   * @param options Additional navigation options.
+   */
+  async navigatePreviousHeadingUntil(
+    spokenPhraseMatcher: SpokenPhraseMatcher,
+    options?: NavigateOptions,
+  ) {
+    return await navigateUntil(
+      this.lastSpokenPhrase.bind(this),
+      this.previousHeading.bind(this),
+      spokenPhraseMatcher,
+      options,
+    );
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-navigate-next-heading-until)
+   *
+   * Move the virtual cursor to the next heading until its spoken phrase
+   * matches the provided matcher.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the next heading with a matching spoken phrase.
+   *   await virtual.navigateNextHeadingUntil(/Account/);
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   *
+   * The matcher can be an exact matching string, a regular expression, or a function
+   * that returns whether the spoken phrase matches. The command throws if no
+   * match is found within `maxNavigationAttempts` (default is `10`). If the last spoken phrase is
+   * already a match then no navigation occurs.
+   *
+   * @param spokenPhraseMatcher Matcher for the phrase spoken at each location.
+   * @param options Additional navigation options.
+   */
+  async navigateNextHeadingUntil(
+    spokenPhraseMatcher: SpokenPhraseMatcher,
+    options?: NavigateOptions,
+  ) {
+    return await navigateUntil(
+      this.lastSpokenPhrase.bind(this),
+      this.nextHeading.bind(this),
+      spokenPhraseMatcher,
+      options,
+    );
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-navigate-previous-landmark-until)
+   *
+   * Move the virtual cursor to the previous landmark until its spoken phrase
+   * matches the provided matcher.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the previous landmark with a matching spoken phrase.
+   *   await virtual.navigatePreviousLandmarkUntil(/Main/);
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   *
+   * The matcher can be an exact matching string, a regular expression, or a function
+   * that returns whether the spoken phrase matches. The command throws if no
+   * match is found within `maxNavigationAttempts` (default is `10`). If the last spoken phrase is
+   * already a match then no navigation occurs.
+   *
+   * @param spokenPhraseMatcher Matcher for the phrase spoken at each location.
+   * @param options Additional navigation options.
+   */
+  async navigatePreviousLandmarkUntil(
+    spokenPhraseMatcher: SpokenPhraseMatcher,
+    options?: NavigateOptions,
+  ) {
+    return await navigateUntil(
+      this.lastSpokenPhrase.bind(this),
+      this.previousLandmark.bind(this),
+      spokenPhraseMatcher,
+      options,
+    );
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-navigate-next-landmark-until)
+   *
+   * Move the virtual cursor to the next landmark until its spoken phrase
+   * matches the provided matcher.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the next landmark with a matching spoken phrase.
+   *   await virtual.navigateNextLandmarkUntil(/Main/);
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   *
+   * The matcher can be an exact matching string, a regular expression, or a function
+   * that returns whether the spoken phrase matches. The command throws if no
+   * match is found within `maxNavigationAttempts` (default is `10`). If the last spoken phrase is
+   * already a match then no navigation occurs.
+   *
+   * @param spokenPhraseMatcher Matcher for the phrase spoken at each location.
+   * @param options Additional navigation options.
+   */
+  async navigateNextLandmarkUntil(
+    spokenPhraseMatcher: SpokenPhraseMatcher,
+    options?: NavigateOptions,
+  ) {
+    return await navigateUntil(
+      this.lastSpokenPhrase.bind(this),
+      this.nextLandmark.bind(this),
+      spokenPhraseMatcher,
+      options,
+    );
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-navigate-previous-link-until)
+   *
+   * Move the virtual cursor to the previous link until its spoken phrase
+   * matches the provided matcher.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the previous link with a matching spoken phrase.
+   *   await virtual.navigatePreviousLinkUntil(/Home/);
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   *
+   * The matcher can be an exact matching string, a regular expression, or a function
+   * that returns whether the spoken phrase matches. The command throws if no
+   * match is found within `maxNavigationAttempts` (default is `10`). If the last spoken phrase is
+   * already a match then no navigation occurs.
+   *
+   * @param spokenPhraseMatcher Matcher for the phrase spoken at each location.
+   * @param options Additional navigation options.
+   */
+  async navigatePreviousLinkUntil(
+    spokenPhraseMatcher: SpokenPhraseMatcher,
+    options?: NavigateOptions,
+  ) {
+    return await navigateUntil(
+      this.lastSpokenPhrase.bind(this),
+      this.previousLink.bind(this),
+      spokenPhraseMatcher,
+      options,
+    );
+  }
+
+  /**
+   * [API Reference](https://www.guidepup.dev/docs/api/class-virtual#virtual-navigate-next-link-until)
+   *
+   * Move the virtual cursor to the next link until its spoken phrase
+   * matches the provided matcher.
+   *
+   * ```ts
+   * import { virtual } from "@guidepup/virtual-screen-reader";
+   *
+   * test("example test", async () => {
+   *   // Start the Virtual Screen Reader.
+   *   await virtual.start({ container: document.body });
+   *
+   *   // Move to the next link with a matching spoken phrase.
+   *   await virtual.navigateNextLinkUntil(/Home/);
+   *
+   *   // Stop the Virtual Screen Reader.
+   *   await virtual.stop();
+   * });
+   * ```
+   *
+   * The matcher can be an exact matching string, a regular expression, or a function
+   * that returns whether the spoken phrase matches. The command throws if no
+   * match is found within `maxNavigationAttempts` (default is `10`). If the last spoken phrase is
+   * already a match then no navigation occurs.
+   *
+   * @param spokenPhraseMatcher Matcher for the phrase spoken at each location.
+   * @param options Additional navigation options.
+   */
+  async navigateNextLinkUntil(
+    spokenPhraseMatcher: SpokenPhraseMatcher,
+    options?: NavigateOptions,
+  ) {
+    return await navigateUntil(
+      this.lastSpokenPhrase.bind(this),
+      this.nextLink.bind(this),
+      spokenPhraseMatcher,
+      options,
+    );
   }
 
   /**
