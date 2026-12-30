@@ -1923,7 +1923,7 @@ export class Virtual {
     }
 
     const currentIndex = this.#getCurrentIndex(tree);
-    const nextIndex = commands[command]?.({
+    const target = commands[command]?.({
       ...options,
       // `this.#checkContainer();` above null guards us here.
       container: this.#container!,
@@ -1932,14 +1932,12 @@ export class Virtual {
       treeIndex: this.#getTreeIndex(tree),
     });
 
-    if (typeof nextIndex !== "number") {
+    if (target == null) {
       return;
     }
 
-    // We know the tree has length, and we guard against the command not being
-    // able to find an index in the tree so we are fine.
-    const newActiveNode = tree.at(nextIndex)!;
-    this.#updateState(newActiveNode);
+    // Some commands include additional context for this announcement only.
+    this.#updateState(typeof target === "number" ? tree.at(target)! : target);
 
     return;
   }

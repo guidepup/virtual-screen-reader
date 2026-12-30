@@ -3,6 +3,7 @@ import { getPreviousIndexByRoleAndAttributes } from "./getPreviousIndexByRoleAnd
 import { jumpToControlledElement } from "./jumpToControlledElement";
 import { jumpToDetailsElement } from "./jumpToDetailsElement";
 import { jumpToErrorMessageElement } from "./jumpToErrorMessageElement";
+import { moveToGraphicsObject } from "./moveToGraphicsObject";
 import { moveToNextAlternateReadingOrderElement } from "./moveToNextAlternateReadingOrderElement";
 import { moveToPreviousAlternateReadingOrderElement } from "./moveToPreviousAlternateReadingOrderElement";
 import { VirtualCommandArgs } from "./types";
@@ -868,6 +869,14 @@ const headingLevelNavigationCommands: HeadingLevelNavigationCommands =
   };
 
 export const commands = {
+  /** Enter the first child graphics object, skipping mixed content. */
+  moveToFirstChildGraphicsObject: moveToGraphicsObject("firstChild"),
+  /** Return to the enclosing graphics object or graphics document. */
+  moveToParentGraphicsObject: moveToGraphicsObject("parent"),
+  /** Move to the next graphics object at this level, without wrapping. */
+  moveToNextSiblingGraphicsObject: moveToGraphicsObject("nextSibling"),
+  /** Move to the previous graphics object at this level, without wrapping. */
+  moveToPreviousSiblingGraphicsObject: moveToGraphicsObject("previousSibling"),
   /**
    * Jump to an element controlled by the current element in the Virtual Screen
    * Reader focus. See [aria-controls](https://www.w3.org/TR/wai-aria-1.2/#aria-controls).
