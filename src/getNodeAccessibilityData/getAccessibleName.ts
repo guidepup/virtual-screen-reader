@@ -1,4 +1,4 @@
-import { computeAccessibleName } from "dom-accessibility-api";
+import { getAccNameAndDescription } from "html-aria";
 import { isElement } from "../isElement";
 import { sanitizeString } from "../sanitizeString";
 import type { TreeBuildContext } from "../treeBuildContext";
@@ -13,7 +13,7 @@ export function getAccessibleName(
   }
 
   return isElement(node)
-    ? computeAccessibleName(node, context?.accNameOptions).replace(
+    ? (getAccNameAndDescription(node).name ?? "").replace(
         /^[ \t\n\f\r]+|[ \t\n\f\r]+$/g,
         "",
       )
