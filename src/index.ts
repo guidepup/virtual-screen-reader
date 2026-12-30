@@ -5,6 +5,11 @@ import {
   type VirtualPointerAction,
   type VirtualUserEvent,
 } from "./Virtual";
+import type {
+  SpokenPhraseMatcher,
+  SpokenPhraseMatcherFunction,
+} from "./SpokenPhraseMatcher";
+import type { NavigateOptions } from "./NavigateOptions";
 
 /**
  * [API Reference](https://www.guidepup.dev/docs/api/class-virtual)
@@ -92,6 +97,9 @@ export const virtual = new Virtual();
 
 export {
   type AriaSnapshotOptions,
+  type NavigateOptions,
+  type SpokenPhraseMatcher,
+  type SpokenPhraseMatcherFunction,
   type StartOptions,
   type VirtualPointerAction,
   type VirtualUserEvent,
