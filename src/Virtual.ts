@@ -121,6 +121,8 @@ export interface VirtualUserEvent {
 }
 
 /**
+ * [API Reference](https://www.guidepup.dev/docs/api/class-virtual-start-options)
+ *
  * Options for starting a Virtual Screen Reader instance.
  */
 export interface StartOptions {
@@ -169,6 +171,8 @@ export interface StartOptions {
 }
 
 /**
+ * [API Reference](https://www.guidepup.dev/docs/api/class-virtual-aria-snapshot-options)
+ *
  * Options for creating an ARIA snapshot.
  **/
 export interface AriaSnapshotOptions {
@@ -961,9 +965,10 @@ export class Virtual {
    * ```ts
    * import { virtual } from "@guidepup/virtual-screen-reader";
    *
-   * test("example snapshot test", async () => {
-   *   expect(virtual.ariaSnapshot({ container: document.body }))
-   *     .toMatchInlineSnapshot(`...`);
+   * test("example snapshot test", () => {
+   *   expect(
+   *     virtual.ariaSnapshot({ container: document.body }),
+   *   ).toMatchInlineSnapshot(`...`);
    * });
    * ```
    */
